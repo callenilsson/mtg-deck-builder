@@ -1,5 +1,5 @@
 "use strict";
-/* Filter, sort and the ⋯ menu (sort, creature type, move all) in the heading of the card pool and of the deck.
+/* Search, Filter (creature type, role, move all shown) and Order in the heading of the card pool and of the deck.
    Each side has its own. */
 const SORT_SHORT = {manual: "Your order", incl: "% of decks", syn: "Synergy", price: "Price ↓", cheap: "Price ↑", cmc: "Mana value", ctype: "Creature type", name: "Name"};
 function renderPanelTools(d){
@@ -8,7 +8,7 @@ function renderPanelTools(d){
     const row = document.querySelector(`.ph-tools[data-zone="${z}"]`); if (!row) continue;
     const inp = row.querySelector("[data-pfilter]"); if (inp !== document.activeElement && inp.value !== F[z].q) inp.value = F[z].q;
     const sel = row.querySelector("[data-psort]"), mode = sortOf(z); if (sel.value !== mode) sel.value = mode;
-    row.querySelector(".pt-lbl").textContent = SORT_SHORT[mode] || "";
+    row.querySelector(".pt-sort .pt-lbl").textContent = SORT_SHORT[mode] || "";
     row.querySelector(".pt-sort").classList.toggle("on", mode !== "manual");
     row.querySelector(".pt-sort").title = `Sorted by: ${sel.selectedOptions[0]?.textContent || "Your order"}`;
     row.querySelector(".pt-more").classList.toggle("on", !!(F[z].ctype || F[z].role));
@@ -32,11 +32,12 @@ function openPanelMenu(btn){
   const other = zone === "deck" ? "card pool" : "deck", f = F[zone], types = ctypeCounts(d, zone);
   const m = document.createElement("div"); m.className = "menu row-menu panel-menu"; m.id = "panelMenu"; m.dataset.zone = zone; m.setAttribute("role", "menu");
   const sorts = [...document.querySelector(`[data-psort="${zone}"]`).options].map(o => `<option value="${o.value}" ${o.value === sortOf(zone) ? "selected" : ""}>${o.textContent}</option>`).join("");
-  // when the side is too narrow for its filter box, the filter is in the menu
-  const filterHidden = !document.querySelector(`.ph-tools[data-zone="${zone}"] .pt-filter`).offsetWidth;
-  m.innerHTML = `${filterHidden ? `<label class="pm-row" title="Show only cards whose name, type or rules text contain this">${I.search}<input type="search" data-mfilter value="${esc(f.q)}" placeholder="Filter" autocomplete="off" spellcheck="false" aria-label="Filter"></label>` : ""}
-    <label class="pm-row pm-sort" title="Sort this side"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><select data-msort="${zone}" aria-label="Sort">${sorts}</select></label>
-    <label class="pm-row" title="Show only creatures of this type">${I.search}<select data-pctype="${zone}" aria-label="Creature type">
+  // controls that stepped aside on a narrow side (search box, order button) show up in this menu instead
+  const row = document.querySelector(`.ph-tools[data-zone="${zone}"]`);
+  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth;
+  m.innerHTML = `${searchHidden ? `<label class="pm-row" title="Search: name, type or rules text">${I.search}<input type="search" data-mfilter value="${esc(f.q)}" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"></label>` : ""}
+    ${sortHidden ? `<label class="pm-row pm-sort" title="Sort this side"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><select data-msort="${zone}" aria-label="Order">${sorts}</select></label>` : ""}
+    <label class="pm-row" title="Show only creatures of this type"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg><select data-pctype="${zone}" aria-label="Creature type">
       <option value="">All creature types</option>${types.map(([s, n]) => `<option value="${esc(s)}" ${f.ctype === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select></label>
     ${f.role ? `<button role="menuitem" data-pact="clearRole">${I.close}<span><b>Show all roles</b><small>Now only ${esc(ROLES.find(x => x.k === f.role).label.toLowerCase())} cards</small></span></button>` : ""}
     <div class="menu-sep"></div>
@@ -74,8 +75,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closePanelMe
 addEventListener("resize", closePanelMenu);
 document.addEventListener("scroll", e => { if (!e.target.closest || !e.target.closest("#panelMenu")) closePanelMenu(); }, true);
 /* Filter, sort and ⋯ sit on the title row when there's room. When the row is too full, things step aside:
-   the sort's label, the type-jump icons, the card count. Still too full (phones): the tools get their own row,
-   where the sort's label, the sort button, then the filter box step aside (both are also in the ⋯ menu). */
+   the Order and Filter labels, the type-jump icons, the card count. Still too full (phones): the tools get their own row,
+   where the labels, the Order button, then the Search box step aside (both then appear in the Filter menu). */
 const ONE = ["n1", "n2", "n3"], TIGHT = ["t1", "t2", "t3"];
 const over = el => el.scrollWidth > el.clientWidth + 1;
 function fitPanelTools(){
@@ -91,4 +92,5 @@ function fitPanelTools(){
 let fitRaf = 0;
 const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitPanelTools(); }); };
 const fitRO = new ResizeObserver(fitSoon);
-document.querySelectorAll(".panel").forEach(p => fitRO.observe(p));
+// the sides resize with the divider and menus; the headings' contents grow with the interface size
+document.querySelectorAll(".panel, .ph-row, .ph-tools, .ph-tools > *").forEach(el => fitRO.observe(el));

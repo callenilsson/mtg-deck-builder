@@ -17,7 +17,7 @@ function render(){
   const d = cur(), ready = !!(d && d.commander);
   $("#board").hidden = !ready;
   $("#welcome").hidden = ready;
-  for (const id of ["#cmds", "#combo", "#stats"]) $(id).hidden = !ready;
+  for (const id of ["#cmds", "#combo", "#stats", "#totalBox"]) $(id).hidden = !ready;
   $(".top-actions").style.visibility = ready ? "" : "hidden";
   $("#total").style.visibility = d ? "" : "hidden";
   $(".name-wrap").hidden = !d;

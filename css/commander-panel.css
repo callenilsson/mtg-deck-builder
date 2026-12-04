@@ -29,7 +29,7 @@
   .name-wrap{flex:1 1 200px;max-width:none}
   #deckName{font-size:17px}
   .name-row{padding-right:40px}
-  .top-actions{width:100%;flex-wrap:wrap;gap:6px}
+  .top-actions{order:3;width:100%;flex-wrap:wrap;gap:6px}
   .name-row{flex-wrap:wrap}
   .name-wrap{flex:1 1 120px}
   .top-actions .btn{flex:1 1 0;justify-content:center;height:40px;padding:0 10px;gap:6px;font-size:14px}
@@ -37,13 +37,15 @@
   .top-actions .card-plus-btn{flex:1 1 100%;min-width:0;justify-content:center;height:40px;padding:0 12px 0 10px;font-size:14px;gap:7px}
 
   .top-actions .card-plus-ico{width:17px;height:23px;font-size:14px}
-  .top-actions .fold-btn{position:absolute;top:14px;right:10px}
+  .name-row .fold-btn{position:absolute;top:14px;right:10px}
   .cmds{order:2;justify-content:center}
   .cmds{gap:8px}
   .cmds .cmd-col{width:min(var(--tile,180px),284px)}
   .cmds .cmd-slot{width:100%}
   .cmds .cmd-slot.partner.empty{width:92px;flex:none}
-  #total{order:4;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"num sub" "lbl sub" "pr pr" "inf inf";align-items:center;column-gap:12px;min-width:0;padding:10px 14px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px}
+  .total-box{order:4}
+  .total-box #total{grid-area:auto}
+  #total{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"num sub" "lbl sub" "pr pr" "inf inf";align-items:center;column-gap:12px;min-width:0;padding:10px 14px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:12px}
   #total b{grid-area:num}
   #total small{grid-area:lbl}
   #total .tot-sub{grid-area:sub;justify-self:end;margin:0}
@@ -53,12 +55,12 @@
   #total .info-text b{grid-area:auto;font:600 11.5px/1.45 system-ui,sans-serif;letter-spacing:0;color:var(--fg)}
   #total .pricey-row input{width:44px;flex:none}
   #total .pricey-row select{flex:none}
-  .combo{order:3;flex-wrap:nowrap;align-items:center;margin-top:-2px}
+  .combo{order:5;flex-wrap:nowrap;align-items:center;margin-top:-2px}
   .combo .combo-lbl{flex:1;max-width:none}
   .combo .mini{width:34px}
   .combo .mini.empty{font-size:16px}
   .combo-lbl{max-width:none;flex-basis:100%}
-  #stats{order:5;border-left:0;padding-left:0;border-top:1px solid var(--line-soft);padding-top:12px}
+  #stats{order:6;border-left:0;padding-left:0;border-top:1px solid var(--line-soft);padding-top:12px}
   .stbl{width:100%;font-size:12px}
   .stbl td,.stbl th{padding:0 4px}
   .stbl input{width:36px}
