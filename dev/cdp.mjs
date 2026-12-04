@@ -21,7 +21,10 @@ await send("Emulation.setDeviceMetricsOverride", {width: +w, height: +h, deviceS
 if (mobile) await send("Emulation.setTouchEmulationEnabled", {enabled: true});
 await send("Page.navigate", {url});
 await sleep(9000);
-const steps = JSON.parse(fs.readFileSync(`${outDir}/steps.json`, "utf8"));
+const stepsPath = process.env.STEPS || `${outDir}/steps.json`;
+const steps = JSON.parse(fs.readFileSync(stepsPath, "utf8"));
+// {"jsfile": "dev/tests/x.js"} runs a script file from the repo (paths relative to the repo root)
+for (const s of steps) if (s.jsfile) s.js = fs.readFileSync(new URL("../" + s.jsfile, import.meta.url), "utf8");
 for (const s of steps){
   if (s.js) { const v = await ev(s.js); if (s.log) console.log(s.log, JSON.stringify(v)); if (s.save) (await import("node:fs")).writeFileSync(s.save, String(v)); }
   if (s.clickjs){ const pt = await ev(s.clickjs); if (pt){ for (const type of ["mouseMoved","mousePressed","mouseReleased"]) await send("Input.dispatchMouseEvent", {type, x: pt.x, y: pt.y, button: "left", clickCount: 1}); } console.log("clicked", JSON.stringify(pt)); }

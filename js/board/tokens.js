@@ -13,9 +13,9 @@ function sameToken(a, b){
 }
 function tokenBoxHTML(d, zone){
   const toks = (d.tokens || []).filter(k => tokZone(k) === zone);
-  const filtering = !!(UI.filter.trim() || UI.ctype || UI.role);
-  const shown = filtering ? toks.filter(matchesFilter) : toks;
-  if (filtering && !shown.length) return "";
+  const fl = filtering(zone);
+  const shown = fl ? toks.filter(k => matchesFilter(k, zone)) : toks;
+  if (fl && !shown.length) return "";
   const fk = zone + ":Token", folded = !!(UI.collapsed || {})[fk];
   const tiles = shown.map(k => `<div class="cw tok" data-tok="${k.uid}">
       <div class="ct" data-img="${esc(largeOf(k.card))}" title="${esc(k.card.custom && k.card.custom.name ? k.card.custom.name + " (" + k.card.name + ")" : k.card.name)}"><span class="ct-name">${esc(k.card.name)}</span>

@@ -33,7 +33,7 @@ function rolesHTML(deck){
   for (const c of deck) for (const k of rolesOf(c.card)) n[k] += qOf(c);
   return `<div class="viz"><div class="viz-h"><span class="eyebrow">Deck roles ${infoBtn("roles")}</span><small>estimated from card text</small></div>${infoText("roles")}
     ${ROLES.map(x => { const v = n[x.k], ok = v >= x.goal, w = Math.min(100, v / x.goal * 100), pT3 = atLeast(99, v, 9, 1);
-      return `<button class="vrow role ${ok ? "ok" : ""} ${UI.role === x.k ? "on" : ""}" data-role="${x.k}" title="${esc(x.tip)}. Goal about ${x.goal}. Click to show only these cards.">
+      return `<button class="vrow role ${ok ? "ok" : ""} ${F.deck.role === x.k ? "on" : ""}" data-role="${x.k}" title="${esc(x.tip)}. Goal about ${x.goal}. Click to show only these cards.">
         <span class="vl">${x.label}</span><span class="vbar"><i style="width:${w}%"></i></span><span class="vn"><b>${v}</b>/${x.goal}</span><span class="vt" title="Chance to have at least one by turn 3">${Math.round(pT3 * 100)}%</span></button>`; }).join("")}
     <div class="vt-l">last column: chance to have one by turn 3</div></div>`;
 }

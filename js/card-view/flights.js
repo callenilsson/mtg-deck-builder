@@ -45,9 +45,8 @@ function animateOpen(srcEl){
   const fly = makeFly(src, r0, true);
   V.flying = true;
   const show = on => { const c = $("#flowStage .fl.center"), o = $("#flOver"); [c, o].forEach(x => { if (x) x.style.visibility = on ? "" : "hidden"; }); };
-  show(false); srcEl.style.visibility = "hidden";
+  show(false); emptySpot(V, true);                       // the card's place stays empty until it flies back
   const land = () => decoded.then(() => {
-    srcEl.style.visibility = "";
     if (!V || V.token !== tok){ fly.remove(); return; }
     V.flying = false; V.flyAnim = null;
     show(true); fly.remove();                               // same frame: the real card replaces its identical copy
@@ -61,10 +60,10 @@ function animateOpen(srcEl){
     // the window may have settled a little during the flight: finish exactly on the card
     const c = V && V.token === tok && $("#flowStage .fl.center"), to = c && c.getBoundingClientRect(), now = fly.getBoundingClientRect();
     if (to && to.width && (Math.abs(now.left - to.left) > 1 || Math.abs(now.top - to.top) > 1 || Math.abs(now.width - to.width) > 1)){
-      const g = glideFly(fly, to); g.onfinish = land; g.oncancel = () => { srcEl.style.visibility = ""; fly.remove(); };
+      const g = glideFly(fly, to); g.onfinish = land; g.oncancel = () => fly.remove();
     } else land();
   };
-  a.oncancel = () => { srcEl.style.visibility = ""; fly.remove(); };
+  a.oncancel = () => fly.remove();     // closed mid-flight: closeDetail puts the card back
 }
 /* Closing: the card (with its new art or name) flies back to its place. */
 function closeFly(v){
@@ -93,7 +92,21 @@ function fadeOutDetail(v){
   a.onfinish = () => { if (detailCloseA !== a) return; detailCloseA = null; sc.hidden = true; sc.classList.remove("closing"); a.cancel(); };
 }
 /* Hide a card's spot with a style rule, so it stays hidden even if the board is redrawn meanwhile. */
-function hideSpot(sel){ let st = document.getElementById("flyHide"); if (!st){ st = document.createElement("style"); st.id = "flyHide"; document.head.appendChild(st); } st.textContent = sel ? `${sel}{visibility:hidden!important}` : ""; }
+const HIDDEN_SPOTS = new Set();
+function hideSpot(sel, on = true){
+  if (!sel) return;
+  if (on) HIDDEN_SPOTS.add(sel); else HIDDEN_SPOTS.delete(sel);
+  let st = document.getElementById("flyHide"); if (!st){ st = document.createElement("style"); st.id = "flyHide"; document.head.appendChild(st); }
+  st.textContent = [...HIDDEN_SPOTS].map(x => `${x}{visibility:hidden!important}`).join("\n");
+}
+/* The card's place (board tile or commander slot) stays empty from the moment it flies up until it has landed back. */
+const spotSel = v => v.kind === "item" ? `#board .cw[data-uid="${v.uid}"] .ct` : v.kind === "token" ? `#board .cw[data-tok="${v.uid}"] .ct`
+  : v.kind === "commander" || v.kind === "partner" ? `#cmds [data-cmd="${v.kind}"]` : null;
+function emptySpot(v, on){
+  if (!v) return;
+  hideSpot(spotSel(v), on);
+  if (v.srcEl && v.srcEl.isConnected) v.srcEl.style.visibility = on ? "hidden" : "";
+}
 /* Short glide of a flying card from where it is now to a rectangle (it scales around its centre). */
 function glideFly(fly, to, ms = 140){
   const base = fly.getBoundingClientRect();
@@ -104,17 +117,16 @@ function glideFly(fly, to, ms = 140){
 }
 function landFly(f, v){
   if (!f) return;
-  const sel = v.kind === "item" ? `#board .cw[data-uid="${v.uid}"] .ct` : v.kind === "token" ? `#board .cw[data-tok="${v.uid}"] .ct`
-    : v.kind === "commander" || v.kind === "partner" ? `#cmds [data-cmd="${v.kind}"]` : null;
+  const sel = spotSel(v);
   const find = () => sel ? document.querySelector(sel) : (v.srcEl && v.srcEl.isConnected ? v.srcEl : null);
   const vis = r => r && r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   const dest = find(), r = dest && dest.getBoundingClientRect();
   if (!vis(r)){
     const a = f.fly.animate([{opacity: 1, transform: "none"}, {opacity: 0, transform: "scale(.85) translateY(20px)"}], {duration: 220, easing: "ease-in"});
-    a.onfinish = a.oncancel = () => f.fly.remove(); return;
+    a.onfinish = a.oncancel = () => { f.fly.remove(); emptySpot(v, false); }; return;
   }
-  if (sel) hideSpot(sel); else dest.style.visibility = "hidden";
-  const finish = () => { if (sel) hideSpot(null); else if (dest) dest.style.visibility = ""; f.fly.remove(); };
+  emptySpot(v, true);
+  const finish = () => { emptySpot(v, false); f.fly.remove(); };
   const a = sFlight(f.fly, f.r, r);
   f.fly.querySelector(".refl")?.animate([{opacity: .22}, {opacity: 0}], {duration: 160, easing: "ease-out", fill: "forwards"});
   a.onfinish = a.oncancel = () => {

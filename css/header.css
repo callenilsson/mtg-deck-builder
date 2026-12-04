@@ -54,7 +54,6 @@ body.compact #sideScrim{display:none!important}
 body.compact .pane-grip{display:block!important}
 body.compact #app.side-closed #sideGrip,body.compact #top.mini + #topGrip{display:none!important}
 body.compact #top.mini #railMenu{width:44px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
-body.compact #tools{flex-wrap:wrap;overflow:visible;gap:6px;padding:5px 10px}
 /* phones held sideways: the card view puts the artworks left and the details right, etc. */
 @media (orientation:landscape) and (max-height:500px){
   #detailScrim{place-items:stretch}

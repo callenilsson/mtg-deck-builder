@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="build" content="20261119225042">
+<meta name="build" content="20261204224945">
 <title>MTG Deck Builder</title>
 <!-- Home Screen app: iPhone opens it without Safari's bars -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,21 +18,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mana-font@1.17.0/css/mana.min.css">
-<link rel="stylesheet" href="css/base.css?v=20261119225042">
-<link rel="stylesheet" href="css/sidebar.css?v=20261119225042">
-<link rel="stylesheet" href="css/buttons.css?v=20261119225042">
-<link rel="stylesheet" href="css/header.css?v=20261119225042">
-<link rel="stylesheet" href="css/stats.css?v=20261119225042">
-<link rel="stylesheet" href="css/test-hand.css?v=20261119225042">
-<link rel="stylesheet" href="css/stats-charts.css?v=20261119225042">
-<link rel="stylesheet" href="css/toolbar.css?v=20261119225042">
-<link rel="stylesheet" href="css/board.css?v=20261119225042">
-<link rel="stylesheet" href="css/modals.css?v=20261119225042">
-<link rel="stylesheet" href="css/card-view.css?v=20261119225042">
-<link rel="stylesheet" href="css/dialogs.css?v=20261119225042">
-<link rel="stylesheet" href="css/responsive.css?v=20261119225042">
-<link rel="stylesheet" href="css/commander-panel.css?v=20261119225042">
-<link rel="stylesheet" href="css/interface-size.css?v=20261119225042">
+<link rel="stylesheet" href="css/base.css?v=20261204224945">
+<link rel="stylesheet" href="css/sidebar.css?v=20261204224945">
+<link rel="stylesheet" href="css/buttons.css?v=20261204224945">
+<link rel="stylesheet" href="css/header.css?v=20261204224945">
+<link rel="stylesheet" href="css/stats.css?v=20261204224945">
+<link rel="stylesheet" href="css/test-hand.css?v=20261204224945">
+<link rel="stylesheet" href="css/stats-charts.css?v=20261204224945">
+<link rel="stylesheet" href="css/display.css?v=20261204224945">
+<link rel="stylesheet" href="css/board.css?v=20261204224945">
+<link rel="stylesheet" href="css/modals.css?v=20261204224945">
+<link rel="stylesheet" href="css/card-view.css?v=20261204224945">
+<link rel="stylesheet" href="css/dialogs.css?v=20261204224945">
+<link rel="stylesheet" href="css/responsive.css?v=20261204224945">
+<link rel="stylesheet" href="css/commander-panel.css?v=20261204224945">
+<link rel="stylesheet" href="css/interface-size.css?v=20261204224945">
 </head>
 <body>
 <div id="app">
@@ -80,35 +80,27 @@
       <div class="combo" id="combo"></div>
       <div id="stats"></div>
       <div id="total"></div>
+      <div class="viz view-box" data-viz="display"><div class="viz-h"><span class="eyebrow">Display</span></div>
+        <div class="tool size" title="Card size on this screen. Double-click the number to reset."><span class="tl">Cards</span><span class="tl-ico z-ico" aria-hidden="true"></span><button class="pm" data-zstep="-5" aria-label="Smaller cards">−</button><input type="range" id="zoom" min="20" max="400" step="5" value="100" aria-label="Card size"><button class="pm" data-zstep="5" aria-label="Bigger cards">+</button><output id="zoomVal">100%</output></div>
+        <div class="tool size ui" title="Size of menus, text and buttons (not the cards). Double-click the number to reset."><span class="tl">Interface</span><span class="tl-ico a-ico" aria-hidden="true">Aa</span><button class="pm" data-ustep="-5" aria-label="Smaller interface">−</button><output id="uiZoomVal">100%</output><button class="pm" data-ustep="5" aria-label="Bigger interface">+</button></div>
+      </div>
     </header>
     <div class="pane-grip" id="topGrip" title="Drag to resize. Double-click to reset." aria-hidden="true"></div>
 
-    <div id="tools" hidden>
-      <button class="tool rl-btn" id="reloadBtn" title="Reload the page (gets the newest version)"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span class="tl">Reload</span></button>
-      <div class="tool size" title="Card size on this screen. Double-click the number to reset."><span class="tl">Card size</span><span class="tl-ico z-ico" aria-hidden="true"></span><button class="pm" data-zstep="-5" aria-label="Smaller cards">−</button><input type="range" id="zoom" min="20" max="400" step="5" value="100" aria-label="Card size"><button class="pm" data-zstep="5" aria-label="Bigger cards">+</button><output id="zoomVal">100%</output></div>
-      <div class="tool size ui" title="Size of menus, text and buttons (not the cards). Double-click the number to reset."><span class="tl">Interface</span><span class="tl-ico a-ico" aria-hidden="true">Aa</span><button class="pm" data-ustep="-5" aria-label="Smaller interface">−</button><output id="uiZoomVal">100%</output><button class="pm" data-ustep="5" aria-label="Bigger interface">+</button></div>
-      <label class="tool"><span class="tl">Sort</span><select id="sortSel">
-        <option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option>
-        <option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option>
-        <option value="ctype">Creature type</option><option value="name">Name</option></select></label>
-      <div class="tool filter" id="filterBox"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="filterQ" type="search" placeholder="Filter cards" autocomplete="off" aria-label="Filter cards by name, type or rules text"><select id="ctypeSel" aria-label="Creature type"></select></div>
-      <span class="tools-gap"></span>
-      <div class="tool moves"><span class="tl opt">Move all</span><button class="btn" id="allToPool" title="Move every unlocked deck card to the card pool">← To pool</button><button class="btn" id="allToDeck" title="Move every card pool card to the deck">To deck →</button></div>
-    </div>
 
     <div id="welcome" hidden></div>
 
     <section id="board">
       <div class="panel" data-zone="options">
         <div class="panel-scroll">
-          <div class="panel-head"><h2>Card pool</h2><span class="ph-meta" id="optMeta"></span><nav class="jump" id="optJump" aria-label="Jump to a type"></nav></div>
+          <div class="panel-head"><div class="ph-row"><h2>Card pool</h2><span class="ph-meta" id="optMeta"></span><nav class="jump" id="optJump" aria-label="Jump to a type"></nav></div><div class="ph-tools" data-zone="options"><label class="pt-filter" title="Show only card pool cards whose name, type or rules text contain this"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-pfilter="options" placeholder="Filter" autocomplete="off" spellcheck="false" aria-label="Filter the card pool"></label><label class="pt-btn pt-sort" title="Sort the card pool"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="pt-lbl"></span><select data-psort="options" aria-label="Sort the card pool"><option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option><option value="ctype">Creature type</option><option value="name">Name</option></select></label><button class="pt-btn pt-more" data-pmore="options" title="Creature type filter and moving all cards" aria-label="More for the card pool">⋯</button></div></div>
           <div id="optBoxes"></div>
         </div>
       </div>
       <div class="splitter" id="splitter" title="Drag to resize. Double-click to center."><i></i></div>
       <div class="panel" data-zone="deck">
         <div class="panel-scroll">
-          <div class="panel-head"><h2>Deck</h2><span class="ph-meta" id="deckMeta"></span><button class="ph-btn" id="drawHand" title="Test draw: deal a random opening hand from this deck, then draw and mulligan"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-12 7.5 12.5)"/><rect x="9" y="4" width="9" height="13" rx="1.5"/><path d="M13.5 8.5v4M11.5 10.5h4"/></svg><span>Test hand</span></button><nav class="jump" id="deckJump" aria-label="Jump to a type"></nav></div>
+          <div class="panel-head"><div class="ph-row"><h2>Deck</h2><span class="ph-meta" id="deckMeta"></span><nav class="jump" id="deckJump" aria-label="Jump to a type"></nav></div><div class="ph-tools" data-zone="deck"><label class="pt-filter" title="Show only deck cards whose name, type or rules text contain this"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-pfilter="deck" placeholder="Filter" autocomplete="off" spellcheck="false" aria-label="Filter the deck"></label><label class="pt-btn pt-sort" title="Sort the deck"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="pt-lbl"></span><select data-psort="deck" aria-label="Sort the deck"><option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option><option value="ctype">Creature type</option><option value="name">Name</option></select></label><button class="pt-btn pt-more" data-pmore="deck" title="Creature type filter and moving all cards" aria-label="More for the deck">⋯</button></div></div>
           <div id="deckBoxes"></div>
         </div>
       </div>
@@ -129,67 +121,68 @@
 <!-- Decks embedded by older saved files (also used by the test harness). -->
 <script id="embedded-decks" type="application/json">{"version":2,"savedAt":0,"decks":{}}</script>
 <!-- Scripts run in this order and share one global scope (see CLAUDE.md). -->
-<script src="js/core/constants.js?v=20261119225042"></script>
-<script src="js/core/icons.js?v=20261119225042"></script>
-<script src="js/core/dom.js?v=20261119225042"></script>
-<script src="js/core/cards.js?v=20261119225042"></script>
-<script src="js/core/prefs.js?v=20261119225042"></script>
-<script src="js/core/identity.js?v=20261119225042"></script>
-<script src="js/core/screen.js?v=20261119225042"></script>
-<script src="js/core/images.js?v=20261119225042"></script>
-<script src="js/data/scryfall.js?v=20261119225042"></script>
-<script src="js/data/prices.js?v=20261119225042"></script>
-<script src="js/data/edhrec.js?v=20261119225042"></script>
-<script src="js/data/game-changers.js?v=20261119225042"></script>
-<script src="js/data/decks.js?v=20261119225042"></script>
-<script src="js/data/deck-actions.js?v=20261119225042"></script>
-<script src="js/board/flip.js?v=20261119225042"></script>
-<script src="js/board/scroll-bars.js?v=20261119225042"></script>
-<script src="js/app/render.js?v=20261119225042"></script>
-<script src="js/app/deck-list.js?v=20261119225042"></script>
-<script src="js/app/header.js?v=20261119225042"></script>
-<script src="js/stats/info-bubbles.js?v=20261119225042"></script>
-<script src="js/stats/roles.js?v=20261119225042"></script>
-<script src="js/stats/math.js?v=20261119225042"></script>
-<script src="js/stats/opening.js?v=20261119225042"></script>
-<script src="js/stats/colors.js?v=20261119225042"></script>
-<script src="js/stats/panel.js?v=20261119225042"></script>
-<script src="js/board/suggestions.js?v=20261119225042"></script>
-<script src="js/app/welcome.js?v=20261119225042"></script>
-<script src="js/board/sorting.js?v=20261119225042"></script>
-<script src="js/board/tiles.js?v=20261119225042"></script>
-<script src="js/board/tokens.js?v=20261119225042"></script>
-<script src="js/board/board.js?v=20261119225042"></script>
-<script src="js/board/jump.js?v=20261119225042"></script>
-<script src="js/board/hover.js?v=20261119225042"></script>
-<script src="js/board/drag.js?v=20261119225042"></script>
-<script src="js/layout/panels.js?v=20261119225042"></script>
-<script src="js/board/clicks.js?v=20261119225042"></script>
-<script src="js/layout/toolbar.js?v=20261119225042"></script>
-<script src="js/modals/add-cards.js?v=20261119225042"></script>
-<script src="js/modals/add-cards-search.js?v=20261119225042"></script>
-<script src="js/card-view/state.js?v=20261119225042"></script>
-<script src="js/card-view/flights.js?v=20261119225042"></script>
-<script src="js/card-view/panel.js?v=20261119225042"></script>
-<script src="js/card-view/coverflow.js?v=20261119225042"></script>
-<script src="js/card-view/prints.js?v=20261119225042"></script>
-<script src="js/card-view/versions.js?v=20261119225042"></script>
-<script src="js/card-view/swipe.js?v=20261119225042"></script>
-<script src="js/card-view/canvas.js?v=20261119225042"></script>
-<script src="js/card-view/art-gestures.js?v=20261119225042"></script>
-<script src="js/card-view/events.js?v=20261119225042"></script>
-<script src="js/card-view/save.js?v=20261119225042"></script>
-<script src="js/modals/confirm.js?v=20261119225042"></script>
-<script src="js/modals/pdf.js?v=20261119225042"></script>
-<script src="js/data/files.js?v=20261119225042"></script>
-<script src="js/drive/auth.js?v=20261119225042"></script>
-<script src="js/drive/sync.js?v=20261119225042"></script>
-<script src="js/drive/panel.js?v=20261119225042"></script>
-<script src="js/test-hand/simulate.js?v=20261119225042"></script>
-<script src="js/test-hand/window.js?v=20261119225042"></script>
-<script src="js/layout/scrims.js?v=20261119225042"></script>
-<script src="js/app/install.js?v=20261119225042"></script>
-<script src="js/app/update.js?v=20261119225042"></script>
-<script src="js/app/main.js?v=20261119225042"></script>
+<script src="js/core/constants.js?v=20261204224945"></script>
+<script src="js/core/icons.js?v=20261204224945"></script>
+<script src="js/core/dom.js?v=20261204224945"></script>
+<script src="js/core/cards.js?v=20261204224945"></script>
+<script src="js/core/prefs.js?v=20261204224945"></script>
+<script src="js/core/identity.js?v=20261204224945"></script>
+<script src="js/core/screen.js?v=20261204224945"></script>
+<script src="js/core/images.js?v=20261204224945"></script>
+<script src="js/data/scryfall.js?v=20261204224945"></script>
+<script src="js/data/prices.js?v=20261204224945"></script>
+<script src="js/data/edhrec.js?v=20261204224945"></script>
+<script src="js/data/game-changers.js?v=20261204224945"></script>
+<script src="js/data/decks.js?v=20261204224945"></script>
+<script src="js/data/deck-actions.js?v=20261204224945"></script>
+<script src="js/board/flip.js?v=20261204224945"></script>
+<script src="js/board/scroll-bars.js?v=20261204224945"></script>
+<script src="js/app/render.js?v=20261204224945"></script>
+<script src="js/app/deck-list.js?v=20261204224945"></script>
+<script src="js/app/header.js?v=20261204224945"></script>
+<script src="js/stats/info-bubbles.js?v=20261204224945"></script>
+<script src="js/stats/roles.js?v=20261204224945"></script>
+<script src="js/stats/math.js?v=20261204224945"></script>
+<script src="js/stats/opening.js?v=20261204224945"></script>
+<script src="js/stats/colors.js?v=20261204224945"></script>
+<script src="js/stats/panel.js?v=20261204224945"></script>
+<script src="js/board/suggestions.js?v=20261204224945"></script>
+<script src="js/app/welcome.js?v=20261204224945"></script>
+<script src="js/board/sorting.js?v=20261204224945"></script>
+<script src="js/board/panel-tools.js?v=20261204224945"></script>
+<script src="js/board/tiles.js?v=20261204224945"></script>
+<script src="js/board/tokens.js?v=20261204224945"></script>
+<script src="js/board/board.js?v=20261204224945"></script>
+<script src="js/board/jump.js?v=20261204224945"></script>
+<script src="js/board/hover.js?v=20261204224945"></script>
+<script src="js/board/drag.js?v=20261204224945"></script>
+<script src="js/layout/panels.js?v=20261204224945"></script>
+<script src="js/board/clicks.js?v=20261204224945"></script>
+<script src="js/layout/toolbar.js?v=20261204224945"></script>
+<script src="js/modals/add-cards.js?v=20261204224945"></script>
+<script src="js/modals/add-cards-search.js?v=20261204224945"></script>
+<script src="js/card-view/state.js?v=20261204224945"></script>
+<script src="js/card-view/flights.js?v=20261204224945"></script>
+<script src="js/card-view/panel.js?v=20261204224945"></script>
+<script src="js/card-view/coverflow.js?v=20261204224945"></script>
+<script src="js/card-view/prints.js?v=20261204224945"></script>
+<script src="js/card-view/versions.js?v=20261204224945"></script>
+<script src="js/card-view/swipe.js?v=20261204224945"></script>
+<script src="js/card-view/canvas.js?v=20261204224945"></script>
+<script src="js/card-view/art-gestures.js?v=20261204224945"></script>
+<script src="js/card-view/events.js?v=20261204224945"></script>
+<script src="js/card-view/save.js?v=20261204224945"></script>
+<script src="js/modals/confirm.js?v=20261204224945"></script>
+<script src="js/modals/pdf.js?v=20261204224945"></script>
+<script src="js/data/files.js?v=20261204224945"></script>
+<script src="js/drive/auth.js?v=20261204224945"></script>
+<script src="js/drive/sync.js?v=20261204224945"></script>
+<script src="js/drive/panel.js?v=20261204224945"></script>
+<script src="js/test-hand/simulate.js?v=20261204224945"></script>
+<script src="js/test-hand/window.js?v=20261204224945"></script>
+<script src="js/layout/scrims.js?v=20261204224945"></script>
+<script src="js/app/install.js?v=20261204224945"></script>
+<script src="js/app/update.js?v=20261204224945"></script>
+<script src="js/app/main.js?v=20261204224945"></script>
 </body>
 </html>

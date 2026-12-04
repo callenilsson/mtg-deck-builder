@@ -12,10 +12,11 @@ function moveZone(u, zone){
 }
 function moveAll(zone){
   const d = cur(); if (!d || guard(d)) return;
-  const list = d.cards.filter(c => c.zone !== zone && !c.locked && (!(UI.filter.trim() || UI.ctype || UI.role) || matchesFilter(c)));
+  const from = zone === "deck" ? "options" : "deck", fl = filtering(from);
+  const list = d.cards.filter(c => c.zone === from && !c.locked && (!fl || matchesFilter(c, from)));
   if (!list.length){ toast(zone === "deck" ? "The card pool is empty" : "No unlocked cards in the deck"); return; }
   animateBoard(() => { list.forEach(c => c.zone = zone); touch(d); renderAll(); });
-  toast(`Moved ${list.length} card${list.length > 1 ? "s" : ""} to the ${zone === "deck" ? "deck" : "card pool"}${UI.filter.trim() || UI.ctype || UI.role ? " (only cards matching the filter)" : ""}`);
+  toast(`Moved ${list.length} card${list.length > 1 ? "s" : ""} to the ${zone === "deck" ? "deck" : "card pool"}${fl ? " (only cards matching the filter)" : ""}`);
 }
 function limitWarn(c){
   const d = cur(); if (c.zone !== "deck") return;

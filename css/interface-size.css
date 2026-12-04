@@ -1,6 +1,6 @@
 /* ---------- interface size: scales menus, text and buttons, never the card images ---------- */
 :root{--uiz:1}
-#sidebar,#top,#tools,.panel-head,.box-head,.ct-stats,.acts,.add-tile,.modal-head,.modal-top,.dv-body,.flow-foot,.rt-meta,.rt-acts,#confirmModal,.pdf-top,.pdf-foot,#toast,.empty-note{zoom:var(--uiz)}
+#sidebar,#top,.panel-head,.box-head,.ct-stats,.acts,.add-tile,.modal-head,.modal-top,.dv-body,.flow-foot,.rt-meta,.rt-acts,#confirmModal,.pdf-top,.pdf-foot,#toast,.empty-note{zoom:var(--uiz)}
 .cmds{zoom:calc(1 / var(--uiz))}
 .cmd-col .acts{zoom:var(--uiz)}
 .cw .acts{zoom:max(var(--uiz),.75)}

@@ -52,15 +52,15 @@ function boxHTML(d, zone, t){
   const lim = d.limits[t] ?? 0;
   const overSet = new Set();
   if (zone === "deck"){ let run = 0; for (const c of all){ run += qOf(c); if (run > lim) overSet.add(c.uid); } }
-  const filtering = !!(UI.filter.trim() || UI.ctype || UI.role);
-  const shown = filtering ? all.filter(matchesFilter) : all;
-  if (filtering && !shown.length) return "";
+  const fl = filtering(zone);
+  const shown = fl ? all.filter(c => matchesFilter(c, zone)) : all;
+  if (fl && !shown.length) return "";
   const lk = sumQ(all.filter(c => c.locked)), total = sumQ(all), shownN = sumQ(shown);
   let count;
   if (zone === "deck"){
     const cls = total > lim ? "over" : (total === lim && lim > 0 ? "met" : "");
-    count = `<span class="box-count ${cls}">${filtering ? `${shownN} shown · ` : ""}${total} of ${lim}</span>`;
-  } else count = `<span class="box-count">${filtering ? `${shownN} of ` : ""}${total}</span>`;
+    count = `<span class="box-count ${cls}">${fl ? `${shownN} shown · ` : ""}${total} of ${lim}</span>`;
+  } else count = `<span class="box-count">${fl ? `${shownN} of ` : ""}${total}</span>`;
   let tiles = "", seenUnlocked = false;
   for (const c of shown){
     if (lk && !c.locked && !seenUnlocked){ seenUnlocked = true; if (shown.some(k => k.locked)) tiles += `<div class="lock-sep" aria-hidden="true"></div>`; }

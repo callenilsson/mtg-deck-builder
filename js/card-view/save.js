@@ -26,7 +26,7 @@ async function closeDetail(discard, opts = {}){
   stopGlide(); V = null; flowDrag = null; artDrag = null; clearTimeout(flowT); clearTimeout(snapT);
   fadeOutDetail(v);
   if (v && !discard && v.editable && v.dirty) await commitView(v);
-  if (f) landFly(f, v);
+  if (f) landFly(f, v); else emptySpot(v, false);
 }
 /* Save without leaving the card view: store it, then carry on from the saved state. */
 async function saveInPlace(){

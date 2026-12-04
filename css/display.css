@@ -1,0 +1,14 @@
+/* ---------- Display section in the commander panel: card size and interface size ---------- */
+.tool{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);white-space:nowrap}
+.tool .tl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.view-box{order:6}
+.view-box .tool.size{display:flex;width:100%;gap:8px;padding:3px 0;min-width:0}
+.view-box .tool.size .tl{flex:0 0 74px;overflow:hidden;text-overflow:ellipsis}
+.tool.size input[type=range]{flex:1 1 60px;min-width:40px;accent-color:var(--muted);margin:0;cursor:pointer}
+.view-box .tool.size.ui .tl{flex:1 1 auto}
+.pm{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:16px;font-weight:600;line-height:1;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
+.pm:hover{border-color:var(--gold-line);color:var(--gold)}
+.pm:disabled{opacity:.35;cursor:default}
+.tool.size output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}
+.tl-ico{display:none}
+.label-s{display:none}

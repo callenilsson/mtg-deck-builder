@@ -4,6 +4,7 @@ applyZoom();
  applySplit();
  applyUiZoom();
 initScrollBars();
+foldableSections($("#top"));   // the Display section (the stats sections fold the same way)
 installNudge();
 load();
 render();

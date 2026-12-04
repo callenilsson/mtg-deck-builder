@@ -80,3 +80,11 @@ button.vrow:hover{background:var(--surface-2)}
 .ph-btn .i{width:15px;height:15px}
 .ph-btn:hover{background:rgba(217,171,79,.24)}
 @media (max-width:820px) and (min-height:501px), (max-width:820px) and (orientation:portrait){.ph-btn span{display:none}.ph-btn{padding:3px 6px}}
+/* sections fold on a tap of their title */
+.viz.foldable>.viz-h{cursor:pointer;align-items:center}
+.viz-fold{margin-left:auto;flex:none;width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--faint);padding:0;border-radius:6px}
+.viz-fold .i{width:14px;height:14px;transition:transform .2s}
+.viz.foldable>.viz-h:hover .viz-fold{color:var(--gold)}
+.viz.shut>:not(.viz-h){display:none!important}
+.viz.shut .viz-fold .i{transform:rotate(-90deg)}
+.viz.shut>.viz-h{margin-bottom:0}

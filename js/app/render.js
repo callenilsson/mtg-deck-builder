@@ -15,7 +15,7 @@ function normalizeStacks(d){
 function render(){
   $("#app").classList.toggle("side-closed", !S.sidebarOpen);
   const d = cur(), ready = !!(d && d.commander);
-  $("#board").hidden = !ready; $("#tools").hidden = !ready;
+  $("#board").hidden = !ready;
   $("#welcome").hidden = ready;
   for (const id of ["#cmds", "#combo", "#stats"]) $(id).hidden = !ready;
   $(".top-actions").style.visibility = ready ? "" : "hidden";

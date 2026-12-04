@@ -42,7 +42,7 @@ document.addEventListener("contextmenu", e => { if (e.target.closest("#board .ct
 function startDrag(kind, el, x, y){
   press = null; if (!el) return;
   if (roDeck(cur())){ guard(); return; }
-  if (kind === "card" && UI.sort !== "manual") adoptShownOrder();
+  if (kind === "card"){ const z = findCard(el.dataset.uid)?.zone; if (z && sortOf(z) !== "manual") adoptShownOrder(z); }
   const src = kind === "box" ? el.querySelector(".box-head") : el.querySelector(".ct");
   const r = src.getBoundingClientRect();
   let ghost;
@@ -67,15 +67,14 @@ function startDrag(kind, el, x, y){
   moveDrag(); autoScroll();
 }
 /* Dragging a card while sorted by % or synergy: "Your order" takes over the order you are looking at, so nothing jumps. */
-function adoptShownOrder(){
+function adoptShownOrder(zone){
   const d = cur(); if (!d) return;
   const shown = [...document.querySelectorAll("#board .cw[data-uid]")].map(e => e.dataset.uid);
   const pos = new Map(shown.map((u, i) => [u, i]));
   const rest = d.cards.filter(c => !pos.has(c.uid));
   d.cards = [...d.cards.filter(c => pos.has(c.uid)).sort((a, b) => pos.get(a.uid) - pos.get(b.uid)), ...rest];
-  UI.sort = "manual"; saveUI();
-  const sel = $("#sortSel"); if (sel) sel.value = "manual";
-  toast("Sorted by “Your order” now, so you can arrange the cards");
+  setSort(zone, "manual"); renderPanelTools(d);
+  toast(`The ${zone === "deck" ? "deck" : "card pool"} is in “Your order” now, so you can arrange the cards`);
 }
 function clearMarks(){
   document.querySelectorAll(".ins-before,.ins-after,.ins-top,.ins-bottom,.target,.drop-target").forEach(el => el.classList.remove("ins-before","ins-after","ins-top","ins-bottom","target","drop-target"));
@@ -110,7 +109,7 @@ function hitTest(){
       if (!tEl) drag.lastOver = null;
       const tc = tEl && findCard(tEl.dataset.uid);
       // reorder only in "Your order", and only among cards in the same group (locked or not)
-      if (UI.sort === "manual" && tEl && tc && tc.locked === c.locked && drag.lastOver !== tEl){
+      if (sortOf(zone) === "manual" && tEl && tc && tc.locked === c.locked && drag.lastOver !== tEl){
         const sib = [...grid.children], before = el.parentElement === grid && sib.indexOf(el) < sib.indexOf(tEl);
         if (before ? tEl.nextElementSibling !== el : tEl.previousElementSibling !== el){
           liveMove(grid, () => grid.insertBefore(el, before ? tEl.nextElementSibling : tEl));

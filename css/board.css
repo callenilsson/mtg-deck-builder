@@ -2,7 +2,9 @@
 #board{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 10px minmax(0,1fr)}
 .panel{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
 .panel-scroll{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 60px;overscroll-behavior:contain}
-.panel-head{position:sticky;top:0;z-index:6;height:42px;margin:0 -14px;padding:0 14px;display:flex;align-items:center;gap:10px;background:rgba(13,14,20,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line-soft)}
+.panel{--ph-row:42px;--ph-tools:38px}
+.panel-head{position:sticky;top:0;z-index:6;margin:0 calc(-14px / var(--uiz,1));padding:0 14px;display:flex;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line-soft)}
+.ph-row{height:var(--ph-row);display:flex;align-items:center;gap:10px;min-width:0}
 .panel-head h2{margin:0;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .ph-meta,.box-right,.box-count{white-space:nowrap}
 .ph-meta{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -22,7 +24,7 @@
 .splitter:hover i,.splitter.on i{background:var(--gold)}
 
 .box{border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);margin-top:12px;position:relative}
-.box-head{position:sticky;top:42px;z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-bottom:1px solid var(--line-soft);min-height:42px;background:rgba(21,23,34,.97);border-radius:12px 12px 0 0;backdrop-filter:blur(6px)}
+.box-head{position:sticky;top:calc(var(--ph-row) + var(--ph-tools));z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-bottom:1px solid var(--line-soft);min-height:42px;background:var(--surface);border-radius:12px 12px 0 0}
 .box-grip{display:grid;place-items:center;width:28px;height:30px;border-radius:6px;color:var(--faint);cursor:grab;touch-action:none;background:none;border:0;padding:0}
 .box-grip:hover{color:var(--fg);background:var(--surface-3)}
 .box-head .ms{font-size:16px;color:var(--gold)}
@@ -151,3 +153,32 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .sbar i{display:block;width:100%;border-radius:3px;background:rgba(217,171,79,.38);transition:background .25s}
 .sbar.on i{background:rgba(217,171,79,.85)}
 @media (pointer:coarse){ .panel-scroll{scrollbar-width:none} .panel-scroll::-webkit-scrollbar{display:none} }
+/* each side's own filter, sort and ⋯ menu, under its title */
+.ph-tools{height:var(--ph-tools);display:flex;align-items:flex-start;gap:6px;min-width:0}
+.pt-filter{flex:1 1 auto;min-width:auto;height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--faint);cursor:text}
+.pt-filter .i{width:14px;height:14px;flex:none}
+.pt-filter input{flex:1;min-width:40px;width:100%;background:none;border:0;outline:none;padding:0;font-size:13px;color:var(--fg)}
+.pt-filter:focus-within,.pt-filter.on{border-color:var(--gold-line);color:var(--gold)}
+.pt-btn{position:relative;flex:none;overflow:hidden;height:30px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 7px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;cursor:pointer}
+.pt-btn .i{width:15px;height:15px;flex:none}
+.pt-btn:hover{color:var(--fg);border-color:var(--gold-line)}
+.pt-btn.on{color:var(--gold);border-color:var(--gold-line)}
+.pt-more{font-size:17px;line-height:1;letter-spacing:1px}
+.pt-more.open{color:var(--gold);border-color:var(--gold-line)}
+/* the sort button is a native list (the phone's own picker), invisible over the button */
+.pt-sort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pt-sort{flex:0 1 auto;min-width:30px}
+.pt-lbl{white-space:nowrap;max-width:110px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.panel{container-type:inline-size;container-name:side}
+
+.panel-menu{min-width:220px;max-width:calc(100vw - 16px)}
+.panel-menu .pm-row{display:flex;align-items:center;gap:8px;padding:6px 8px;color:var(--muted)}
+.panel-menu .pm-row .i{width:15px;height:15px;flex:none}
+.panel-menu select,.panel-menu input{flex:1;min-width:0;font-size:13px}
+.panel-menu input{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--fg);outline:none}
+.panel-menu button{font-size:13.5px}
+/* controls that don't fit step aside (panel-tools.js measures): label, then sort button, then filter box */
+.ph-tools.t1 .pt-lbl,.ph-tools.t2 .pt-sort,.ph-tools.t2 .pt-filter .i,.ph-tools.t3 .pt-filter{display:none}
+.ph-tools.t2 .pt-filter{padding:0 7px}
+.ph-tools.t3 .pt-more{flex:1;min-width:0;padding:0}
+.ph-tools.t2 .pt-more.sorted,.ph-tools.t3 .pt-more.filtered{color:var(--gold);border-color:var(--gold-line)}

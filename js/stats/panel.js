@@ -19,7 +19,7 @@ function typesHTML(deck){
   if (!top.length || top[0][1] + ch < 8) return "";
   const show = top.slice(0, 3), max = show[0][1] + ch, more = top.length - show.length;
   return `<div class="viz"><div class="viz-h"><span class="eyebrow">Creature types ${infoBtn("ctypes")}</span>${ch ? `<small title="Changelings are every creature type, so they count for each">✦ incl. ${ch} changeling${ch > 1 ? "s" : ""}</small>` : ""}</div>
-    ${infoText("ctypes")}${show.map(([s, n]) => `<button class="vrow ctype ${UI.ctype === s ? "on" : ""}" data-ctype="${esc(s)}" title="${n + ch} ${esc(s)}${ch ? ` (with ${ch} changeling${ch > 1 ? "s" : ""})` : ""}. Click to show only these.">
+    ${infoText("ctypes")}${show.map(([s, n]) => `<button class="vrow ctype ${F.deck.ctype === s ? "on" : ""}" data-ctype="${esc(s)}" title="${n + ch} ${esc(s)}${ch ? ` (with ${ch} changeling${ch > 1 ? "s" : ""})` : ""}. Click to show only these.">
       <span class="vl">${esc(s)}</span><span class="vbar"><i style="width:${(n + ch) / max * 100}%"></i></span><span class="vn"><b>${n + ch}</b></span></button>`).join("")}
     ${more ? `<small class="viz-more">+ ${more} more type${more > 1 ? "s" : ""}</small>` : ""}</div>`;
 }
@@ -73,12 +73,13 @@ function renderStats(){
     ${spellsQ ? curveHTML(deck, avgMV) : ""}
     ${deck.length ? openingHTML(d, deck) : ""}
     ${deck.length ? rolesHTML(deck) + colorBalanceHTML(d, deck) + typesHTML(deck) : ""}`;
+  foldableSections($("#stats"));
 }
 $("#stats").addEventListener("click", e => {
   if (e.target.closest("#cbAll")){ CB_ALL = !CB_ALL; renderStats(); return; }
   const op = e.target.closest(".cb-item[data-open]"); if (op){ openDetail({kind: "item", uid: op.dataset.open}, null); return; }
-  const ro = e.target.closest("[data-role]"); if (ro){ UI.role = UI.role === ro.dataset.role ? "" : ro.dataset.role; renderTools(cur()); animateBoard(() => renderBoard()); renderStats(); if (UI.role) toast(`Showing ${ROLES.find(x => x.k === UI.role).label.toLowerCase()} cards. Click again to show all.`); return; }
-  const ct = e.target.closest("[data-ctype]"); if (ct){ UI.ctype = UI.ctype === ct.dataset.ctype ? "" : ct.dataset.ctype; renderTools(cur()); animateBoard(() => renderBoard()); renderStats(); return; }
+  const ro = e.target.closest("[data-role]"); if (ro){ const on = toggleStatFilter("role", ro.dataset.role); if (on) toast(`Showing ${ROLES.find(x => x.k === on).label.toLowerCase()} cards. Click again to show all.`); return; }
+  const ct = e.target.closest("[data-ctype]"); if (ct){ toggleStatFilter("ctype", ct.dataset.ctype); return; }
   if (e.target.closest("#gcBtn")){ const d = cur(); const g = [...cmdrs(d), ...d.cards.filter(c => c.zone === "deck").map(c => c.card)].filter(isGC).map(c => c.name); toast(g.length ? `Game Changers: ${g.join(", ")}` : "No Game Changers in this deck"); return; }
   if (e.target.closest("#useSugg")){
     if (guard()) return;
@@ -104,3 +105,23 @@ function openStats(){
 function closeStats(){ const st = $("#stats"); if (statsSpot && st && st.parentElement !== statsSpot.parentElement) statsSpot.after(st); $("#statsScrim").hidden = true; hideInfo(); }
 $("#statsBtn").onclick = openStats;
 $("#statsModal").addEventListener("click", e => { if (e.target.closest("[data-close]")) closeStats(); else if (e.target.closest("[data-open]")) closeStats(); });
+/* Every section of the commander panel (Card types, Colors & power, Mana curve, …, Display) folds up on a tap of
+   its title. Which ones are folded is a screen preference. */
+const vizKey = v => v.dataset.viz || (v.querySelector(".eyebrow")?.firstChild?.textContent || "").trim().toLowerCase().replace(/[^a-z]+/g, "-");
+function foldableSections(root){
+  const shut = UI.vizShut || {};
+  root.querySelectorAll(".viz").forEach(v => {
+    const k = vizKey(v); if (!k) return;
+    v.dataset.vk = k; v.classList.add("foldable"); v.classList.toggle("shut", !!shut[k]);
+    const h = v.querySelector(".viz-h");
+    if (h && !h.querySelector(".viz-fold")) h.insertAdjacentHTML("beforeend", `<button class="viz-fold" aria-label="Fold or unfold this section"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`);
+    h?.querySelector(".viz-fold")?.setAttribute("aria-expanded", String(!shut[k]));
+  });
+}
+document.addEventListener("click", e => {
+  const h = e.target.closest(".viz.foldable > .viz-h"); if (!h) return;
+  if (e.target.closest("[data-info], input, select, a, button:not(.viz-fold)")) return;
+  const v = h.parentElement, k = v.dataset.vk, on = !v.classList.contains("shut");
+  UI.vizShut = {...(UI.vizShut || {}), [k]: on}; if (!on) delete UI.vizShut[k]; saveUI();
+  v.classList.toggle("shut", on); h.querySelector(".viz-fold")?.setAttribute("aria-expanded", String(!on));
+});

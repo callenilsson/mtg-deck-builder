@@ -8,16 +8,15 @@
 @media (max-width:820px) and (min-height:501px), (max-width:820px) and (orientation:portrait){
   :root{--tile:88px}
   body{font-size:14px}
-  #tools{flex-wrap:wrap;overflow:visible;gap:6px;padding:6px 10px}
-  #tools::-webkit-scrollbar{display:none}
   .tool .tl.opt{display:none}
   .tool.size input{width:96px}
   .tool.filter input{width:96px}
   .tools-gap{display:none}
   #board{grid-template-columns:minmax(0,var(--sp,50%)) 12px minmax(0,1fr)}
   .panel-scroll{padding:0 6px 60px}
-  .panel-head{margin:0 -6px;padding:0 8px;height:38px}
-  .box-head{top:38px;min-height:36px;padding:4px 8px 4px 2px}
+  .panel{--ph-row:38px}
+  .panel-head{margin:0 calc(-6px / var(--uiz,1));padding:0 8px}
+  .box-head{min-height:36px;padding:4px 8px 4px 2px}
   .ph-meta{display:none}
   .jump button{width:22px;height:24px}
   .jump button .ms{font-size:12px}

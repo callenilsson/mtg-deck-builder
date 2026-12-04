@@ -114,7 +114,7 @@
 .ro-banner small{font-size:11.5px;color:var(--muted)}
 .ro-banner{flex-wrap:wrap}
 .ro-banner .btn{flex:1 1 100%;justify-content:center}
-body.ro .acts,body.ro .add-tile,body.ro #addAny,body.ro #tools .moves,body.ro .cmd-col .acts,body.ro #comboAdd,body.ro .mini .x,body.ro #useSugg,body.ro #addBasics,body.ro .cmd-slot.partner.empty{display:none!important}
+body.ro .acts,body.ro .add-tile,body.ro #addAny,body.ro .cmd-col .acts,body.ro #comboAdd,body.ro .mini .x,body.ro #useSugg,body.ro #addBasics,body.ro .cmd-slot.partner.empty{display:none!important}
 body.ro .box-grip{visibility:hidden}
 body.ro #stats input{pointer-events:none;opacity:.6}
 body.ro .name-wrap{border-style:solid;border-color:transparent;cursor:default}
