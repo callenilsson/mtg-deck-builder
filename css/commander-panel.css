@@ -40,7 +40,8 @@
   .name-row .fold-btn{position:absolute;top:14px;right:10px}
   .cmds{order:2;justify-content:center}
   .cmds{gap:8px}
-  .cmds .cmd-col{width:min(var(--tile,180px),284px)}
+  /* the commander card fills the panel's width (two partners share it) and grows as you drag the panel wider */
+  .cmds .cmd-col{flex:1 1 0;width:auto;min-width:0}
   .cmds .cmd-slot{width:100%}
   .cmds .cmd-slot.partner.empty{width:92px;flex:none}
   .total-box{order:4}
