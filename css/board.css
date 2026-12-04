@@ -192,3 +192,18 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .ph-tools.t2 .pt-filter{padding:0 7px}
 .ph-tools.t3 .pt-more{flex:1;min-width:0;padding:0}
 .ph-tools.t2 .pt-more.sorted,.ph-tools.t3 .pt-more.filtered{color:var(--gold);border-color:var(--gold-line)}
+/* Filter menu: groups of small toggle chips */
+.panel-menu{width:min(300px,calc(100vw - 16px));overflow-y:auto;overscroll-behavior:contain;gap:6px;padding:8px}
+.fgroup{display:grid;gap:5px;padding:2px 2px 4px}
+.fg-l{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.fg-chips{display:flex;flex-wrap:wrap;gap:5px}
+.panel-menu .fchip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:12.5px;width:auto}
+.panel-menu .fchip small{color:var(--faint);font-size:11px;font-variant-numeric:tabular-nums}
+.panel-menu .fchip .ms{font-size:14px}
+.panel-menu .fchip .i{width:12px;height:12px}
+.panel-menu .fchip:hover{border-color:var(--gold-line);background:var(--surface-2)}
+.panel-menu .fchip.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
+.panel-menu .fchip.on small{color:var(--gold)}
+.panel-menu .fchip:disabled{opacity:.35;cursor:default}
+.panel-menu .fgroup select{width:100%}
+.panel-menu .fclear{justify-content:center;color:var(--muted);border:1px solid var(--line)!important;margin-top:2px}

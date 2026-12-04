@@ -1,5 +1,5 @@
 "use strict";
-/* Search, Filter (creature type, role), Move all and Order in the heading of the card pool and of the deck.
+/* Search, Filter (color, mana value, role, locked/expensive/…, creature type), Move all and Order in the heading of the card pool and of the deck.
    Each side has its own. */
 const SORT_SHORT = {manual: "Your order", incl: "% of decks", syn: "Synergy", price: "Price ↓", cheap: "Price ↑", cmc: "Mana value", ctype: "Creature type", name: "Name"};
 function renderPanelTools(d){
@@ -11,7 +11,7 @@ function renderPanelTools(d){
     row.querySelector(".pt-sort .pt-lbl").textContent = SORT_SHORT[mode] || "";
     row.querySelector(".pt-sort").classList.toggle("on", mode !== "manual");
     row.querySelector(".pt-sort").title = `Sorted by: ${sel.selectedOptions[0]?.textContent || "Your order"}`;
-    row.querySelector(".pt-more").classList.toggle("on", !!(F[z].ctype || F[z].role));
+    row.querySelector(".pt-more").classList.toggle("on", hasFilters(z));
     row.querySelector(".pt-more").classList.toggle("sorted", mode !== "manual");
     row.querySelector(".pt-filter").classList.toggle("on", !!F[z].q.trim());
     fitSoon();
@@ -25,37 +25,73 @@ function ctypeCounts(d, zone){
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 function closePanelMenu(){ document.getElementById("panelMenu")?.remove(); document.querySelectorAll(".pt-more.open").forEach(b => b.classList.remove("open")); }
+const FILTER_GROUPS = [
+  {k: "colors", label: "Color", multi: true, opts: () => [..."WUBRG"].map(x => [x, `<i class="ms ms-${x.toLowerCase()} ms-cost"></i>`, COLOR_NAME[x]]).concat([["C", `<i class="ms ms-c ms-cost"></i>`, "Colorless"], ["M", "Multi", "Two or more colors"]]), test: (c, v) => colorHit(c.card, v)},
+  {k: "mv", label: "Mana value", multi: true, opts: () => [["0", "0–1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6+"]], test: (c, v) => mvGroup(c.card) === v},
+  {k: "role", label: "Role", multi: false, opts: () => ROLES.map(x => [x.k, x.label, x.tip]), test: (c, v) => rolesOf(c.card).includes(v)},
+  {k: "flags", label: "Show only", multi: true, opts: () => [["locked", `${I.lock} Locked`, "Locked final picks"], ["unlocked", "Not locked"], ["pricey", "💎 Expensive", "At or above your Expensive price"], ["gc", "◆ Game Changers", "On the official Game Changers list"], ["noedh", "Not on EDHREC", "Not on this commander's EDHREC page"]], test: (c, v) => FLAG_TEST[v](c)},
+];
+function filterMenuHTML(d, zone){
+  const f = F[zone], other = zone === "deck" ? "card pool" : "deck", types = ctypeCounts(d, zone);
+  const cards = d.cards.filter(c => c.zone === zone);
+  const sorts = [...document.querySelector(`[data-psort="${zone}"]`).options].map(o => `<option value="${o.value}" ${o.value === sortOf(zone) ? "selected" : ""}>${o.textContent}</option>`).join("");
+  // controls that stepped aside on a narrow side (search box, order, move all) show up in this menu instead
+  const row = document.querySelector(`.ph-tools[data-zone="${zone}"]`);
+  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth, moveHidden = !row.querySelector(".pt-move").offsetWidth;
+  const groups = FILTER_GROUPS.map(g => {
+    const sel = g.multi ? f[g.k] : (f[g.k] ? [f[g.k]] : []);
+    const chips = g.opts().map(([v, html, tip]) => {
+      const n = sumQ(cards.filter(c => g.test(c, v)));
+      return `<button class="fchip ${sel.includes(v) ? "on" : ""}" data-fk="${g.k}" data-fv="${v}" title="${esc(tip || "")}" ${!n && !sel.includes(v) ? "disabled" : ""}>${html}<small>${n}</small></button>`;
+    }).join("");
+    return `<div class="fgroup"><span class="fg-l">${g.label}</span><div class="fg-chips">${chips}</div></div>`;
+  }).join("");
+  return `${searchHidden ? `<label class="pm-row" title="Search: name, type or rules text">${I.search}<input type="search" data-mfilter value="${esc(f.q)}" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"></label>` : ""}
+    ${sortHidden ? `<label class="pm-row pm-sort" title="Order"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><select data-msort="${zone}" aria-label="Order">${sorts}</select></label>` : ""}
+    ${groups}
+    <div class="fgroup"><span class="fg-l">Creature type</span><select data-pctype="${zone}" aria-label="Creature type">
+      <option value="">All creature types</option>${types.map(([s, n]) => `<option value="${esc(s)}" ${f.ctype === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select></div>
+    ${hasFilters(zone) ? `<button class="fclear" data-pact="clear">${I.close}Clear filters</button>` : ""}
+    ${moveHidden ? `<div class="menu-sep"></div><button role="menuitem" data-pact="moveAll">${zone === "deck" ? "←" : "→"}<span><b>Move all to the ${other}</b><small>${zone === "deck" ? "Unlocked cards" : "Every card"}${filtering(zone) ? ", only the ones shown" : ""}</small></span></button>` : ""}`;
+}
 function openPanelMenu(btn){
   const zone = btn.dataset.pmore, was = document.getElementById("panelMenu");
   closePanelMenu(); if (was && was.dataset.zone === zone) return;
   const d = cur(); if (!d) return;
-  const other = zone === "deck" ? "card pool" : "deck", f = F[zone], types = ctypeCounts(d, zone);
   const m = document.createElement("div"); m.className = "menu row-menu panel-menu"; m.id = "panelMenu"; m.dataset.zone = zone; m.setAttribute("role", "menu");
-  const sorts = [...document.querySelector(`[data-psort="${zone}"]`).options].map(o => `<option value="${o.value}" ${o.value === sortOf(zone) ? "selected" : ""}>${o.textContent}</option>`).join("");
-  // controls that stepped aside on a narrow side (search box, order button) show up in this menu instead
-  const row = document.querySelector(`.ph-tools[data-zone="${zone}"]`);
-  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth, moveHidden = !row.querySelector(".pt-move").offsetWidth;
-  m.innerHTML = `${searchHidden ? `<label class="pm-row" title="Search: name, type or rules text">${I.search}<input type="search" data-mfilter value="${esc(f.q)}" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"></label>` : ""}
-    ${sortHidden ? `<label class="pm-row pm-sort" title="Sort this side"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><select data-msort="${zone}" aria-label="Order">${sorts}</select></label>` : ""}
-    <label class="pm-row" title="Show only creatures of this type"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg><select data-pctype="${zone}" aria-label="Creature type">
-      <option value="">All creature types</option>${types.map(([s, n]) => `<option value="${esc(s)}" ${f.ctype === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select></label>
-    ${f.role ? `<button role="menuitem" data-pact="clearRole">${I.close}<span><b>Show all roles</b><small>Now only ${esc(ROLES.find(x => x.k === f.role).label.toLowerCase())} cards</small></span></button>` : ""}
-    ${moveHidden ? `<div class="menu-sep"></div>
-    <button role="menuitem" data-pact="moveAll">${zone === "deck" ? "←" : "→"}<span><b>Move all to the ${other}</b><small>${zone === "deck" ? "Unlocked cards" : "Every card"}${filtering(zone) ? ", only the ones shown" : ""}</small></span></button>` : ""}`;
+  m.innerHTML = filterMenuHTML(d, zone);
   document.body.appendChild(m);
-  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + "px";
-  m.style.top = (r.bottom + 4 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 4) : r.bottom + 4) + "px";
+  const place = () => {
+    const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + "px";
+    m.style.top = (r.bottom + 4 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 4) : r.bottom + 4) + "px";
+    m.style.maxHeight = (innerHeight - 16) + "px";
+  };
+  place();
   btn.classList.add("open");
+  // filters apply at once and the menu stays open, so several can be combined
+  const apply = () => { renderPanelTools(d); animateBoard(() => renderBoard()); renderStats(); const y = m.scrollTop; m.innerHTML = filterMenuHTML(d, zone); m.scrollTop = y; };
   m.addEventListener("input", e => { const i = e.target.closest("[data-mfilter]"); if (!i) return; F[zone].q = i.value; renderPanelTools(d); clearTimeout(pFiltT); pFiltT = setTimeout(renderBoard, 150); });
   m.addEventListener("change", e => {
     const so = e.target.closest("[data-msort]");
-    if (so){ setSort(zone, so.value); closePanelMenu(); renderPanelTools(d); animateBoard(() => renderBoard()); return; }
-    const s = e.target.closest("[data-pctype]"); if (!s) return; F[zone].ctype = s.value; closePanelMenu(); renderPanelTools(d); animateBoard(() => renderBoard()); renderStats(); });
+    if (so){ setSort(zone, so.value); renderPanelTools(d); animateBoard(() => renderBoard()); return; }
+    const s = e.target.closest("[data-pctype]"); if (s){ F[zone].ctype = s.value; apply(); }
+  });
   m.addEventListener("click", e => {
-    const b = e.target.closest("[data-pact]"); if (!b) return; closePanelMenu();
-    if (b.dataset.pact === "moveAll") moveAll(zone === "deck" ? "options" : "deck");
-    else if (b.dataset.pact === "clearRole"){ F[zone].role = ""; renderPanelTools(d); animateBoard(() => renderBoard()); renderStats(); }
+    const ch = e.target.closest("[data-fk]");
+    if (ch){
+      const g = FILTER_GROUPS.find(x => x.k === ch.dataset.fk), v = ch.dataset.fv, f = F[zone];
+      if (!g.multi) f[g.k] = f[g.k] === v ? "" : v;
+      else {
+        const on = !f[g.k].includes(v);
+        f[g.k] = f[g.k].filter(x => x !== v);
+        if (on){ f[g.k].push(v); if (g.k === "flags"){ const other = {locked: "unlocked", unlocked: "locked"}[v]; if (other) f.flags = f.flags.filter(x => x !== other); } }
+      }
+      apply(); return;
+    }
+    const b = e.target.closest("[data-pact]"); if (!b) return;
+    if (b.dataset.pact === "moveAll"){ closePanelMenu(); moveAll(zone === "deck" ? "options" : "deck"); }
+    else if (b.dataset.pact === "clear"){ const q = F[zone].q; F[zone] = newFilter(); F[zone].q = q; apply(); }
   });
 }
 let pFiltT = 0;
@@ -73,7 +109,8 @@ $("#board").addEventListener("click", e => {
   const b = e.target.closest("[data-pmore]"); if (b){ e.stopPropagation(); openPanelMenu(b); return; }
   const mv = e.target.closest("[data-pmove]"); if (mv) moveAll(mv.dataset.pmove === "deck" ? "options" : "deck");
 });
-document.addEventListener("click", e => { if (!e.target.closest("#panelMenu, [data-pmore]")) closePanelMenu(); });
+// (composedPath: a tapped chip may already be replaced by the redrawn menu, but it was inside it)
+document.addEventListener("click", e => { if (!e.composedPath().some(n => n.id === "panelMenu" || (n.dataset && n.dataset.pmore))) closePanelMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePanelMenu(); });
 addEventListener("resize", closePanelMenu);
 document.addEventListener("scroll", e => { if (!e.target.closest || !e.target.closest("#panelMenu")) closePanelMenu(); }, true);
