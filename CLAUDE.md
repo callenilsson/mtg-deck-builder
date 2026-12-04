@@ -13,6 +13,11 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 - They often send new requests while you work: finish or park the current step, then handle them all.
 - Looks matter a lot: clean, calm, consistent, nothing overlapping or cut off, no sudden jumps, smooth and
   snappy animations, no distracting colors (gold = active/important only).
+- Speed matters: the app must show things immediately. Never block drawing on EDHREC or Scryfall:
+  draw right away with what's known and show quiet placeholders (blue-grey cards, "…", skeleton tiles),
+  then fill in when the data arrives, without jumps. Only wait on EDHREC where its numbers are the
+  content itself (e.g. picks in Add cards), and fetch it only when that view actually needs it.
+  Reuse caches (EDHREC pages, prices for 3 days, card data) and keep Scryfall under its rate limit.
 - Keep things simple. No backups (git is the history). No GitHub Actions. No extra services.
 - Tests live in `dev/tests` (never only in a scratch folder: those get wiped).
 
