@@ -73,16 +73,22 @@ document.addEventListener("click", e => { if (!e.target.closest("#panelMenu, [da
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePanelMenu(); });
 addEventListener("resize", closePanelMenu);
 document.addEventListener("scroll", e => { if (!e.target.closest || !e.target.closest("#panelMenu")) closePanelMenu(); }, true);
-/* When a side is too narrow for all its controls (thin side, big interface), they step aside one at a time:
-   first the sort's label, then the sort button, then the filter box. Both also live in the ⋯ menu. */
-const TIGHT = ["t1", "t2", "t3"];
+/* Filter, sort and ⋯ sit on the title row when there's room. When the row is too full, things step aside:
+   the sort's label, the type-jump icons, the card count. Still too full (phones): the tools get their own row,
+   where the sort's label, the sort button, then the filter box step aside (both are also in the ⋯ menu). */
+const ONE = ["n1", "n2", "n3"], TIGHT = ["t1", "t2", "t3"];
+const over = el => el.scrollWidth > el.clientWidth + 1;
 function fitPanelTools(){
-  document.querySelectorAll(".ph-tools").forEach(t => {
-    t.classList.remove(...TIGHT);
-    for (const c of TIGHT){ if (t.scrollWidth <= t.clientWidth + 1) break; t.classList.add(c); }
+  document.querySelectorAll(".panel").forEach(panel => {
+    const row = panel.querySelector(".ph-row"), tools = panel.querySelector(".ph-tools"); if (!row || !tools) return;
+    panel.classList.remove("two", ...ONE); tools.classList.remove(...TIGHT);
+    for (const c of ONE){ if (!over(row)) break; panel.classList.add(c); }
+    if (!over(row)) return;
+    panel.classList.remove(...ONE); panel.classList.add("two");
+    for (const c of TIGHT){ if (!over(tools)) break; tools.classList.add(c); }
   });
 }
 let fitRaf = 0;
 const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitPanelTools(); }); };
 const fitRO = new ResizeObserver(fitSoon);
-document.querySelectorAll(".ph-tools").forEach(t => fitRO.observe(t));
+document.querySelectorAll(".panel").forEach(p => fitRO.observe(p));

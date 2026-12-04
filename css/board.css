@@ -2,7 +2,8 @@
 #board{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 10px minmax(0,1fr)}
 .panel{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
 .panel-scroll{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 60px;overscroll-behavior:contain}
-.panel{--ph-row:42px;--ph-tools:38px}
+.panel{--ph-row:42px;--ph-tools:0px}
+.panel.two{--ph-tools:38px}
 .panel-head{position:sticky;top:0;z-index:6;margin:0 calc(-14px / var(--uiz,1));padding:0 14px;display:flex;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line-soft)}
 .ph-row{height:var(--ph-row);display:flex;align-items:center;gap:10px;min-width:0}
 .panel-head h2{margin:0;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
@@ -154,7 +155,16 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .sbar.on i{background:rgba(217,171,79,.85)}
 @media (pointer:coarse){ .panel-scroll{scrollbar-width:none} .panel-scroll::-webkit-scrollbar{display:none} }
 /* each side's own filter, sort and ⋯ menu, under its title */
-.ph-tools{height:var(--ph-tools);display:flex;align-items:flex-start;gap:6px;min-width:0}
+.ph-tools{flex:0 1 auto;height:30px;display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}
+.ph-tools .pt-filter{max-width:220px}
+/* one row: the jump icons keep their width so a full row is noticed (not squeezed into a scroll strip) */
+.panel:not(.two) .ph-row .jump{min-width:min-content;flex:0 1 auto}
+.panel.n1 .pt-lbl,.panel.n2 .ph-row .jump,.panel.n3 .ph-row .ph-meta{display:none}
+/* two rows: title row as before, tools below it across the whole width */
+.panel.two .ph-row{flex-wrap:wrap;height:auto;row-gap:0}
+.panel.two .ph-row>h2{height:var(--ph-row);display:flex;align-items:center}
+.panel.two .ph-tools{flex:1 1 100%;height:var(--ph-tools);align-items:flex-start;margin-left:0}
+.panel.two .ph-tools .pt-filter{max-width:none}
 .pt-filter{flex:1 1 auto;min-width:auto;height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--faint);cursor:text}
 .pt-filter .i{width:14px;height:14px;flex:none}
 .pt-filter input{flex:1;min-width:40px;width:100%;background:none;border:0;outline:none;padding:0;font-size:13px;color:var(--fg)}
@@ -167,8 +177,8 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .pt-more.open{color:var(--gold);border-color:var(--gold-line)}
 /* the sort button is a native list (the phone's own picker), invisible over the button */
 .pt-sort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-.pt-sort{flex:0 1 auto;min-width:30px}
-.pt-lbl{white-space:nowrap;max-width:110px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pt-sort{flex:none;min-width:30px}
+.pt-lbl{white-space:nowrap;flex:none}
 .panel{container-type:inline-size;container-name:side}
 
 .panel-menu{min-width:220px;max-width:calc(100vw - 16px)}
