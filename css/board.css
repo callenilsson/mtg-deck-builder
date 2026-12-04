@@ -155,15 +155,15 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .sbar.on i{background:rgba(217,171,79,.85)}
 @media (pointer:coarse){ .panel-scroll{scrollbar-width:none} .panel-scroll::-webkit-scrollbar{display:none} }
 /* each side's own filter, sort and ⋯ menu, under its title */
-.ph-tools{flex:0 1 auto;height:30px;display:flex;align-items:center;gap:6px;min-width:0;margin-left:auto}
+.ph-tools{flex:0 1 auto;height:30px;display:flex;align-items:center;gap:6px;margin-left:6px}
 .ph-tools .pt-filter{max-width:220px}
 /* one row: the jump icons keep their width so a full row is noticed (not squeezed into a scroll strip) */
-.panel:not(.two) .ph-row .jump{min-width:min-content;flex:0 1 auto}
+.panel:not(.two) .ph-row .jump{flex:none;overflow:visible}
 .panel.n1 .pt-lbl,.panel.n2 .ph-row .jump,.panel.n3 .ph-row .ph-meta{display:none}
 /* two rows: title row as before, tools below it across the whole width */
 .panel.two .ph-row{flex-wrap:wrap;height:auto;row-gap:0}
 .panel.two .ph-row>h2{height:var(--ph-row);display:flex;align-items:center}
-.panel.two .ph-tools{flex:1 1 100%;height:var(--ph-tools);align-items:flex-start;margin-left:0}
+.panel.two .ph-tools{flex:1 1 100%;order:9;height:var(--ph-tools);align-items:flex-start;margin-left:0}
 .panel.two .ph-tools .pt-filter{max-width:none}
 .pt-filter{flex:1 1 auto;min-width:auto;height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--faint);cursor:text}
 .pt-filter .i{width:14px;height:14px;flex:none}
