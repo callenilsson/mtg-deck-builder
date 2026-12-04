@@ -55,11 +55,13 @@
   #total .info-text b{grid-area:auto;font:600 11.5px/1.45 system-ui,sans-serif;letter-spacing:0;color:var(--fg)}
   #total .pricey-row input{width:44px;flex:none}
   #total .pricey-row select{flex:none}
-  .combo{order:5;flex-wrap:nowrap;align-items:center;margin-top:-2px}
-  .combo .combo-lbl{flex:1;max-width:none}
-  .combo .mini{width:34px}
-  .combo .mini.empty{font-size:16px}
-  .combo-lbl{max-width:none;flex-basis:100%}
+  .combo-box{order:5}
+  .combo-box .combo{grid-area:auto}
+  /* the cards you build around: a row of small cards, four across in a normal-width panel */
+  .combo{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;align-items:start}
+  .combo .combo-lbl{grid-column:1/-1;max-width:none}
+  .combo .mini{width:100%;border-radius:5px}
+  .combo .mini.empty{font-size:22px}
   #stats{order:6;border-left:0;padding-left:0;border-top:1px solid var(--line-soft);padding-top:12px}
   .stbl{width:100%;font-size:12px}
   .stbl td,.stbl th{padding:0 4px}

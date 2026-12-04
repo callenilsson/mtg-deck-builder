@@ -1,7 +1,40 @@
 # MTG Deck Builder — notes for Claude
 
-Commander (EDH) deck builder. Plain static site, no build step, no framework. Live at
-https://callenilsson.github.io/mtg-deck-builder/ (GitHub Pages serves `main` as-is). Only Claude edits this repo.
+Commander (EDH) deck builder used by the owner and their partner (and friends) to build decks together.
+Plain static site, no build step, no framework. Live at https://callenilsson.github.io/mtg-deck-builder/
+(GitHub Pages serves `main` as-is). Only Claude edits this repo. Read this file first in every session.
+
+## How we work
+- The owner talks to Claude from a phone (often speech-to-text): read loosely ("ipod slide" = the cover
+  flow in the card view, "dick" = deck, "base" = phase…). Decide sensible details yourself; ask only when
+  a choice really is theirs.
+- Every finished change is published right away (`./deploy.sh "what changed"`), then summarized in plain
+  words: what they will see, where, and anything to check on their own device. No jargon, no code talk.
+- They often send new requests while you work: finish or park the current step, then handle them all.
+- Looks matter a lot: clean, calm, consistent, nothing overlapping or cut off, no sudden jumps, smooth and
+  snappy animations, no distracting colors (gold = active/important only).
+- Keep things simple. No backups (git is the history). No GitHub Actions. No extra services.
+- Tests live in `dev/tests` (never only in a scratch folder: those get wiped).
+
+## Screens it must work on (test these after layout changes)
+| Device | Size (CSS px) | Notes |
+|---|---|---|
+| Small phone (iPhone 8 / SE) | 375×667 mobile | iOS Safari + Home Screen app; no Fullscreen API on iPhone |
+| Regular phone | 390×844, 412×915 mobile | Android Chrome, installable app (manifest.webmanifest) |
+| Pixel 10 Fold folded | ~412×915 mobile | same as regular phone |
+| Pixel 10 Fold unfolded | 884×916 mobile | "compact" mode: touch, both side menus start folded |
+| Phone sideways | 844×390 mobile | short landscape: card view puts art left, details right |
+| Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom |
+| Ultrawide | 2560×1440, 3440×1440 | nothing stretched or lost in the middle |
+
+Plus every **Interface size 40–200%** (commander panel → Display). Rules that keep this working:
+- The deck list (left) and commander panel are always vertical columns; each folds into a thin rail and
+  can be dragged wider (mouse or finger). On phones opening one folds the other.
+- Never a sideways page scroll. Controls that don't fit step aside by measuring (see
+  board/panel-tools.js `fitPanelTools`), not by fixed breakpoints: the interface size changes everything.
+- Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
+  unzoomed padding are divided by `var(--uiz)`.
+- Card size slider: 100% on phones = ~70% of a column; max = the widest column (`updateZoomMax`).
 
 ## How the code is put together
 - `index.html`: page markup + the ordered list of `<link>`/`<script>` tags. **Load order matters.**
@@ -22,29 +55,43 @@ https://callenilsson.github.io/mtg-deck-builder/ (GitHub Pages serves `main` as-
 |---|---|
 | core/ (no app state) | constants, icons (`I`), dom (`$`, esc, toast), cards (mana, qty helpers), prefs (`UI`), identity (who/owner, `guard`), screen (`isPhone`, compact), images (IndexedDB art, image loading) |
 | data/ | scryfall (`sf`, rate limit), prices, edhrec, game-changers, decks (`S`, merge, load/save, `cur`), deck-actions (lock, move, qty, remove), files (JSON backup/import) |
-| app/ | render (`render()`), deck-list (left menu + rail), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version, Reload), main (startup) |
-| stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, phone stats window) |
-| board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`), panel-tools (each side's filter/sort/⋯), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
-| layout/ | panels (divider, menu widths), toolbar.js (card/interface size in the commander panel's Display section, pinch), scrims |
-| modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf |
-| card-view/ | state (`V`), flights (open/close animation), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
+| app/ | render (`render()`), deck-list (left menu + rail), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
+| stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
+| board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`), panel-tools (each side's Search / Order / Filter / Move all), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
+| layout/ | panels (divider, menu widths), toolbar.js (card/interface size in the Display section, pinch), scrims |
+| modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
+| card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, Picker, `dfetch`), sync (pull/push/poll), panel (Drive box) |
 | test-hand/ | simulate (rules, 1,000 games), window |
 
-Styles: css/ files named by area (card-view.css, test-hand.css, commander-panel.css, toolbar.css, …).
+Styles: css/ files named by area (board.css, card-view.css, commander-panel.css, display.css, …).
 
-## Work loop
-- Test headless: `STEPS=dev/tests/sweep.json dev/test.sh <outdir> W H [mobile]` (every window + overflow at all
-  interface sizes); `dev/tests/anim.json` (card view open/close). Ad-hoc: `<outdir>/steps.json` (steps: js, jsfile, wait,
-  shot, clickjs, dragjs, swipejs, pinchjs — see dev/cdp.mjs). Embeds real decks, turns off price refresh.
-  Keep tests in dev/tests (the scratchpad gets wiped).
-  Check phones (360x780, 412x915), sideways (844x390), fold (884x916), desktop 1440/1920, ultrawide.
-- Publish: `./deploy.sh "message"` (stamps build number + `?v=` cache busting, commits, pushes).
-- The update check compares `<meta name="build">` on the live page with the running one.
+## Setup (any machine: Termux, a computer, or a Claude cloud session)
+```bash
+cd dev && npm install && cd ..        # acorn for the load-order check (needed by deploy.sh)
+# Chrome for headless tests: uses chromium / google-chrome if present, else
+npx playwright install chromium       # (or set CHROME=/path/to/chrome)
+```
 
-## Standing rules from the user
-- Website data lives only in the Drive JSON; the browser keeps only UI preferences.
-- Access is managed only through Drive sharing. No backups (git is the history).
-- Commit as 16915094+callenilsson@users.noreply.github.com (already set in this repo), never a work email.
-- The user dictates by speech-to-text: read loosely ("ipod slide" = cover flow, "dick" = deck).
-- Must work on phones, Pixel Fold folded/unfolded, sideways phones, desktop and ultrawide, Interface 40–200%.
+## Testing
+- `STEPS=dev/tests/sweep.json dev/test.sh /tmp/t W H [mobile]` — opens every window, checks it fits, and
+  checks the headings and rails at every interface size. `dev/tests/anim.json` — card view open/close
+  (no jumps, no blank or doubled frames, board spot empty while open).
+- Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
+  dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
+- Test decks: `dev/fixtures/decks.json` (embedded into a copy of the page; background price refresh off).
+- Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
+
+## Publishing
+- `./deploy.sh "message"`: runs the load-order check, stamps the build number (+ `?v=` on every css/js so
+  browsers fetch new files), commits and pushes the current branch. On `main` that publishes (Pages
+  updates in ~1 min). On another branch (cloud sessions often work on one), merge it into `main` to publish.
+- Commit identity: 16915094+callenilsson@users.noreply.github.com (set in this repo's git config; in a new
+  environment set it with `git config user.email` / `user.name "Calle Nilsson"`). Never a work email.
+- The app checks the live build number on start and every 10 min, so installed Home Screen apps update too.
+
+## Standing rules from the owner
+- Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences.
+- Access is managed only through Drive sharing.
+- No backups; git is the history. Never commit real decks of other people or any secrets.
+- Must work on every screen above, at Interface 40–200%.

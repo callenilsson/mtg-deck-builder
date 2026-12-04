@@ -30,6 +30,7 @@ function applyZoom(){
   const base = isPhone() ? Math.max(64, Math.floor(((innerWidth - 140) / 2 - 30) * .7)) : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tile")) || 180);
   board.style.setProperty("--tile", Math.round(base * z) + "px");
   $("#top").style.setProperty("--tile", Math.round(base * z) + "px");
+  $("#addModal").style.setProperty("--tile", Math.round(base * z) + "px");   // Add cards shows cards at the same size as the board
   const sz = `(max-width:820px) 46vw, ${Math.round(base * z)}px`;
   document.querySelectorAll("img[sizes]").forEach(im => im.sizes = sz);
   $("#zoomVal").textContent = Math.round(z * 100) + "%";

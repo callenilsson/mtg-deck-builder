@@ -31,7 +31,7 @@
   .acts svg.i{width:13px;height:13px}
   .ct-name{font-size:9px;padding:3px}
   .cw.over .ct::after{font-size:8px}
-  .results{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px 10px}
+  .results{gap:12px 10px}
   .modal-top{padding:10px 12px 0}
   .modal-body{padding:10px 12px 14px}
   .modal .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}

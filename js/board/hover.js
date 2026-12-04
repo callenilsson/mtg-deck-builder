@@ -4,7 +4,7 @@ let prevSrc = null;
 document.addEventListener("pointermove", e => {
   if (e.pointerType !== "mouse" || drag){ if (!prev.hidden) prev.hidden = true; return; }
   const el = e.target.closest("[data-img]");
-  if (!el || !el.dataset.img || el.closest("#detailScrim") || el.closest("#board")){ if (!prev.hidden) prev.hidden = true; return; }
+  if (!el || !el.dataset.img || el.closest("#detailScrim") || el.closest("#board") || el.closest("#addScrim")){ if (!prev.hidden) prev.hidden = true; return; }
   if (prevSrc !== el.dataset.img){ prevSrc = el.dataset.img; prev.src = prevSrc; }
   prev.hidden = false;
   const W = 300, H = W * 88 / 63, pad = 18;

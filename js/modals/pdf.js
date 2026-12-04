@@ -33,7 +33,7 @@ function openPdf(){
   $("#pdfModal").innerHTML = `<div class="modal-head"><h2>Print preview · ${esc(displayName(d))}</h2><button class="icon-btn" data-close title="Close">${I.close}</button></div>
     <div class="pdf-top"><p><b>${n} cards</b>${nt ? ` + ${nt} token${nt > 1 ? "s" : ""}` : ""}${backs ? ` plus ${backs} back face${backs > 1 ? "s" : ""}` : ""} on <b>${pages} A4 page${pages > 1 ? "s" : ""}</b>, at real card size (6.3 × 8.8 cm) with cut marks. <span class="scale-note">📏 Each page has a black-and-white <b>5 cm check bar</b> at the bottom: measure it after printing.</span> When printing, choose <b>Actual size</b> / <b>100%</b> and turn off “Fit to page”.${n < 100 ? " The deck isn’t at 100 yet, but you can still print it." : ""}</p></div>
     <div class="modal-body" style="padding:0"><div class="pdf-pages">${html}</div></div>
-    <div class="pdf-foot"><div class="progress" hidden id="pdfProg"><i></i></div><span id="pdfMsg"></span><button class="btn" data-close>Close</button><button class="btn primary" id="makePdf">Download PDF</button></div>`;
+    <div class="pdf-foot"><div class="progress" hidden id="pdfProg"><i></i></div><span id="pdfMsg"></span><button class="btn" data-close>Close</button><button class="btn" id="printPdf" title="Print these exact pages at real card size, straight from this browser"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Print</button><button class="btn primary" id="makePdf">Download PDF</button></div>`;
   showScrim("#pdfScrim");
 }
 async function buildPdf(onProgress){
@@ -76,19 +76,41 @@ async function buildPdf(onProgress){
   }
   return {doc, faces, failed};
 }
-async function makePdf(){
+/* Phones can't print a PDF from inside a page: there it opens in the phone's own PDF viewer (tap Print there). */
+const PRINT_VIA_VIEWER = matchMedia("(pointer: coarse) and (hover: none)").matches;
+/* Download or print the same PDF. Printing prints the PDF itself (not the web page), so sizes stay exact. */
+async function makePdf(mode = "download"){
   if (pdfBusy) return; pdfBusy = true;
-  const d = cur(), btn = $("#makePdf"), prog = $("#pdfProg"), msg = $("#pdfMsg");
-  btn.disabled = true; prog.hidden = false; msg.textContent = "Loading PDF tools…";
+  const d = cur(), btns = [$("#makePdf"), $("#printPdf")], prog = $("#pdfProg"), msg = $("#pdfMsg");
+  // a tab for the phone's PDF viewer has to open right away, from the tap itself, or the browser blocks it
+  const tab = mode === "print" && PRINT_VIA_VIEWER ? window.open("", "_blank") : null;
+  btns.forEach(b => b && (b.disabled = true)); prog.hidden = false; msg.textContent = "Loading PDF tools…";
   try {
     const {doc, faces, failed} = await buildPdf((i, n, name) => { msg.textContent = `Adding ${name} (${i + 1} of ${n})`; prog.firstElementChild.style.width = Math.round((i + 1) / n * 100) + "%"; });
-    doc.save(`${displayName(d).replace(/[\\/:*?"<>|]+/g, "")} proxies.pdf`);
-    msg.textContent = failed.length ? `Done. ${failed.length} image${failed.length > 1 ? "s" : ""} couldn’t load and became text placeholders: ${failed.join(", ")}.` : `Done. ${faces.length} cards on ${Math.ceil(faces.length / 9)} A4 pages.`;
-  } catch (err){ msg.textContent = err.message || "The PDF couldn’t be created."; }
-  btn.disabled = false; pdfBusy = false;
+    const done = failed.length ? `${failed.length} image${failed.length > 1 ? "s" : ""} couldn’t load and became text placeholders: ${failed.join(", ")}.` : `${faces.length} cards on ${Math.ceil(faces.length / 9)} A4 pages.`;
+    if (mode === "print"){
+      const url = URL.createObjectURL(doc.output("blob"));
+      if (tab){ tab.location.href = url; msg.textContent = `Opened the PDF: tap Print there (at 100%, not “fit to page”). ${done}`; }
+      else if (PRINT_VIA_VIEWER){ doc.save(`${displayName(d).replace(/[\\/:*?"<>|]+/g, "")} proxies.pdf`); msg.textContent = `Your browser blocked opening the PDF, so it was downloaded instead. ${done}`; }
+      else { printPdfUrl(url); msg.textContent = `Printing: choose 100% / “Actual size”. ${done}`; }
+    } else {
+      doc.save(`${displayName(d).replace(/[\\/:*?"<>|]+/g, "")} proxies.pdf`);
+      msg.textContent = `Done. ${done}`;
+    }
+  } catch (err){ if (tab) tab.close(); msg.textContent = err.message || "The PDF couldn’t be created."; }
+  btns.forEach(b => b && (b.disabled = false)); pdfBusy = false;
+}
+/* computers: the PDF loads in a hidden frame and that frame's print dialog opens */
+function printPdfUrl(url){
+  document.getElementById("pdfPrintFrame")?.remove();
+  const f = document.createElement("iframe"); f.id = "pdfPrintFrame"; f.title = "PDF for printing";
+  Object.assign(f.style, {position: "fixed", right: "0", bottom: "0", width: "1px", height: "1px", border: "0", opacity: "0", pointerEvents: "none"});
+  f.onload = () => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { window.open(url, "_blank"); } }, 300);
+  f.src = url; document.body.appendChild(f);
 }
 $("#pdfModal").addEventListener("click", e => {
   if (e.target.closest("[data-close]") && !pdfBusy) hideScrim("#pdfScrim");
-  if (e.target.closest("#makePdf")) makePdf();
+  if (e.target.closest("#makePdf")) makePdf("download");
+  if (e.target.closest("#printPdf")) makePdf("print");
 });
 $("#pdfBtn").onclick = openPdf;
