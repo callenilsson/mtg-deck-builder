@@ -40,7 +40,7 @@ function addToken(card, zone, keep){
 function moveToken(u){
   const d = cur(); if (guard(d)) return;
   const k = (d.tokens || []).find(x => x.uid === u); if (!k) return;
-  animateBoard(() => { k.zone = tokZone(k) === "deck" ? "options" : "deck"; touch(d); renderBoard(); renderStats(); });
+  animateBoard(() => { k.zone = tokZone(k) === "deck" ? "options" : "deck"; touch(d); renderBoard(); renderStats(); }, {reveal: "tok:" + u});
   toast(`${k.card.name} moved to the ${k.zone === "deck" ? "deck" : "card pool"}`);
 }
 function removeToken(u){

@@ -7,7 +7,8 @@ function moveOther(u){ const c = findCard(u); if (c) moveZone(u, c.zone === "dec
 function moveZone(u, zone){
   const d = cur(), c = findCard(u); if (!c || c.zone === zone || guard(d)) return;
   if (c.locked && zone !== "deck"){ toast("Unlock this card to move it out of the deck"); return; }
-  animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); });
+  // it joins the end of its type on the other side; that side scrolls to show it landing
+  animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {reveal: u});
   limitWarn(c);
 }
 function moveAll(zone){

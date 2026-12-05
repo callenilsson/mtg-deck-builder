@@ -116,9 +116,12 @@ function hitTest(){
           drag.lastOver = tEl;
         }
       } else if (el.parentElement !== grid){
-        // another side or section: join the end of the matching group
+        // just arrived on the other side: make room right where you point (in "Your order"), else at the end of its group
+        const near = sortOf(zone) === "manual" ? nearestSlot(grid, c, x, y) : null;
         const firstUnlocked = [...grid.querySelectorAll(".cw[data-uid]")].find(k => { const kc = findCard(k.dataset.uid); return kc && !kc.locked; });
-        liveMove(grid, () => grid.insertBefore(el, c.locked ? (firstUnlocked || grid.querySelector(".add-tile")) : grid.querySelector(".add-tile")));
+        const ref = near ? (near.after ? near.k.nextElementSibling : near.k) : c.locked ? (firstUnlocked || grid.querySelector(".add-tile")) : grid.querySelector(".add-tile");
+        liveMove(grid, () => grid.insertBefore(el, ref));
+        drag.lastOver = near ? near.k : null;
       }
     }
   } else {
@@ -142,6 +145,17 @@ function slotUnder(grid, self, x, y){
   }
   return null;
 }
+/* The card nearest the finger among the dragged card's group (locked or not), and whether to go after it. */
+function nearestSlot(grid, c, x, y){
+  let best = null, bd = Infinity;
+  for (const k of grid.querySelectorAll(".cw[data-uid]")){
+    if (k === drag.el) continue;
+    const kc = findCard(k.dataset.uid); if (!kc || kc.locked !== c.locked) continue;
+    const r = k.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dd = Math.hypot(x - cx, (y - cy) * .7);
+    if (dd < bd){ bd = dd; best = {k, after: y > r.bottom || (y > r.top && x > cx)}; }
+  }
+  return best;
+}
 /* Move the dragged card's place in the page; the cards around it glide to their new spots. */
 function liveMove(grid, mutate){
   const old = drag.el.parentElement;
@@ -151,7 +165,7 @@ function liveMove(grid, mutate){
   if (REDUCED.matches) return;
   for (const [e, r] of rects){
     const n = e.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top;
-    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) e.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: 300, easing: "cubic-bezier(.22,1.12,.36,1)"});
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) e.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: MOVE_MS, easing: MOVE_EASE});
   }
 }
 /* After a drop the lifted card glides into its new spot and settles (the board has re-rendered by then). */
