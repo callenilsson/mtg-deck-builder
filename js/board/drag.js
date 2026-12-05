@@ -103,13 +103,15 @@ function hitTest(){
     if (box) marks.push([box, "target"]);
     marks.push([panel, "drop-target"]);
     drag.target = {zone, live: true};
-    if (box && !(c.locked && zone !== "deck")){
+    // a locked card taken to the card pool gets unlocked on drop, so here it already joins the unlocked cards
+    const lk = c.locked && zone === "deck";
+    if (box){
       const grid = box.querySelector(".grid"), el = drag.el;
       let tEl = slotUnder(grid, el, x, y);
       if (!tEl) drag.lastOver = null;
       const tc = tEl && findCard(tEl.dataset.uid);
       // reorder only in "Your order", and only among cards in the same group (locked or not)
-      if (sortOf(zone) === "manual" && tEl && tc && tc.locked === c.locked && drag.lastOver !== tEl){
+      if (sortOf(zone) === "manual" && tEl && tc && !!tc.locked === lk && drag.lastOver !== tEl){
         const sib = [...grid.children], before = el.parentElement === grid && sib.indexOf(el) < sib.indexOf(tEl);
         if (before ? tEl.nextElementSibling !== el : tEl.previousElementSibling !== el){
           liveMove(grid, () => grid.insertBefore(el, before ? tEl.nextElementSibling : tEl));
@@ -117,9 +119,9 @@ function hitTest(){
         }
       } else if (el.parentElement !== grid){
         // just arrived on the other side: make room right where you point (in "Your order"), else at the end of its group
-        const near = sortOf(zone) === "manual" ? nearestSlot(grid, c, x, y) : null;
+        const near = sortOf(zone) === "manual" ? nearestSlot(grid, lk, x, y) : null;
         const firstUnlocked = [...grid.querySelectorAll(".cw[data-uid]")].find(k => { const kc = findCard(k.dataset.uid); return kc && !kc.locked; });
-        const ref = near ? (near.after ? near.k.nextElementSibling : near.k) : c.locked ? (firstUnlocked || grid.querySelector(".add-tile")) : grid.querySelector(".add-tile");
+        const ref = near ? (near.after ? near.k.nextElementSibling : near.k) : lk ? (firstUnlocked || grid.querySelector(".add-tile")) : grid.querySelector(".add-tile");
         liveMove(grid, () => grid.insertBefore(el, ref));
         drag.lastOver = near ? near.k : null;
       }
@@ -146,11 +148,11 @@ function slotUnder(grid, self, x, y){
   return null;
 }
 /* The card nearest the finger among the dragged card's group (locked or not), and whether to go after it. */
-function nearestSlot(grid, c, x, y){
+function nearestSlot(grid, locked, x, y){
   let best = null, bd = Infinity;
   for (const k of grid.querySelectorAll(".cw[data-uid]")){
     if (k === drag.el) continue;
-    const kc = findCard(k.dataset.uid); if (!kc || kc.locked !== c.locked) continue;
+    const kc = findCard(k.dataset.uid); if (!kc || !!kc.locked !== locked) continue;
     const r = k.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dd = Math.hypot(x - cx, (y - cy) * .7);
     if (dd < bd){ bd = dd; best = {k, after: y > r.bottom || (y > r.top && x > cx)}; }
   }
@@ -214,7 +216,7 @@ function endDrag(commit){
   if (dr.kind === "card"){
     const c = findCard(dr.uid); if (!c){ renderBoard(); return; }
     const panel = dr.el.closest(".panel"), zone = panel ? panel.dataset.zone : c.zone;
-    if (c.locked && zone !== "deck"){ toast("Unlock this card to move it out of the deck"); renderBoard(); return; }
+    const unlocked = c.locked && zone !== "deck"; if (unlocked) c.locked = false;   // final picks leaving the deck aren't final anymore
     // the card already sits where it was dropped: read its new neighbours from the page
     const near = (el, dir) => { let s = el[dir]; while (s && !(s.classList && s.classList.contains("cw") && s.dataset.uid)) s = s[dir]; return s && s.dataset.uid; };
     const prevU = near(dr.el, "previousElementSibling"), nextU = near(dr.el, "nextElementSibling");
@@ -226,7 +228,8 @@ function endDrag(commit){
     if (was === zone && d.cards.indexOf(c) === oldIdx){ renderBoard(); if (DS.renderAfterDrag){ DS.renderAfterDrag = false; render(); } return; }
     DS.renderAfterDrag = false;
     touch(d); renderAll();
-    if (was !== zone) limitWarn(c);
+    if (unlocked) toast(`${c.card.name} unlocked and moved to the card pool`);
+    else if (was !== zone) limitWarn(c);
   } else {
     const o = d.typeOrder.filter(t => t !== dr.type);
     let j = o.indexOf(dr.target.type); if (dr.target.after) j++;
