@@ -45,12 +45,12 @@ function sortVal(c, m, mode){
     default: return 0;
   }
 }
-/* Locked cards always come first; within each group, your order or the chosen sort. */
+/* "Your order": exactly where you put the cards (locked ones too). Any other order: locked cards first, then the sort. */
 function zoneItems(d, zone, t){
   const items = d.cards.filter(c => c.zone === zone && c.bucket === t);
   const m = edhStats(d);
   const mode = sortOf(zone);
   const keyed = items.map((c, i) => ({c, i, k: mode === "manual" ? 0 : sortVal(c, m, mode)}));
-  keyed.sort((a, b) => (b.c.locked - a.c.locked) || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || a.i - b.i);
+  keyed.sort((a, b) => (mode === "manual" ? 0 : b.c.locked - a.c.locked) || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || a.i - b.i);
   return keyed.map(x => x.c);
 }

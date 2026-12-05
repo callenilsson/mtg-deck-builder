@@ -14,10 +14,17 @@ function moveZone(u, zone){
 function moveAll(zone){
   const d = cur(); if (!d || guard(d)) return;
   const from = zone === "deck" ? "options" : "deck", fl = filtering(from);
-  const list = d.cards.filter(c => c.zone === from && !c.locked && (!fl || matchesFilter(c, from)));
+  const pick = () => d.cards.filter(c => c.zone === from && !c.locked && (!fl || matchesFilter(c, from)));
+  const list = pick(), n = sumQ(list), to = zone === "deck" ? "deck" : "card pool";
   if (!list.length){ toast(zone === "deck" ? "The card pool is empty" : "No unlocked cards in the deck"); return; }
-  animateBoard(() => { list.forEach(c => c.zone = zone); touch(d); renderAll(); });
-  toast(`Moved ${list.length} card${list.length > 1 ? "s" : ""} to the ${zone === "deck" ? "deck" : "card pool"}${fl ? " (only cards matching the filter)" : ""}`);
+  // a safety question first: one tap could otherwise undo a lot of sorting
+  confirmTwice([{title: `Move ${n} card${n > 1 ? "s" : ""} to the ${to}?`,
+    text: `${fl ? "Only the cards shown by your search or filter" : `Every ${zone === "deck" ? "card in the card pool" : "unlocked card in the deck (locked ones stay)"}`} will move to the ${to}.`,
+    yes: `Move ${n} card${n > 1 ? "s" : ""}`, safe: true}], () => {
+    const now = pick(); if (!now.length) return;
+    animateBoard(() => { now.forEach(c => c.zone = zone); touch(d); renderAll(); });
+    toast(`Moved ${sumQ(now)} card${sumQ(now) > 1 ? "s" : ""} to the ${to}${fl ? " (only cards matching the filter)" : ""}`);
+  });
 }
 function limitWarn(c){
   const d = cur(); if (c.zone !== "deck") return;

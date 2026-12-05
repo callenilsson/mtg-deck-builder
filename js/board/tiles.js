@@ -51,7 +51,8 @@ function boxHTML(d, zone, t){
   const all = zoneItems(d, zone, t);
   const lim = d.limits[t] ?? 0;
   const overSet = new Set();
-  if (zone === "deck"){ let run = 0; for (const c of all){ run += qOf(c); if (run > lim) overSet.add(c.uid); } }
+  // over the limit: counted with locked cards first, so a final pick is never the one marked over
+  if (zone === "deck"){ let run = 0; for (const c of [...all].sort((a, b) => !!b.locked - !!a.locked)){ run += qOf(c); if (run > lim) overSet.add(c.uid); } }
   const fl = filtering(zone);
   const shown = fl ? all.filter(c => matchesFilter(c, zone)) : all;
   if (fl && !shown.length) return "";
