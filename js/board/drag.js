@@ -186,7 +186,7 @@ function landGhost(dr){
     {duration: 240, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards"});
   if (inner){ inner.style.transform = "scale(1)"; inner.style.boxShadow = "0 0 0 0 rgba(0,0,0,0)"; }
   let fin = false;
-  const done = () => { if (fin) return; fin = true; unhide(); g.remove(); };
+  const done = () => { if (fin) return; fin = true; unhide(); g.remove(); if (dr.zoneChanged) landPulse(document.querySelector(`#board .cw[data-uid="${dr.uid}"]`)); };
   anim.onfinish = done; setTimeout(done, 400);
 }
 function autoScroll(){
@@ -221,6 +221,7 @@ function endDrag(commit){
     const near = (el, dir) => { let s = el[dir]; while (s && !(s.classList && s.classList.contains("cw") && s.dataset.uid)) s = s[dir]; return s && s.dataset.uid; };
     const prevU = near(dr.el, "previousElementSibling"), nextU = near(dr.el, "nextElementSibling");
     const was = c.zone, oldIdx = d.cards.indexOf(c);
+    dr.zoneChanged = was !== zone;
     d.cards.splice(oldIdx, 1); c.zone = zone;
     let j = prevU ? d.cards.findIndex(k => k.uid === prevU) + 1 : nextU ? d.cards.findIndex(k => k.uid === nextU) : d.cards.length;
     if (j < 0) j = d.cards.length;
