@@ -77,7 +77,7 @@ function adoptShownOrder(zone){
   toast(`The ${zone === "deck" ? "deck" : "card pool"} is in “Your order” now, so you can arrange the cards`);
 }
 function clearMarks(){
-  document.querySelectorAll(".ins-before,.ins-after,.ins-top,.ins-bottom,.target,.drop-target").forEach(el => el.classList.remove("ins-before","ins-after","ins-top","ins-bottom","target","drop-target"));
+  document.querySelectorAll(".ins-before,.ins-after,.ins-top,.ins-bottom,.target,.drop-target,.drop-denied").forEach(el => el.classList.remove("ins-before","ins-after","ins-top","ins-bottom","target","drop-target","drop-denied"));
 }
 function moveDrag(){
   const {ghost, x, y} = drag;
@@ -103,9 +103,11 @@ function hitTest(){
     if (box) marks.push([box, "target"]);
     marks.push([panel, "drop-target"]);
     drag.target = {zone, live: true};
-    // "Your order" keeps cards exactly where you drop them (locked or not); a locked card taken to the card pool
-    // gets unlocked on drop. Sorted sides keep locked cards first.
+    // "Your order" keeps cards exactly where you drop them, locked ones too. Locked cards can't leave the deck:
+    // over the card pool the card stays put and the pool shows it can't go there.
     const lk = c.locked && zone === "deck", manual = sortOf(zone) === "manual";
+    if (c.locked && zone !== "deck"){ drag.target = null; drag.ghost.classList.add("denied"); return setMarks([[panel, "drop-denied"]]); }
+    drag.ghost.classList.remove("denied");
     if (box){
       const grid = box.querySelector(".grid"), el = drag.el;
       let tEl = slotUnder(grid, el, x, y);
@@ -177,17 +179,23 @@ function landGhost(dr){
   const el = document.querySelector(`#board .cw[data-uid="${dr.uid}"]`), ct = el && el.querySelector(".ct");
   const unhide = () => { LANDING = null; document.querySelectorAll("#board .cw.landing").forEach(e => e.classList.remove("landing")); };
   if (!ct || REDUCED.matches){ g.remove(); unhide(); return; }
-  const to = ct.getBoundingClientRect(), from = g.getBoundingClientRect();
-  if (!to.width || to.bottom < 0 || to.top > innerHeight){ g.remove(); unhide(); return; }
   el.classList.add("landing");
-  const sx = to.width / from.width, sy = to.height / from.height;
-  g.style.transformOrigin = "0 0";
-  const anim = g.animate([{transform: g.style.transform}, {transform: `translate3d(${to.left}px, ${to.top}px, 0) scale(${sx}, ${sy})`}],
-    {duration: 240, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards"});
+  // if the card's final place is out of view (e.g. a sorted side put it elsewhere), that side glides there and the
+  // lifted card follows its spot every frame, then settles into it
+  const ms = Math.max(240, glideScroll(scrollGoal(el), el));
+  const from = g.getBoundingClientRect(), t0 = performance.now(), ease = p => 1 - Math.pow(1 - p, 3);
   if (inner){ inner.style.transform = "scale(1)"; inner.style.boxShadow = "0 0 0 0 rgba(0,0,0,0)"; }
-  let fin = false;
-  const done = () => { if (fin) return; fin = true; unhide(); g.remove(); if (dr.zoneChanged) landPulse(document.querySelector(`#board .cw[data-uid="${dr.uid}"]`)); };
-  anim.onfinish = done; setTimeout(done, 400);
+  g.style.transformOrigin = "0 0";
+  const step = now => {
+    if (!g.isConnected) return;
+    const p = Math.min(1, (now - t0) / ms), e = ease(p), to = ct.getBoundingClientRect();
+    const x = from.left + (to.left - from.left) * e, y = from.top + (to.top - from.top) * e;
+    const sx = (from.width + (to.width - from.width) * e) / from.width, sy = (from.height + (to.height - from.height) * e) / from.height;
+    g.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})`;
+    if (p < 1) requestAnimationFrame(step);
+    else { unhide(); g.remove(); if (dr.zoneChanged) landPulse(el); }
+  };
+  requestAnimationFrame(step);
 }
 function autoScroll(){
   if (!drag) return;
@@ -211,12 +219,13 @@ function endDrag(commit){
   clearMarks();
   suppressClick = true; setTimeout(() => suppressClick = false, 80);
   if (DS.renderAfterDrag && !(commit && dr.target)){ DS.renderAfterDrag = false; render(); }
+  if (commit && !dr.target && dr.ghost.classList.contains("denied")) toast("Locked cards stay in the deck. Unlock it first to move it.");
   if (!commit || !dr.target) return;
   const d = cur();
   if (dr.kind === "card"){
     const c = findCard(dr.uid); if (!c){ renderBoard(); return; }
     const panel = dr.el.closest(".panel"), zone = panel ? panel.dataset.zone : c.zone;
-    const unlocked = c.locked && zone !== "deck"; if (unlocked) c.locked = false;   // final picks leaving the deck aren't final anymore
+    if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); renderBoard(); return; }
     // the card already sits where it was dropped: read its new neighbours from the page
     const near = (el, dir) => { let s = el[dir]; while (s && !(s.classList && s.classList.contains("cw") && s.dataset.uid)) s = s[dir]; return s && s.dataset.uid; };
     const prevU = near(dr.el, "previousElementSibling"), nextU = near(dr.el, "nextElementSibling");
@@ -229,8 +238,7 @@ function endDrag(commit){
     if (was === zone && d.cards.indexOf(c) === oldIdx){ renderBoard(); if (DS.renderAfterDrag){ DS.renderAfterDrag = false; render(); } return; }
     DS.renderAfterDrag = false;
     touch(d); renderAll();
-    if (unlocked) toast(`${c.card.name} unlocked and moved to the card pool`);
-    else if (was !== zone) limitWarn(c);
+    if (was !== zone) limitWarn(c);
   } else {
     const o = d.typeOrder.filter(t => t !== dr.type);
     let j = o.indexOf(dr.target.type); if (dr.target.after) j++;

@@ -50,7 +50,7 @@ document.addEventListener("pointerdown", e => {
   if (!V || !V.dbl || performance.now() - V.dbl.t > 350) return;
   e.preventDefault(); e.stopPropagation();
   const {uid: u, tok} = V.dbl;
-  closeDetail(true, {anim: false}); swallowClickUntil = performance.now() + 500;
+  closeDetail(true, {anim: false, instant: true}); swallowClickUntil = performance.now() + 500;   // gone at once: the move plays in full view
   if (tok) moveToken(u); else moveOther(u);
 }, true);
 document.addEventListener("click", e => { if (performance.now() < swallowClickUntil){ swallowClickUntil = 0; e.preventDefault(); e.stopPropagation(); } }, true);

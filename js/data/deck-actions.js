@@ -6,10 +6,10 @@ function toggleFocus(u){ const c = findCard(u); if (!c || guard()) return; c.foc
 function moveOther(u){ const c = findCard(u); if (c) moveZone(u, c.zone === "deck" ? "options" : "deck"); }
 function moveZone(u, zone){
   const d = cur(), c = findCard(u); if (!c || c.zone === zone || guard(d)) return;
-  const unlock = c.locked && zone !== "deck";   // final picks leaving the deck aren't final anymore
+  if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); return; }
   // it joins the end of its type on the other side; that side scrolls to show it landing
-  animateBoard(() => { c.zone = zone; if (unlock) c.locked = false; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {reveal: u});
-  if (unlock) toast(`${c.card.name} unlocked and moved to the card pool`); else limitWarn(c);
+  animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {reveal: u});
+  limitWarn(c);
 }
 function moveAll(zone){
   const d = cur(); if (!d || guard(d)) return;

@@ -37,7 +37,7 @@ function tileHTML(c, over, d){
       <img src="${esc(imgOf(c.card))}" ${srcsetAttr(c.card)} alt="${esc(c.card.name)}" loading="lazy" draggable="false" onerror="this.remove()">
       ${canMulti(c.card) ? qtyHTML(c) : ""}
       ${isPricey(c.card) ? `<span class="pricey-tag" title="Expensive: ${esc(priceText(c.card))}">💎 ${esc(priceText(c.card))}</span>` : ""}
-      <div class="ct-badges">${c.locked ? `<i title="Locked">${I.lock}</i>` : ""}${c.focus ? `<i title="Building around this card">${I.focus}</i>` : ""}</div>
+      <div class="ct-badges">${c.locked ? `<i class="lk" title="Locked: a final pick, stays in the deck">${I.lock}</i>` : ""}${c.focus ? `<i title="Building around this card">${I.focus}</i>` : ""}</div>
     </div>
     ${tileStatsHTML(c, d)}
     <div class="acts">

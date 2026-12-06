@@ -27,7 +27,7 @@ function scrollGoal(el){
    frame: cards far off-screen are only estimated in size until drawn, so the spot can shift while scrolling. */
 function glideScroll(g, el){
   if (!g) return 0;
-  const {sc} = g, from = sc.scrollTop, ms = Math.round(Math.max(320, Math.min(760, 260 + Math.abs(g.to - from) * .12)));
+  const {sc} = g, from = sc.scrollTop, ms = Math.round(Math.max(380, Math.min(950, 300 + Math.abs(g.to - from) * .14)));
   if (REDUCED.matches || Math.abs(g.to - from) < 2){ sc.scrollTop = g.to; return 0; }
   const t0 = performance.now();
   let to = g.to;
@@ -44,7 +44,7 @@ function glideScroll(g, el){
 /* A short gold glow around a card where it landed, so you can see it arrived. */
 function landPulse(el){
   const ct = el && el.querySelector(".ct"); if (!ct || REDUCED.matches) return;
-  ct.animate([{boxShadow: "0 0 0 0 rgba(217,171,79,.95)"}, {boxShadow: "0 0 0 9px rgba(217,171,79,0)"}], {duration: 700, easing: "ease-out"});
+  ct.animate([{boxShadow: "0 0 0 0 rgba(217,171,79,.95)"}, {boxShadow: "0 0 0 10px rgba(217,171,79,0)"}], {duration: 650, easing: "ease-out", iterations: 2});
 }
 /* The moved card flies from where it was to its new place while that side scrolls there: the flight follows the
    moving destination every frame, so it lands exactly on the card however the page moves meanwhile. */

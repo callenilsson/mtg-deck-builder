@@ -69,10 +69,11 @@
 .ct-name{position:absolute;inset:0;padding:8px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
 .cw.over .ct{outline:3px solid var(--danger);outline-offset:-1px}
 .cw.over .ct::after{content:"Over limit";position:absolute;left:0;right:0;bottom:0;background:var(--danger);color:#fff;font-size:10px;font-weight:700;text-align:center;letter-spacing:.06em;text-transform:uppercase;padding:2px 0}
-.cw.locked .ct{box-shadow:0 0 0 2px var(--gold),0 3px 10px rgba(0,0,0,.45)}
+.cw.locked .ct{box-shadow:0 0 0 2.5px var(--gold),0 0 14px rgba(217,171,79,.35),0 3px 10px rgba(0,0,0,.45)}
 .cw.lifted .ct{transform:scale(1.06);box-shadow:0 0 0 3px var(--gold),0 12px 26px rgba(0,0,0,.6)}
 .ct-badges{position:absolute;top:47%;left:6px;display:flex;flex-direction:column;gap:3px;z-index:2}
 .ct-badges i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,14,.85);color:var(--gold);border:1px solid var(--gold-line)}
+.ct-badges i.lk{background:var(--gold);color:#1b1407;border-color:#f3d38a}
 .ct-badges svg.i{width:13px;height:13px}
 .custom-tag{position:absolute;right:5px;top:5px;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,14,.85);color:var(--gold);border:1px solid var(--gold-line)}
 .custom-tag svg.i{width:12px;height:12px}
@@ -207,3 +208,6 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .panel-menu .fchip:disabled{opacity:.35;cursor:default}
 .panel-menu .fgroup select{width:100%}
 .panel-menu .fclear{justify-content:center;color:var(--muted);border:1px solid var(--line)!important;margin-top:2px}
+/* locked cards can't leave the deck: the card pool shows it while you drag one over it */
+.panel.drop-denied .panel-scroll{background:rgba(239,90,95,.05);box-shadow:inset 0 0 0 2px rgba(239,90,95,.35)}
+.ghost.denied .ghost-in{opacity:.55;filter:grayscale(.6)}

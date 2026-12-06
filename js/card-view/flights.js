@@ -78,9 +78,9 @@ function closeFly(v){
 }
 /* Closing the window: it fades while the other artworks tuck back in behind the middle card. */
 let detailCloseA = null;
-function fadeOutDetail(v){
+function fadeOutDetail(v, instant){
   const sc = $("#detailScrim");
-  if (REDUCED.matches){ sc.hidden = true; return; }
+  if (REDUCED.matches || instant){ if (detailCloseA){ detailCloseA.cancel(); detailCloseA = null; } sc.classList.remove("closing"); sc.hidden = true; return; }
   const st = $("#flowStage"), cw = v && v.fm ? v.fm.cw : 0;
   if (st && cw) [...st.children].forEach(el => {
     if (el.classList.contains("center") || el.style.display === "none" || !el._t) return;
