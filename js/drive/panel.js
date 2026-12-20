@@ -41,9 +41,12 @@ async function driveOpen(){
     await loadPicker();
     const shared = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(false);
     const own = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(true);
-    const picker = new google.picker.PickerBuilder()
+    const pb = new google.picker.PickerBuilder();
+    // signed in to several Google accounts: the chooser must use the account that signed in here, or it says "The API developer key is invalid"
+    if (DS.user && DS.user.emailAddress) pb.setAuthUser(DS.user.emailAddress);
+    const picker = pb
       .addView(shared).addView(own)
-      .setOAuthToken(DS.token).setDeveloperKey(GDRIVE.apiKey).setAppId(GDRIVE.appId)
+      .setOAuthToken(DS.token).setDeveloperKey(GDRIVE.apiKey).setAppId(GDRIVE.appId).setOrigin(location.protocol + "//" + location.host)
       .setTitle("Pick the “MTG Deck Builder” file")
       .setCallback(async d => {
         if (d.action !== google.picker.Action.PICKED || !d.docs || !d.docs[0]) return;
