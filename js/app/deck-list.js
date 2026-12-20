@@ -101,8 +101,8 @@ function renderProfile(){
       : `<div class="pf-text"><b>Sign in</b><small>to sync and share decks</small></div><button class="btn sm drv-main" id="profConnect">Sign in with Google</button>`;
     return;
   }
-  const st = DS.status === "syncing" ? "Syncing…" : DS.status === "pending" ? "Saving…" : DS.status === "error" ? "Sync problem" : DS.file ? (DS.last ? `Synced ${agoText(DS.last)}` : "Connected") : "No library yet";
-  box.innerHTML = `${personAvatar(me || {name: "?"}, "lg")}<div class="pf-text"><b>${esc((me && me.name) || "Signed in")}</b><small class="pf-status ${DS.status}"><i></i>${st}</small></div>
+  const s = syncState();
+  box.innerHTML = `${personAvatar(me || {name: "?"}, "lg")}<div class="pf-text"><b>${esc((me && me.name) || "Signed in")}</b><button class="pf-status k-${s.k}" data-syncpop title="Sync details">${syncIcon(s.k)}${esc(s.t)}</button></div>
     <button class="icon-btn" id="${DS.file ? "profSync" : "profDrive"}" title="${DS.file ? "Sync now" : "Set up the shared library"}">${DS.file ? I.flip : I.right}</button>`;
 }
 $("#profile").addEventListener("click", e => {

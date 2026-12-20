@@ -94,7 +94,7 @@ async function drivePushNow(){
     const r = await dfetch(`/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body});
     try { DS.remote = JSON.parse(body).decks; } catch {}
     const m = await r.json(); useMeta(m);
-    DS.rev = m.headRevisionId || m.modifiedTime;
+    DS.rev = m.headRevisionId || m.modifiedTime; DS.pushedAt = Date.now();
     DS.known = new Set(); for (const d of Object.values(S.decks)){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); }
     // did anyone else save between our check and our upload?
     let slipped = null;
