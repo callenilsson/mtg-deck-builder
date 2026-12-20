@@ -13,6 +13,7 @@ async function driveConnect(){
     }
     render();
     setDrive("ok");
+    if (!DS.file){ const f = await findLibrary(); if (f) useLibraryFile(f); }
     if (DS.file){ DS.rev = null; await driveSync(false); toast(`Synced with ${DS.file.name}`); }
   } catch (e){ if (e.message !== "reconnect") toast(e.message); renderDrive(); }
 }
@@ -35,8 +36,20 @@ async function driveCreate(){
       "Friends then open this website, press “Connect Google Drive” and “Open shared library”, and pick the file."]);
   } catch (e){ if (e.message !== "reconnect") setDrive("error", e.message); }
 }
+// A library this person already opened (on any device) or created stays reachable for their Google account,
+// so a new computer finds it without the Google file chooser (which some browsers block).
+async function findLibrary(){
+  try {
+    const q = encodeURIComponent("mimeType='application/json' and trashed=false");
+    const j = await (await dfetch(`/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=20&fields=files(id,name)`)).json();
+    const fs = j.files || [];
+    return fs.find(f => f.name === LIB_NAME) || fs.find(f => /deck/i.test(f.name)) || null;
+  } catch { return null; }
+}
+function useLibraryFile(f){ DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
 async function driveOpen(){
   if (!DS.token) return;
+  if (!DS.file){ const f = await findLibrary(); if (f){ useLibraryFile(f); await driveSync(false); if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`); return; } }
   try {
     await loadPicker();
     const shared = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(false);
@@ -50,7 +63,7 @@ async function driveOpen(){
       .setTitle("Pick the “MTG Deck Builder” file")
       .setCallback(async d => {
         if (d.action !== google.picker.Action.PICKED || !d.docs || !d.docs[0]) return;
-        DS.file = {id: d.docs[0].id, name: d.docs[0].name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile();
+        useLibraryFile(d.docs[0]);
         await driveSync(false);
         if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`);
       }).build();
