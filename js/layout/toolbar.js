@@ -1,5 +1,5 @@
 "use strict";
-/* Card size and interface size (in the commander panel's Display section), pinch to resize cards. */
+/* Card size and interface size (the Size window from the deck's heading), pinch to resize cards. */
 /* Resizing cards or the interface: keep the card at the top of each list where it was, so the view doesn't jump. */
 function keepAnchors(fn){
   const anchors = [...document.querySelectorAll(".panel-scroll")].map(sc => {
@@ -66,5 +66,25 @@ function applyUiZoom(){
   $("#uiZoomVal").textContent = Math.round(z * 100) + "%";
   document.querySelectorAll("[data-ustep]").forEach(b => b.disabled = +b.dataset.ustep < 0 ? z <= .4 : z >= 2);
   if (V) layoutFlow();
+  placeSizeMenu();
 }
 $("#uiZoomVal").addEventListener("dblclick", () => { UI.uiz = 100; keepAnchors(applyUiZoom); saveUI(); });
+/* The Size window: opens under the Size button in the deck's heading, stays open while sizes change. */
+function placeSizeMenu(){
+  const m = $("#sizeMenu"), b = $("#sizeBtn"); if (m.hidden) return;
+  const r = b.getBoundingClientRect(); if (!r.width){ closeSizeMenu(); return; }
+  const mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + "px";
+  m.style.top = (r.bottom + 6 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + "px";
+}
+function closeSizeMenu(){ $("#sizeMenu").hidden = true; $("#sizeBtn").classList.remove("open"); $("#sizeBtn").setAttribute("aria-expanded", "false"); }
+$("#sizeBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  if (!$("#sizeMenu").hidden){ closeSizeMenu(); return; }
+  $("#sizeMenu").hidden = false; $("#sizeBtn").classList.add("open"); $("#sizeBtn").setAttribute("aria-expanded", "true");
+  updateZoomMax(); placeSizeMenu();
+});
+document.addEventListener("pointerdown", e => { if ($("#sizeMenu").hidden || e.composedPath().some(n => n.id === "sizeMenu" || n.id === "sizeBtn")) return; closeSizeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sizeMenu").hidden) closeSizeMenu(); });
+addEventListener("resize", () => placeSizeMenu());
+new ResizeObserver(() => placeSizeMenu()).observe($("#board"));

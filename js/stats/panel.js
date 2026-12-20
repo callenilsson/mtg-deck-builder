@@ -105,7 +105,7 @@ function openStats(){
 function closeStats(){ const st = $("#stats"); if (statsSpot && st && st.parentElement !== statsSpot.parentElement) statsSpot.after(st); $("#statsScrim").hidden = true; hideInfo(); }
 $("#statsBtn").onclick = openStats;
 $("#statsModal").addEventListener("click", e => { if (e.target.closest("[data-close]")) closeStats(); else if (e.target.closest("[data-open]")) closeStats(); });
-/* Every section of the commander panel (Card types, Colors & power, Mana curve, …, Display) folds up on a tap of
+/* Every section of the commander panel (Card types, Colors & power, Mana curve, …) folds up on a tap of
    its title. Which ones are folded is a screen preference. */
 const vizKey = v => v.dataset.viz || (v.querySelector(".eyebrow")?.firstChild?.textContent || "").trim().toLowerCase().replace(/[^a-z]+/g, "-");
 function foldableSections(root){

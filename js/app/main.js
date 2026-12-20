@@ -4,7 +4,7 @@ applyZoom();
  applySplit();
  applyUiZoom();
 initScrollBars();
-foldableSections($("#top"));   // the Display section (the stats sections fold the same way)
+foldableSections($("#top"));   // the commander panel's own sections (the stats sections fold the same way)
 installNudge();
 load();
 render();
