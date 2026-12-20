@@ -1,14 +1,17 @@
 "use strict";
-/* Drawing a customized card: your art in the frame, the painted name. */
+/* Drawing a customized card: your art in the frame, the painted name and power/toughness. */
 /* ---------------- Card view ----------------
    One view for everything about a card: the cover flow of every artwork on top (the centered card IS the card),
    rules text, EDHREC numbers and price below, then actions and your own art. Rename by clicking the name on the card.
    Changes to art and name are kept when you close the view. */
+/* pt: where power/toughness sits. cover = area painted over; fill "rows" rebuilds the P/T box from its own left edge
+   (keeps its shading), "clone" copies the frame texture from just left of it (older frames print P/T on the frame);
+   at = text center; fs = font size; shadow = light text with a dark shadow, like those older frames. */
 const FRAMES = {
-  "2015": {box: [56, 104, 616, 518], name: [52, 50, 92]},
-  "2003": {box: [57, 107, 616, 520], name: [54, 52, 96]},
-  "1997": {box: [80, 89, 600, 510], name: [62, 42, 84]},
-  "1993": {box: [80, 89, 600, 510], name: [62, 42, 84]}
+  "2015": {box: [56, 104, 616, 518], name: [52, 50, 92], pt: {cover: [529, 836, 619, 875], fill: "rows", from: 525, at: [575, 857], fs: 35}},
+  "2003": {box: [57, 107, 616, 520], name: [54, 52, 96], pt: {cover: [511, 843, 609, 877], fill: "rows", from: 507, at: [560, 860], fs: 31}},
+  "1997": {box: [80, 89, 600, 510], name: [62, 42, 84], pt: {cover: [554, 841, 620, 881], fill: "clone", from: 488, at: [587, 861], fs: 37, shadow: true}},
+  "1993": {box: [80, 89, 600, 510], name: [62, 42, 84], pt: {cover: [562, 838, 624, 874], fill: "clone", from: 500, at: [593, 857], fs: 32, shadow: true, ink: "#cdd6de"}}
 };
 const frameOf = c => FRAMES[c.frame] || FRAMES["2015"];
 /* canvas: your own art and the painted name */
@@ -53,6 +56,55 @@ function paintName(ctx){
     ctx.fillText(real, x + 11, y + h / 2 + 1);
   }
 }
+/* Your power/toughness, painted over the printed one so it blends into the card's own background (like the name). */
+function paintPT(ctx){
+  const pt = String(V.pt || "").trim(), card = V.drawCard || V.card; if (!pt || !V.base || !card.pt) return;
+  const P = frameOf(card).pt, [x1, y1, x2, y2] = P.cover, S = ctx.getTransform().a || 1;
+  let r = 0, g = 0, b = 0, n = 0;
+  if (P.fill === "rows"){
+    // each row takes the color of the box's own left edge on that row, so its light-to-dark shading stays
+    const w = Math.max(1, Math.round(5 * S)), hh = Math.round((y2 - y1) * S);
+    const col = ctx.getImageData(Math.round(P.from * S), Math.round(y1 * S), w, hh).data;
+    const rows = [];
+    for (let y = y1; y < y2; y++){
+      const row = Math.min(Math.round((y - y1) * S), hh - 1);
+      let c = [0, 0, 0];
+      for (let i = 0; i < w; i++){ const k = (row * w + i) * 4; c[0] += col[k]; c[1] += col[k + 1]; c[2] += col[k + 2]; }
+      rows.push(c.map(v => v / w));
+    }
+    // smoothed over a few rows, so the frame's grain doesn't show up as stripes
+    rows.forEach((_, i) => {
+      const win = rows.slice(Math.max(0, i - 2), i + 3), c = [0, 1, 2].map(k => win.reduce((a, x) => a + x[k], 0) / win.length);
+      r += c[0]; g += c[1]; b += c[2]; n++;
+      ctx.fillStyle = `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`; ctx.fillRect(x1, y1 + i, x2 - x1, 1.2);
+    });
+  } else {
+    // older frames: the frame's own texture from just left of the numbers, with soft edges
+    const w = x2 - x1, h = y2 - y1, tmp = document.createElement("canvas");
+    tmp.width = Math.round(w * S); tmp.height = Math.round(h * S);
+    const t = tmp.getContext("2d");
+    t.drawImage(ctx.canvas, Math.round(P.from * S), Math.round(y1 * S), tmp.width, tmp.height, 0, 0, tmp.width, tmp.height);
+    const px = t.getImageData(0, 0, tmp.width, tmp.height).data;
+    for (let i = 0; i < px.length; i += 16){ r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+    t.globalCompositeOperation = "destination-in";
+    const fx = t.createLinearGradient(0, 0, tmp.width, 0); fx.addColorStop(0, "rgba(0,0,0,0)"); fx.addColorStop(.15, "#000"); fx.addColorStop(.85, "#000"); fx.addColorStop(1, "rgba(0,0,0,0)");
+    t.fillStyle = fx; t.fillRect(0, 0, tmp.width, tmp.height);
+    const fy = t.createLinearGradient(0, 0, 0, tmp.height); fy.addColorStop(0, "rgba(0,0,0,0)"); fy.addColorStop(.18, "#000"); fy.addColorStop(.82, "#000"); fy.addColorStop(1, "rgba(0,0,0,0)");
+    t.fillStyle = fy; t.fillRect(0, 0, tmp.width, tmp.height);
+    ctx.drawImage(tmp, x1, y1, w, h);
+  }
+  r /= n || 1; g /= n || 1; b /= n || 1;
+  const light = r * .3 + g * .59 + b * .11 > 140;
+  let size = P.fs;
+  const font = s => `700 ${s}px Georgia, "Times New Roman", serif`;
+  ctx.font = font(size);
+  while (ctx.measureText(pt).width > (x2 - x1) - 10 && size > 16){ size--; ctx.font = font(size); }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (P.shadow){ ctx.fillStyle = "rgba(0,0,0,.85)"; ctx.fillText(pt, P.at[0] + 2, P.at[1] + 3); ctx.fillStyle = P.ink || "#f4f1e6"; }
+  else ctx.fillStyle = light ? "#111" : "#f4f1e6";
+  ctx.fillText(pt, P.at[0], P.at[1] + 1);
+  ctx.textAlign = "start";
+}
 function compose(ctx, overlay){
   const S = ctx.canvas.width / 672;
   ctx.setTransform(S, 0, 0, S, 0, 0);
@@ -68,7 +120,7 @@ function compose(ctx, overlay){
       coverDraw(ctx, V.user, x1, y1, x2 - x1, y2 - y1, V.zoom, V.pan); ctx.restore();
     }
   }
-  if (V.mode !== "whole") paintName(ctx);
+  if (V.mode !== "whole"){ paintName(ctx); paintPT(ctx); }
   if (overlay && V.user && V.mode === "frame"){
     const [x1, y1, x2, y2] = V.box;
     ctx.strokeStyle = "rgba(217,171,79,.9)"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); ctx.setLineDash([]);

@@ -1,6 +1,6 @@
 "use strict";
 /* Your customized versions: unsaved state, new version, change base card, remove, use a picture file. */
-function markDirty(){ if (V && !V.dirty){ V.dirty = true; const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart; renderDetailParts(); if (id === "artName2"){ const n = $("#artName2"); n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } } }
+function markDirty(){ if (V && !V.dirty){ V.dirty = true; const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart; renderDetailParts(); if (id === "artName2" || id === "artPT2"){ const n = $("#" + id); n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } } }
 function markCust(){ V.custChanged = true; markDirty(); }
 /* Really changed? A different card in the middle than when it opened, or a new, edited or removed version.
    Swiping around and landing back on the same card is not a change. */
@@ -13,7 +13,7 @@ function isDirty(){
 /* Editing an official printing starts a new version of it, shown as its own card next to it. */
 function newCustFrom(base, copy){
   const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true}
-                 : {cid: uid(), name: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
+                 : {cid: uid(), name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
   const at = copy ? V.custs.findIndex(x => x.cid === copy.cid) + 1 : V.custs.length;
   V.custs.splice(at, 0, s);
   V.selKey = "c:" + s.cid;

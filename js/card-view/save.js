@@ -13,7 +13,7 @@ function requestClose(after, opts = {}){
   if (V.editable) V.dirty = isDirty();
   if (!(V.editable && V.dirty)){ closeDetail(true, opts).then(() => after && after()); return; }
   C = {save: true, after, opts};
-  $("#confirmModal").innerHTML = `<div class="modal-body"><h2>Save your changes?</h2><p>You changed the art or name of <b>${esc(V.card.name)}</b>.</p>
+  $("#confirmModal").innerHTML = `<div class="modal-body"><h2>Save your changes?</h2><p>You changed the art, name or power/toughness of <b>${esc(V.card.name)}</b>.</p>
     <div class="row"><button class="btn" data-c="no">Keep editing</button><button class="btn danger" data-c="discard">Discard</button><button class="btn primary" data-c="save">Save</button></div></div>`;
   showScrim("#confirmScrim");
   setTimeout(() => $('#confirmModal [data-c="save"]')?.focus(), 30);
@@ -65,7 +65,7 @@ async function buildCust(v, s){
     const x = c2.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(s.user, 0, 0, c2.width, c2.height);
     try { const art = c2.toDataURL("image/jpeg", .9); artKey = "art_" + uid(); IMG.set(artKey, art); await idb.set(artKey, art); } catch { artKey = null; }
   }
-  return {cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box],
+  return {cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box],
           base: plainPrint(s.custBase), ...(s.legacy ? {legacy: true} : {})};
 }
 /* The card exactly as set up in the view: the one in the middle, plus every version. Null if an image couldn't load. */
@@ -78,7 +78,7 @@ async function buildViewCard(v){
     const chosen = e && e.t === "c" ? custs.find(c => c.cid === e.cid) : null;
     const baseOf = chosen ? v.custs.find(s => s.cid === chosen.cid).custBase : (e && e.t === "p" ? e.p : v.card);
     const ch = (viewTarget(v) || {}).cheap || CHEAP_MEM[baseOf.name];
-    return {card: {...plainPrint(baseOf), ...(ch && usesCheapest(baseOf) ? {cheap: ch} : {}), ...(chosen ? {custom: {key: chosen.key, name: chosen.name || null, cid: chosen.cid}} : {}), ...(custs.length ? {custs} : {})}, custs, chosen};
+    return {card: {...plainPrint(baseOf), ...(ch && usesCheapest(baseOf) ? {cheap: ch} : {}), ...(chosen ? {custom: {key: chosen.key, name: chosen.name || null, cid: chosen.cid, ...(chosen.pt ? {pt: chosen.pt} : {})}} : {}), ...(custs.length ? {custs} : {})}, custs, chosen};
   } catch { toast("Couldn’t build your custom card (an image didn’t load). Try again."); return null; }
   finally { V = keepV; }
 }

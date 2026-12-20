@@ -4,7 +4,7 @@ let V = null, vTok = 0;
 /* ---------------- Card view state ----------------
    The cover flow holds every official printing, plus your customization as its own card ("✦ Yours"), placed just before the
    printing it's built on. Whatever is in the middle when you press Save is what the deck uses; the customization is kept either way.
-   A card stores it as  card.cust = {key (finished image), artKey (your picture), name, mode, zoom, pan, box, base (the printing)}
+   A card stores it as  card.cust = {key (finished image), artKey (your picture), name, pt (power/toughness), mode, zoom, pan, box, base (the printing)}
    and, while the custom version is the one in use, card.custom = {key, name}. */
 function viewTarget(v){
   const d = cur(); if (!d || !v) return null;
@@ -23,10 +23,10 @@ function custList(card){
   if (card.custom) return [{key: card.custom.key, name: card.custom.name || "", artKey: null, legacy: true, base: plainPrint(card)}];
   return [];
 }
-const SLOT_FIELDS = ["name", "userKey", "user", "mode", "zoom", "pan", "box", "custBase", "legacy", "legacyKey", "custKey", "snap"];
+const SLOT_FIELDS = ["name", "pt", "userKey", "user", "mode", "zoom", "pan", "box", "custBase", "legacy", "legacyKey", "custKey", "snap"];
 function slotFrom(c, card){
   const base = plainPrint(c.base || card);
-  return {cid: c.cid || uid(), name: c.name || "", userKey: c.artKey || null, user: null, mode: c.mode || "frame", zoom: c.zoom || 1,
+  return {cid: c.cid || uid(), name: c.name || "", pt: c.pt || "", userKey: c.artKey || null, user: null, mode: c.mode || "frame", zoom: c.zoom || 1,
     pan: c.pan ? {...c.pan} : {x: 0, y: 0}, box: c.box ? [...c.box] : [...frameOf(base).box], custBase: base,
     legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, snap: (c.key && IMG.get(c.key)) || "", changed: false};
 }
@@ -37,7 +37,7 @@ function initView(o){
   const v = {kind: o.kind, uid: o.uid, card0: o.kind === "add" ? o.card : null, rec: o.rec || null,
     editable: !roDeck(cur()), token: ++vTok, flying: false, back: false, dirty: false, custChanged: false,
     prints: [plainPrint(active ? active.custBase : card)], custs, cid: null, hasCust: false,
-    name: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(card).box], custBase: null,
+    name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(card).box], custBase: null,
     legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null, rebase: false,
     selKey: active ? "c:" + active.cid : card.id, fi: 0, card: plainPrint(card)};
   for (const s of custs) if (!v.prints.some(p => p.id === s.custBase.id)) v.prints.push(s.custBase);
@@ -59,13 +59,14 @@ function loadCust(cid){
   for (const f of SLOT_FIELDS) V[f] = s[f];
   V.cid = cid; V.hasCust = true; V.custChanged = s.changed; V.base = null; V.baseFor = null;
   ["#artName", "#artName2"].forEach(x => { if ($(x)) $(x).value = V.name; });
+  ["#artPT", "#artPT2"].forEach(x => { if ($(x)) $(x).value = V.pt; });
 }
 function unloadCust(){
   if (!V.cid) return;
   clearTimeout(snapT);
   stashCust();
-  Object.assign(V, {cid: null, hasCust: false, custChanged: false, name: "", user: null, userKey: null, custBase: null, legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}});
-  ["#artName", "#artName2"].forEach(x => { if ($(x)) $(x).value = ""; });
+  Object.assign(V, {cid: null, hasCust: false, custChanged: false, name: "", pt: "", user: null, userKey: null, custBase: null, legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}});
+  ["#artName", "#artName2", "#artPT", "#artPT2"].forEach(x => { if ($(x)) $(x).value = ""; });
 }
 /* "Find art": only printings whose set name, set code, artist or year match every word */
 function artMatch(p){

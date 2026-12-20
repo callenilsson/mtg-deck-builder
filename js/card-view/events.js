@@ -1,5 +1,5 @@
 "use strict";
-/* Card view events: typing a name, keys, file picks, paste, and every button. */
+/* Card view events: typing a name or power/toughness, keys, file picks, paste, and every button. */
 $("#detailModal").addEventListener("input", e => {
   if (!V) return;
   if (e.target.id === "flowScrub"){ setFlow(+e.target.value, true); return; }
@@ -20,8 +20,16 @@ $("#detailModal").addEventListener("input", e => {
     const other = $(id === "artName" ? "#artName2" : "#artName"); if (other && other.value !== val) other.value = val;
     updateOverlay(); drawArt(); markCust();
   }
+  if (e.target.id === "artPT" || e.target.id === "artPT2"){
+    const val = e.target.value, id = e.target.id;
+    ensureCust();
+    V.pt = val;
+    const self = $("#" + id); if (self && self.value !== val){ self.value = val; self.focus(); }
+    const other = $(id === "artPT" ? "#artPT2" : "#artPT"); if (other && other.value !== val) other.value = val;
+    updateOverlay(); drawArt(); markCust();
+  }
 });
-$("#detailModal").addEventListener("keydown", e => { if ((e.target.id === "artName" || e.target.id === "artName2") && e.key === "Enter") e.target.blur(); });
+$("#detailModal").addEventListener("keydown", e => { if (["artName", "artName2", "artPT", "artPT2"].includes(e.target.id) && e.key === "Enter") e.target.blur(); });
 $("#detailModal").addEventListener("change", e => { if (V && e.target.id === "artFile" && e.target.files[0]) useUserFile(e.target.files[0]); });
 document.addEventListener("paste", e => {
   if (!V || !V.editable || $("#detailScrim").hidden) return;
@@ -31,6 +39,7 @@ $("#detailModal").addEventListener("click", async e => {
   if (!V) return;
   if (e.target.closest("#namePen")){ const n = $("#artName"); n.focus(); n.select(); return; }
   if (e.target.id === "nameClear" || e.target.closest("#nameClear")){ V.name = ""; ["#artName", "#artName2"].forEach(s => { if ($(s)) $(s).value = ""; }); updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
+  if (e.target.id === "ptClear" || e.target.closest("#ptClear")){ V.pt = ""; ["#artPT", "#artPT2"].forEach(s => { if ($(s)) $(s).value = ""; }); updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
   if (e.target.closest("#flow") && !e.target.closest(".name-over") && !(e.target.id === "artCanvas" && V.user)){
     // 3D-tilted cards don't hit-test reliably, so find the front-most card under the pointer by its on-screen box
     if (flowMoved) return;
