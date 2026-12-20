@@ -133,7 +133,8 @@ async function driveSync(push){
   if (DS.again){ const p = DS.again === true; DS.again = false; driveSync(p); }
 }
 function driveSchedule(){
-  if (typeof DS === "undefined" || !DS.token || !DS.file) return;
+  if (typeof DS === "undefined" || !DS.file) return;
+  if (!DS.token){ renderSaveBar(); return; }        // signed out: the changes wait here, and the bar says so
   if (!DS.canEdit){ if (!DS.warnedView){ DS.warnedView = true; toast("View only: your changes stay on this device and aren’t shared"); } return; }
   setDrive("pending");
   clearTimeout(DS.pushT); DS.pushT = setTimeout(() => driveSync(true), 800);
@@ -155,4 +156,4 @@ async function pollLoop(){
 }
 setTimeout(pollLoop, 5000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && DS.token && DS.file) driveSync(false); });
-addEventListener("beforeunload", e => { if (DS.status === "pending" || (DS.busy && DS.canEdit)){ e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", e => { if (DS.status === "pending" || (DS.busy && DS.canEdit) || (DS.canEdit && pendingChanges())){ e.preventDefault(); e.returnValue = ""; } });

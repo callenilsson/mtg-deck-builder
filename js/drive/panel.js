@@ -81,7 +81,19 @@ function driveForget(){
 }
 function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
 function agoText(t){ const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
+/* Signed out (Google's sign-in ran out) while there are changes the library doesn't have: say so clearly, one tap fixes it. */
+function renderSaveBar(){
+  const show = !DS.token && !!DS.file && DS.canEdit && pendingChanges();
+  let bar = $("#saveBar");
+  if (!show){ if (bar) bar.remove(); return; }
+  if (bar) return;
+  bar = document.createElement("div"); bar.id = "saveBar"; bar.className = "save-bar"; bar.setAttribute("role", "alert");
+  bar.innerHTML = `<span><b>Your latest changes aren’t saved.</b> Google sign-in ran out, so they’re only on this page.</span><button class="btn sm primary" id="saveBarGo">Sign in to save</button>`;
+  bar.querySelector("#saveBarGo").onclick = () => driveConnect();
+  document.body.appendChild(bar);
+}
 function renderDrive(){
+  renderSaveBar();
   renderProfile();
   if (gated() && !$("#welcome").hidden) renderGate();
   const box = $("#driveBox"); if (!box) return;
@@ -116,3 +128,6 @@ $("#driveBox").addEventListener("click", e => {
   else if (b.id === "drvOut") driveSignOut();
   else if (b.id === "drvForget") driveForget();
 });
+// renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
+addEventListener("click", renewSoon, true);
+addEventListener("keydown", renewSoon, true);

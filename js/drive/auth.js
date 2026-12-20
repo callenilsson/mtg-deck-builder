@@ -29,9 +29,20 @@ function initGoogle(){
 function requestToken(){
   return new Promise((res, rej) => {
     if (!tokenClient){ rej(new Error("Google sign-in is still loading. Try again in a second.")); return; }
-    tokWait = {res, rej}; tokenClient.requestAccessToken({prompt: ""});
+    tokWait = {res, rej}; tokenClient.requestAccessToken({prompt: "", ...(DS.user && DS.user.emailAddress ? {login_hint: DS.user.emailAddress} : {})});
   });
 }
+/* Changes this page has that the library doesn't have yet. */
+const pendingChanges = () => !!(DS.loaded && DS.known && Object.values(S.decks).some(d => !DS.known.has(d.ver)));
+/* Google's sign-in lasts one hour. In its last 10 minutes, the next tap or key press renews it (a quick pop-up that closes
+   by itself; it has to come from a tap or the browser blocks it), so saving never stops while you work. */
+let renewing = false;
+function renewSoon(){
+  if (!tokenClient || !DS.token || renewing || tokWait || Date.now() < DS.exp - 600e3) return;
+  renewing = true;
+  requestToken().then(() => { renderDrive(); if (pendingChanges()) driveSync(true); }).catch(() => {}).finally(() => { renewing = false; });
+}
+
 function loadPicker(){ return pickerP || (pickerP = loadScript("https://apis.google.com/js/api.js").then(() => new Promise(r => gapi.load("picker", r)))); }
 async function dfetch(path, opts = {}){
   if (!DS.token || Date.now() > DS.exp - 30e3){ DS.token = null; setDrive("reconnect"); throw new Error("reconnect"); }
