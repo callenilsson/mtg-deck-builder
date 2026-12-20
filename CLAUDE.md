@@ -32,7 +32,7 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 | Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom |
 | Ultrawide | 2560×1440, 3440×1440 | nothing stretched or lost in the middle |
 
-Plus every **Interface size 40–200%** (commander panel → Display). Rules that keep this working:
+Plus every **Interface size 40–200%** (Size button in the deck's heading). Rules that keep this working:
 - The deck list (left) and commander panel are always vertical columns; each folds into a thin rail and
   can be dragged wider (mouse or finger). On phones opening one folds the other.
 - Never a sideways page scroll. Controls that don't fit step aside by measuring (see
@@ -62,8 +62,8 @@ Plus every **Interface size 40–200%** (commander panel → Display). Rules tha
 | data/ | scryfall (`sf`, rate limit), prices, edhrec, game-changers, decks (`S`, merge, load/save, `cur`), deck-actions (lock, move, qty, remove), files (JSON backup/import) |
 | app/ | render (`render()`), deck-list (left menu + rail), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
-| board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`), panel-tools (each side's Search / Order / Filter / Move all), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
-| layout/ | panels (divider, menu widths), toolbar.js (card/interface size in the Display section, pinch), scrims |
+| board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter / Move all; deck also Size), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
+| layout/ | panels (divider, menu widths), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
 | modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, Picker, `dfetch`), sync (pull/push/poll), panel (Drive box) |
