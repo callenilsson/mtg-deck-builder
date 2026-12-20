@@ -64,7 +64,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
 | board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter / Move all; deck also Size), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
 | layout/ | panels (divider, menu widths), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
-| modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
+| modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, ask-ai (AI review prompt: copies deck + review request for any AI chat), pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, Picker, `dfetch`), sync (pull/push/poll), panel (Drive box) |
 | test-hand/ | simulate (rules, 1,000 games), window |
