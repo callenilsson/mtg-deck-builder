@@ -69,7 +69,11 @@
 .ct-name{position:absolute;inset:0;padding:8px;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
 .cw.over .ct{outline:3px solid var(--danger);outline-offset:-1px}
 .cw.over .ct::after{content:"Over limit";position:absolute;left:0;right:0;bottom:0;background:var(--danger);color:#fff;font-size:10px;font-weight:700;text-align:center;letter-spacing:.06em;text-transform:uppercase;padding:2px 0}
-.cw.locked .ct{box-shadow:0 0 0 2.5px var(--gold),0 0 14px rgba(217,171,79,.35),0 3px 10px rgba(0,0,0,.45)}
+/* locked: a gold frame on the card's own edge (drawn inside it, so nothing around can cut it off) with a lock tab at the bottom */
+.cw.locked .ct::before{content:"";position:absolute;inset:0;z-index:2;border:3px solid var(--gold);border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),inset 0 0 14px rgba(217,171,79,.4);pointer-events:none}
+.lk-tab{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:3;display:grid;place-items:center;padding:3px 10px 2px;border-radius:7px 7px 0 0;background:var(--gold);color:#1b1407}
+.lk-tab svg.i{width:12px;height:12px}
+@container (max-width:132px){.cw.locked .ct::before{border-width:2px}.lk-tab{padding:2px 7px 1px}.lk-tab svg.i{width:10px;height:10px}}
 .cw.lifted .ct{transform:scale(1.06);box-shadow:0 0 0 3px var(--gold),0 12px 26px rgba(0,0,0,.6)}
 .ct-badges{position:absolute;top:47%;left:6px;display:flex;flex-direction:column;gap:3px;z-index:2}
 .ct-badges i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,14,.85);color:var(--gold);border:1px solid var(--gold-line)}
@@ -89,7 +93,7 @@
 .price.pricey{color:#e2d3ff!important;background:var(--pricey-soft);border:1px solid var(--pricey-line);border-radius:999px;padding:0 6px}
 .st-row .price.pricey{padding:0 5px}
 .cw.pricey .ct{outline:3px solid var(--pricey);outline-offset:-1px;box-shadow:0 0 18px -2px rgba(160,110,255,.65),0 3px 10px rgba(0,0,0,.45)}
-.cw.pricey.locked .ct{box-shadow:0 0 0 3px var(--gold),0 0 20px 0 rgba(160,110,255,.6)}
+.cw.pricey.locked .ct{outline-color:var(--gold)}
 .cw.over.pricey .ct{outline-color:var(--danger)}
 .qty{position:absolute;right:4%;top:3%;z-index:3;display:flex;align-items:center;border-radius:999px;background:rgba(10,10,14,.88);border:1px solid var(--gold-line);box-shadow:0 4px 14px rgba(0,0,0,.55);overflow:hidden}
 .qty b{min-width:26px;text-align:center;font-size:14px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
@@ -189,7 +193,7 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .panel-menu input{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--fg);outline:none}
 .panel-menu button{font-size:13.5px}
 /* controls that don't fit step aside (panel-tools.js measures): label, then sort button, then filter box */
-.ph-tools.t1 .pt-lbl,.ph-tools.t2 .pt-sort,.ph-tools.t2 .pt-move,.ph-tools.t2 .pt-filter .i,.ph-tools.t3 .pt-filter{display:none}
+.ph-tools.t4 .pt-size,.ph-tools.t1 .pt-lbl,.ph-tools.t2 .pt-sort,.ph-tools.t2 .pt-move,.ph-tools.t2 .pt-filter .i,.ph-tools.t3 .pt-filter{display:none}
 .ph-tools.t2 .pt-filter{padding:0 7px}
 .ph-tools.t3 .pt-more{flex:1;min-width:0;padding:0}
 .ph-tools.t2 .pt-more.sorted,.ph-tools.t3 .pt-more.filtered{color:var(--gold);border-color:var(--gold-line)}

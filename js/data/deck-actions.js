@@ -1,7 +1,15 @@
 "use strict";
 /* Changing cards in a deck: lock, build around, move between pool and deck, copies, remove. */
 function findCard(u){ const d = cur(); return d && d.cards.find(c => c.uid === u); }
-function toggleLock(u){ const c = findCard(u); if (!c || guard()) return; animateBoard(() => { c.locked = !c.locked; touch(cur()); renderBoard(); renderHeader(); }); }
+function toggleLock(u){ const c = findCard(u); if (!c || guard()) return; animateBoard(() => { c.locked = !c.locked; toLockEdge(cur(), c); touch(cur()); renderBoard(); renderHeader(); }); }
+/* Locked cards come first in each section: a card just locked goes after the last locked one, a card just unlocked right after them too (first of the rest). */
+function toLockEdge(d, c){
+  const same = k => k !== c && k.zone === c.zone && k.bucket === c.bucket;
+  d.cards.splice(d.cards.indexOf(c), 1);
+  let j = -1; d.cards.forEach((k, i) => { if (same(k) && k.locked) j = i; });
+  if (j < 0){ j = d.cards.findIndex(same); if (j < 0) j = d.cards.length; } else j++;
+  d.cards.splice(j, 0, c);
+}
 function toggleFocus(u){ const c = findCard(u); if (!c || guard()) return; c.focus = !c.focus; touch(cur()); renderBoard(); renderHeader(); toast(c.focus ? `Building around ${c.card.name}: Add cards now also suggests cards for it` : `No longer building around ${c.card.name}`); }
 function moveOther(u){ const c = findCard(u); if (c) moveZone(u, c.zone === "deck" ? "options" : "deck"); }
 function moveZone(u, zone){

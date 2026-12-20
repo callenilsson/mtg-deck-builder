@@ -103,30 +103,34 @@ function hitTest(){
     if (box) marks.push([box, "target"]);
     marks.push([panel, "drop-target"]);
     drag.target = {zone, live: true};
-    // "Your order" keeps cards exactly where you drop them, locked ones too. Locked cards can't leave the deck:
+    // "Your order" keeps cards exactly where you drop them, inside their group (locked / not locked). Locked cards can't leave the deck:
     // over the card pool the card stays put and the pool shows it can't go there.
     const lk = c.locked && zone === "deck", manual = sortOf(zone) === "manual";
     if (c.locked && zone !== "deck"){ drag.target = null; drag.ghost.classList.add("denied"); return setMarks([[panel, "drop-denied"]]); }
     drag.ghost.classList.remove("denied");
     if (box){
       const grid = box.querySelector(".grid"), el = drag.el;
-      let tEl = slotUnder(grid, el, x, y);
+      // locked cards come first: a card moves only inside its own group (locked or not), so its place is clamped to that group
+      const others = [...grid.querySelectorAll(".cw[data-uid]")].filter(k => k !== el);
+      const nL = others.filter(k => findCard(k.dataset.uid)?.locked).length;
+      const tEl = slotUnder(grid, el, x, y);
       if (!tEl) drag.lastOver = null;
-      const tc = tEl && findCard(tEl.dataset.uid);
+      let want = null;
       // reorder only in "Your order" (sorted sides keep their sort)
-      if (manual && tEl && tc && drag.lastOver !== tEl){
-        const sib = [...grid.children], before = el.parentElement === grid && sib.indexOf(el) < sib.indexOf(tEl);
-        if (before ? tEl.nextElementSibling !== el : tEl.previousElementSibling !== el){
-          liveMove(grid, () => grid.insertBefore(el, before ? tEl.nextElementSibling : tEl));
-          drag.lastOver = tEl;
-        }
+      if (manual && tEl && findCard(tEl.dataset.uid) && drag.lastOver !== tEl){
+        const sib = [...grid.children], fwd = el.parentElement === grid && sib.indexOf(el) < sib.indexOf(tEl);
+        want = others.indexOf(tEl) + (fwd ? 1 : 0); drag.lastOver = tEl;
       } else if (el.parentElement !== grid){
         // just arrived on the other side: make room right where you point (in "Your order"), else at the end of its group
         const near = manual ? nearestSlot(grid, x, y) : null;
-        const firstUnlocked = [...grid.querySelectorAll(".cw[data-uid]")].find(k => { const kc = findCard(k.dataset.uid); return kc && !kc.locked; });
-        const ref = near ? (near.after ? near.k.nextElementSibling : near.k) : lk ? (firstUnlocked || grid.querySelector(".add-tile")) : grid.querySelector(".add-tile");
-        liveMove(grid, () => grid.insertBefore(el, ref));
+        want = near ? others.indexOf(near.k) + (near.after ? 1 : 0) : lk ? nL : others.length;
         drag.lastOver = near ? near.k : null;
+      }
+      if (want != null){
+        want = lk ? Math.min(want, nL) : Math.max(want, nL);
+        const next = others[want] || null;
+        let at = el.nextElementSibling; while (at && !(at.classList.contains("cw") && at.dataset.uid)) at = at.nextElementSibling;
+        if (el.parentElement !== grid || at !== next) liveMove(grid, () => grid.insertBefore(el, next || grid.querySelector(".add-tile")));
       }
     }
   } else {

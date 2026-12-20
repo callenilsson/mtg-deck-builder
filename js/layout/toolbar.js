@@ -69,21 +69,24 @@ function applyUiZoom(){
   placeSizeMenu();
 }
 $("#uiZoomVal").addEventListener("dblclick", () => { UI.uiz = 100; keepAnchors(applyUiZoom); saveUI(); });
-/* The Size window: opens under the Size button in the deck's heading, stays open while sizes change. */
+/* The Size window: opens under the Size button in the deck's heading (or under Filter, when Size stepped into its menu),
+   stays open while sizes change. */
+let sizeAnchor = null;
 function placeSizeMenu(){
-  const m = $("#sizeMenu"), b = $("#sizeBtn"); if (m.hidden) return;
-  const r = b.getBoundingClientRect(); if (!r.width){ closeSizeMenu(); return; }
+  const m = $("#sizeMenu"); if (m.hidden) return;
+  const r = (sizeAnchor && sizeAnchor.offsetWidth ? sizeAnchor : $("#sizeBtn")).getBoundingClientRect();
   const mw = m.offsetWidth, mh = m.offsetHeight;
+  if (!r.width){ m.style.left = Math.max(8, (innerWidth - mw) / 2) + "px"; m.style.top = "8px"; return; }
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + "px";
   m.style.top = (r.bottom + 6 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + "px";
 }
-function closeSizeMenu(){ $("#sizeMenu").hidden = true; $("#sizeBtn").classList.remove("open"); $("#sizeBtn").setAttribute("aria-expanded", "false"); }
-$("#sizeBtn").addEventListener("click", e => {
-  e.stopPropagation();
-  if (!$("#sizeMenu").hidden){ closeSizeMenu(); return; }
+function openSizeMenu(anchor){
+  sizeAnchor = anchor || null;
   $("#sizeMenu").hidden = false; $("#sizeBtn").classList.add("open"); $("#sizeBtn").setAttribute("aria-expanded", "true");
   updateZoomMax(); placeSizeMenu();
-});
+}
+function closeSizeMenu(){ $("#sizeMenu").hidden = true; sizeAnchor = null; $("#sizeBtn").classList.remove("open"); $("#sizeBtn").setAttribute("aria-expanded", "false"); }
+$("#sizeBtn").addEventListener("click", e => { e.stopPropagation(); if (!$("#sizeMenu").hidden) closeSizeMenu(); else openSizeMenu(null); });
 document.addEventListener("pointerdown", e => { if ($("#sizeMenu").hidden || e.composedPath().some(n => n.id === "sizeMenu" || n.id === "sizeBtn")) return; closeSizeMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sizeMenu").hidden) closeSizeMenu(); });
 addEventListener("resize", () => placeSizeMenu());

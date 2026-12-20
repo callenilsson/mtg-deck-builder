@@ -37,7 +37,7 @@ function filterMenuHTML(d, zone){
   const sorts = [...document.querySelector(`[data-psort="${zone}"]`).options].map(o => `<option value="${o.value}" ${o.value === sortOf(zone) ? "selected" : ""}>${o.textContent}</option>`).join("");
   // controls that stepped aside on a narrow side (search box, order, move all) show up in this menu instead
   const row = document.querySelector(`.ph-tools[data-zone="${zone}"]`);
-  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth, moveHidden = !row.querySelector(".pt-move").offsetWidth;
+  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth, moveHidden = !row.querySelector(".pt-move").offsetWidth, sizeHidden = zone === "deck" && !$("#sizeBtn").offsetWidth;
   const groups = FILTER_GROUPS.map(g => {
     const sel = g.multi ? f[g.k] : (f[g.k] ? [f[g.k]] : []);
     const chips = g.opts().map(([v, html, tip]) => {
@@ -52,7 +52,8 @@ function filterMenuHTML(d, zone){
     <div class="fgroup"><span class="fg-l">Creature type</span><select data-pctype="${zone}" aria-label="Creature type">
       <option value="">All creature types</option>${types.map(([s, n]) => `<option value="${esc(s)}" ${f.ctype === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select></div>
     ${hasFilters(zone) ? `<button class="fclear" data-pact="clear">${I.close}Clear filters</button>` : ""}
-    ${moveHidden ? `<div class="menu-sep"></div><button role="menuitem" data-pact="moveAll">${zone === "deck" ? "←" : "→"}<span><b>Move all to the ${other}</b><small>${zone === "deck" ? "Unlocked cards" : "Every card"}${filtering(zone) ? ", only the ones shown" : ""}</small></span></button>` : ""}`;
+    ${moveHidden ? `<div class="menu-sep"></div><button role="menuitem" data-pact="moveAll">${zone === "deck" ? "←" : "→"}<span><b>Move all to the ${other}</b><small>${zone === "deck" ? "Unlocked cards" : "Every card"}${filtering(zone) ? ", only the ones shown" : ""}</small></span></button>` : ""}
+    ${sizeHidden ? `<div class="menu-sep"></div><button role="menuitem" data-pact="size"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="10" width="7" height="10" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="16" rx="1.5"/></svg><span><b>Size</b><small>Cards and interface</small></span></button>` : ""}`;
 }
 function openPanelMenu(btn){
   const zone = btn.dataset.pmore, was = document.getElementById("panelMenu");
@@ -90,6 +91,7 @@ function openPanelMenu(btn){
       apply(); return;
     }
     const b = e.target.closest("[data-pact]"); if (!b) return;
+    if (b.dataset.pact === "size"){ const anchor = document.querySelector(`[data-pmore="${zone}"]`); closePanelMenu(); openSizeMenu(anchor); return; }
     if (b.dataset.pact === "moveAll"){ closePanelMenu(); moveAll(zone === "deck" ? "options" : "deck"); }
     else if (b.dataset.pact === "clear"){ const q = F[zone].q; F[zone] = newFilter(); F[zone].q = q; apply(); }
   });
@@ -116,8 +118,8 @@ addEventListener("resize", closePanelMenu);
 document.addEventListener("scroll", e => { if (!e.target.closest || !e.target.closest("#panelMenu")) closePanelMenu(); }, true);
 /* Filter, sort and ⋯ sit on the title row when there's room. When the row is too full, things step aside:
    the Order and Filter labels, the type-jump icons, the card count. Still too full (phones): the tools get their own row,
-   where the labels, the Order and Move buttons, then the Search box step aside (they then appear in the Filter menu). */
-const ONE = ["n1", "n2", "n3"], TIGHT = ["t1", "t2", "t3"];
+   where the labels, the Order and Move buttons, the Search box, then the Size button step aside (they then appear in the Filter menu). */
+const ONE = ["n1", "n2", "n3"], TIGHT = ["t1", "t2", "t3", "t4"];
 const over = el => el.scrollWidth > el.clientWidth + 1;
 function fitPanelTools(){
   document.querySelectorAll(".panel").forEach(panel => {
