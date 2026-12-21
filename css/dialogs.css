@@ -57,5 +57,7 @@
 /* not saved: Google sign-in ran out */
 .save-bar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--gold-line);box-shadow:0 14px 34px rgba(0,0,0,.6);font-size:13.5px;color:var(--muted);line-height:1.4;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
 .save-bar b{color:var(--fg)}
+.save-bar.k-bad{border-color:rgba(239,90,95,.6);background:linear-gradient(var(--danger-soft),var(--danger-soft)),var(--surface)}
+.save-bar.k-bad b{color:var(--danger)}
 .save-bar .btn{flex:none;justify-content:center}
 @media (max-width:560px){.save-bar{flex-direction:column;align-items:stretch;text-align:center}}

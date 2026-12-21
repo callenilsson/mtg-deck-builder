@@ -1,6 +1,6 @@
 "use strict";
 /* Google Drive: the shared library file, pulling and pushing decks safely, polling for other people's changes. */
-const DMETA = "id,name,headRevisionId,modifiedTime,webViewLink,capabilities(canEdit,canShare),owners(displayName,me,permissionId,photoLink)";
+const DMETA = "id,name,size,trashed,headRevisionId,modifiedTime,webViewLink,capabilities(canEdit,canShare),owners(displayName,me,permissionId,photoLink)";
 function libraryPayload(){
   const images = {}; for (const k of usedImageKeys()) if (IMG.has(k)) images[k] = IMG.get(k);
   // never upload other people's decks as this browser has them: always send the library's own copy of those
@@ -20,8 +20,10 @@ const outbox = (() => {
   let p;
   const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open("mtg-outbox", 1); r.onupgradeneeded = () => r.result.createObjectStore("o"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction("o", mode), q = fn(t.objectStore("o")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
-  return {get: k => run("readonly", s => s.get(k)), set: (k, v) => run("readwrite", s => s.put(v, k)), del: k => run("readwrite", s => s.delete(k))};
+  return {get: k => run("readonly", s => s.get(k)), set: (k, v) => run("readwrite", s => s.put(v, k)), del: k => run("readwrite", s => s.delete(k)),
+    keys: () => run("readonly", s => s.getAllKeys())};
 })();
+const OUT_KEY = "pending:" + uid();     // this tab's own safety copy (other tabs keep theirs)
 let outboxT = 0;
 function writeOutbox(){
   clearTimeout(outboxT);
@@ -30,10 +32,10 @@ function writeOutbox(){
     if (!CLOUD() || !DS.loaded || !DS.known) return;
     const pend = Object.values(S.decks).filter(d => !DS.known.has(d.ver) && isMine(d));
     try {
-      if (!pend.length){ await outbox.del("pending"); DS.outboxErr = false; return; }
+      if (!pend.length){ await outbox.del(OUT_KEY); DS.outboxErr = false; renderSyncUI(); return; }
       const images = {}, bases = {};
       for (const d of pend){ for (const k of deckImageKeys(d)) if (IMG.has(k)) images[k] = IMG.get(k); if (DS.remote && DS.remote[d.id]) bases[d.id] = DS.remote[d.id]; }
-      await outbox.set("pending", {at: Date.now(), decks: Object.fromEntries(pend.map(d => [d.id, d])), bases, images});
+      await outbox.set(OUT_KEY, {at: Date.now(), decks: Object.fromEntries(pend.map(d => [d.id, d])), bases, images});
       DS.outboxErr = false;
     } catch { DS.outboxErr = true; }
     renderSyncUI();
@@ -41,11 +43,18 @@ function writeOutbox(){
 }
 /* After the first download: bring back changes a previous visit couldn't upload (merged by version, so ones Drive already has are skipped). */
 async function restoreOutbox(){
-  let ob = null; try { ob = await outbox.get("pending"); } catch {}
-  if (!ob || !ob.decks) return 0;
-  await storeImages(ob.images);
+  let obs = [];
+  try { for (const k of await outbox.keys()) if (String(k).startsWith("pending")){ const v = await outbox.get(k); if (v && v.decks) obs.push([k, v]); } } catch {}
+  if (!obs.length) return 0;
   const before = new Set(Object.values(S.decks).map(d => d.ver));
-  const rep = mergeDecks(ob.decks, ob.bases);
+  const rep = {updated: [], added: [], combined: [], conflicts: []};
+  for (const [k, ob] of obs.sort((a, b) => a[1].at - b[1].at)){
+    await storeImages(ob.images);
+    const r = mergeDecks(ob.decks, ob.bases); for (const f in rep) rep[f].push(...r[f]);
+    // other tabs' copies: taken over by this one (ours is rewritten below while anything is still waiting)
+    if (k !== OUT_KEY) try { await outbox.del(k); } catch {}
+  }
+  writeOutbox();
   const back = Object.values(S.decks).filter(d => !before.has(d.ver) && !DS.known.has(d.ver)).length;
   if (back){ syncLog(`Brought back unsaved changes from last time (${[...rep.updated, ...rep.added, ...rep.combined, ...rep.conflicts].join(", ")})`); setTimeout(() => toast("Unsaved changes from last time were brought back and are being saved"), 500); }
   return back;
@@ -81,8 +90,14 @@ async function drivePull(){
   useMeta(m);
   const rev = m.headRevisionId || m.modifiedTime;
   if (rev === DS.rev && DS.known) return {ahead: Object.values(S.decks).some(d => !DS.known.has(d.ver))};
+  if (m.trashed){ const e = new Error("The library file is in the Google Drive trash. Restore it from the trash to keep saving."); e.status = 404; throw e; }
+  // a download that fails or can't be read is an error, never "an empty library" (that would let the next save wipe it)
   let data = {};
-  try { data = await (await dfetch(`/drive/v3/files/${DS.file.id}?alt=media&supportsAllDrives=true`)).json(); } catch (e){ if (e.message === "reconnect") throw e; }
+  if (+m.size !== 0){
+    const txt = await (await dfetch(`/drive/v3/files/${DS.file.id}?alt=media&supportsAllDrives=true`)).text();
+    try { data = JSON.parse(txt); } catch { const e = new Error("The library file couldn't be read (it may be damaged). Nothing was changed. Open its version history in Drive to restore an earlier version."); e.status = 422; throw e; }
+    if (!data || typeof data !== "object" || (data.decks && typeof data.decks !== "object")){ const e = new Error("The library file doesn't look like a deck library. Nothing was changed."); e.status = 422; throw e; }
+  }
   await storeImages(data.images);
   const sig = () => Object.values(S.decks).map(d => d.id + d.ver).sort().join();
   const fresh = CLOUD() && !DS.loaded;
@@ -136,6 +151,9 @@ async function drivePushNow(){
     const basedOn = DS.rev, baseLib = DS.remote;
     const saving = Object.values(S.decks).filter(d => DS.known && !DS.known.has(d.ver) && isMine(d)).map(displayName);
     const body = libraryPayload();
+    // safety stop: an upload must keep every deck the library has (deleted ones stay as markers), never fewer
+    const sent = JSON.parse(body).decks || {}, lost = Object.keys(DS.remote || {}).filter(id => !sent[id]);
+    if (!DS.loaded || lost.length){ const e = new Error(`Safety stop: that save would have removed ${lost.length || "all"} deck(s) from the library, so it wasn't sent. Your decks in Drive are untouched; refresh the page.`); e.status = 409; throw e; }
     const r = await dfetch(`/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body});
     try { DS.remote = JSON.parse(body).decks; } catch {}
     const m = await r.json(); useMeta(m);
@@ -175,11 +193,16 @@ async function driveSync(push){
     if (!DS.permsAt || Date.now() - DS.permsAt > 120000){ DS.permsAt = Date.now(); loadPerms(); }
     if (!DS.permsAt || Date.now() - DS.permsAt > 120000){ DS.permsAt = Date.now(); loadPerms(); }
     if ((push || ahead) && DS.canEdit) await drivePushNow();
-    DS.last = Date.now(); setDrive("ok");
+    DS.last = Date.now(); DS.fatal = ""; setDrive("ok");
   } catch (e){
     if (e.message !== "reconnect"){
       const off = !navigator.onLine || /failed to fetch|network|load failed/i.test(e.message);
-      if (DS.status !== "error") syncLog(off ? "No connection: changes wait safely on this device" : `Google Drive error: ${e.message}`);
+      // problems that won't fix themselves (need you) vs ones that retry by themselves
+      DS.fatal = off ? "" : e.status === 404 ? (e.message.includes("trash") ? e.message : "The library file wasn't found: it was deleted, or this Google account no longer has access to it.")
+        : e.status === 403 && /storageQuota|quotaExceeded/i.test(e.reason + e.message) ? "Google Drive is full, so nothing more can be saved. Free up space in Google Drive."
+        : e.status === 403 && /insufficient|forbidden|permission|cannotModify/i.test(e.reason + e.message) ? "This Google account isn't allowed to save to the library file (ask its owner for Editor access)."
+        : e.status === 409 || e.status === 422 ? e.message : "";
+      if (DS.status !== "error" || DS.msg !== (off ? "No internet connection" : e.message)) syncLog(off ? "No connection: changes wait safely on this device" : `Problem: ${DS.fatal || e.message}`);
       setDrive("error", off ? "No internet connection" : e.message);
     } else if (pendingChanges()) syncLog("Google sign-in ran out: changes wait safely on this device");
   }

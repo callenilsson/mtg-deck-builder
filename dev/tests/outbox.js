@@ -15,7 +15,7 @@
     // 1. change while signed out → kept → "refresh" → restored
     const c0 = d.cards.find(c => c.zone === "deck" && !c.locked); c0.locked = true; touch(d);
     wo(); await new Promise(r => setTimeout(r, 400));
-    const ob = await outbox.get("pending");
+    const ob = await outbox.get(OUT_KEY);
     check("1 change is kept on the device", ob && ob.decks[d.id] && ob.decks[d.id].ver === d.ver, JSON.stringify(ob && Object.keys(ob.decks)));
     S.decks = clone(lib);                                   // the page was refreshed: only the library's copy
     const n = await ro();
@@ -28,8 +28,8 @@
     // 3. once Drive has it, the safety copy is cleared
     DS.known = new Set(Object.values(S.decks).flatMap(x => [x.ver, ...(x.past || [])]));
     wo(); await new Promise(r => setTimeout(r, 400));
-    check("3 cleared after saving", !(await outbox.get("pending")), "still there");
+    check("3 cleared after saving", !(await outbox.get(OUT_KEY)), "still there");
   } catch (e){ out.push("FAIL: crashed " + e.stack); }
-  S = keep.S; Object.assign(DS, keep.DS); try { await outbox.del("pending"); } catch {}
+  S = keep.S; Object.assign(DS, keep.DS); try { await outbox.del(OUT_KEY); } catch {}
   return out.join("\n");
 })()

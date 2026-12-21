@@ -48,6 +48,10 @@ async function dfetch(path, opts = {}){
   if (!DS.token || Date.now() > DS.exp - 30e3){ DS.token = null; setDrive("reconnect"); throw new Error("reconnect"); }
   const r = await fetch("https://www.googleapis.com" + path, {...opts, headers: {...(opts.headers || {}), Authorization: "Bearer " + DS.token}});
   if (r.status === 401){ DS.token = null; setDrive("reconnect"); throw new Error("reconnect"); }
-  if (!r.ok){ let m = "Google Drive answered " + r.status; try { m = (await r.json()).error.message || m; } catch {} throw new Error(m); }
+  if (!r.ok){
+    let m = "Google Drive answered " + r.status, reason = "";
+    try { const j = (await r.json()).error; m = j.message || m; reason = (j.errors && j.errors[0] && j.errors[0].reason) || ""; } catch {}
+    const err = new Error(m); err.status = r.status; err.reason = reason; throw err;
+  }
   return r;
 }

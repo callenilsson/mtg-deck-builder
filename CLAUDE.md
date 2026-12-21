@@ -84,7 +84,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
   (no jumps, no blank or doubled frames, board spot empty while open).
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
-- Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"}]` must print only "ok:" lines.
+- Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"},{"jsfile":"dev/tests/drive-safety.js","log":"d"}]` must print only "ok:" lines (drive-safety fakes Google Drive).
 - Test decks: `dev/fixtures/decks.json` (embedded into a copy of the page; background price refresh off).
 - Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
 

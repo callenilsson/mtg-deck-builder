@@ -82,15 +82,23 @@ function driveForget(){
 function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
 function agoText(t){ const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
 /* Signed out (Google's sign-in ran out) while there are changes the library doesn't have: say so clearly, one tap fixes it. */
+/* The bar at the bottom: whenever saving needs you (signed out, a problem that won't fix itself, view only, nothing could
+   be kept), or changes have been waiting for more than 2 minutes. Gone by itself once everything is saved. */
 function renderSaveBar(){
-  const show = !DS.token && !!DS.file && DS.canEdit && pendingChanges();
+  if (!driveUsable()) return;
+  const s = syncState(), now = Date.now();
+  if (s.k === "wait" || s.k === "bad"){ if (!DS.waitSince) DS.waitSince = now; } else DS.waitSince = 0;
+  const mins = DS.waitSince ? Math.floor((now - DS.waitSince) / 60000) : 0;
+  let msg = "", btn = "", act = "";
+  if (s.k === "bad"){ msg = `<b>${esc(s.t)}.</b> ${esc(s.why || "Your changes couldn't be kept on this device. Don't close this page.")}`; btn = DS.token ? "Try again" : "Sign in"; act = DS.token ? "sync" : "signin"; }
+  else if (s.k === "wait" && !DS.token){ msg = "<b>Not in Google Drive yet.</b> Google sign-in ran out. Your changes are kept safe on this device until you sign in."; btn = "Sign in to upload"; act = "signin"; }
+  else if (s.k === "wait" && mins >= 2){ msg = `<b>Not in Google Drive for ${mins} min.</b> ${navigator.onLine ? "Google Drive isn't answering" : "No internet"}; your changes are safe on this device and upload by themselves.`; btn = "Try now"; act = "sync"; }
   let bar = $("#saveBar");
-  if (!show){ if (bar) bar.remove(); return; }
-  if (bar) return;
-  bar = document.createElement("div"); bar.id = "saveBar"; bar.className = "save-bar"; bar.setAttribute("role", "alert");
-  bar.innerHTML = `<span><b>Not in Google Drive yet.</b> Google sign-in ran out. Your changes are kept safe on this device until you sign in.</span><button class="btn sm primary" id="saveBarGo">Sign in to upload</button>`;
-  bar.querySelector("#saveBarGo").onclick = () => driveConnect();
-  document.body.appendChild(bar);
+  if (!msg){ if (bar) bar.remove(); return; }
+  if (!bar){ bar = document.createElement("div"); bar.id = "saveBar"; bar.setAttribute("role", "alert"); document.body.appendChild(bar); }
+  bar.className = `save-bar k-${s.k}`;
+  const html = `<span>${msg}</span><button class="btn sm ${s.k === "bad" ? "" : "primary"}" data-spact="${act}">${btn}</button>`;
+  if (bar.innerHTML !== html) bar.innerHTML = html;
 }
 function renderDrive(){
   renderSaveBar(); renderSyncUI();
@@ -140,6 +148,8 @@ function syncState(){
   const waiting = waitingDecks().length;
   const stuck = !DS.token || DS.status === "error";
   if (waiting && stuck && DS.outboxErr) return {k: "bad", t: "Not saved", waiting};
+  if (DS.token && DS.file && DS.status === "error" && DS.fatal) return {k: "bad", t: "Can't save to Drive", waiting, why: DS.fatal};
+  if (DS.token && DS.file && !DS.canEdit && waiting) return {k: "bad", t: "View only", waiting, why: "You have view-only access to this library, so your changes can't be saved to it. Ask its owner for Editor access."};
   if (!DS.token) return DS.file && DS.canEdit && waiting ? {k: "wait", t: "Waiting to upload", waiting} : {k: "off", t: DS.file ? "Signed out" : "Not signed in"};
   if (!DS.file) return {k: "off", t: "No library open"};
   if (DS.status === "error") return waiting ? {k: "wait", t: navigator.onLine ? "Waiting to upload" : "Offline", waiting} : {k: "wait", t: navigator.onLine ? "Can't reach Drive" : "Offline", waiting};
@@ -154,14 +164,14 @@ function syncIcon(k){
 const clockText = t => new Date(t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 function syncPopHTML(){
   const s = syncState(), me = meNow();
-  const head = {ok: DS.canEdit ? "Everything is saved" : "Up to date", busy: "Saving your changes…", wait: s.t, bad: "Not saved", off: s.t}[s.k];
+  const head = {ok: DS.canEdit ? "Everything is saved" : "Up to date", busy: "Saving your changes…", wait: s.t, bad: s.why ? s.t : "Not saved", off: s.t}[s.k];
   const what = {
     ok: DS.canEdit ? "What you see here is exactly what's in the library file in Google Drive." : "You see the latest version of the library. You can look but not change it.",
     busy: "Your latest changes are on the way to Google Drive.",
     wait: !DS.token ? "Google sign-in ran out. Your changes are kept safe on this device and upload as soon as you sign in."
       : !navigator.onLine ? "No internet. Your changes are kept safe on this device and upload by themselves when you're back online."
       : `Google Drive didn't answer (${esc(DS.msg || "error")}). Your changes are kept safe on this device; it tries again every few seconds.`,
-    bad: "Your changes are only on this page and couldn't be kept on this device either. Don't close or refresh it: sign in or reconnect to save them.",
+    bad: s.why ? `${esc(s.why)}${s.waiting ? " Your changes are kept safe on this device meanwhile." : ""}` : "Your changes are only on this page and couldn't be kept on this device either. Don't close or refresh it: sign in or reconnect to save them.",
     off: DS.file ? "Sign in to see the latest decks and save changes." : "Sign in with Google to open your shared deck library."
   }[s.k];
   const rows = [];
@@ -206,9 +216,9 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-syncpop]");
   if (t){ e.stopPropagation(); if ($("#syncPop") && syncAnchor === t) closeSyncPop(); else openSyncPop(t); return; }
   const a = e.target.closest("[data-spact]");
-  if (a){ if (a.dataset.spact === "sync"){ DS.rev = null; driveSync(false); } else driveConnect(); return; }
+  if (a){ if (a.dataset.spact === "sync"){ DS.rev = null; DS.fatal = ""; driveSync(false); } else driveConnect(); return; }
   if (!e.target.closest("#syncPop")) closeSyncPop();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSyncPop(); });
 addEventListener("resize", closeSyncPop);
-setInterval(() => { renderSyncUI(); if (DS.token) renderProfile(); }, 5000);
+setInterval(() => { renderSyncUI(); renderSaveBar(); if (DS.token) renderProfile(); }, 5000);
