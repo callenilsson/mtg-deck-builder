@@ -19,14 +19,18 @@ const idb = (() => {
 })();
 const imgOf = c => (c.custom && IMG.get(c.custom.key)) || c.img;
 const largeOf = c => (c.custom && IMG.get(c.custom.key)) || c.large || c.img;
+function deckImageKeys(d){
+  const keys = new Set();
+  for (const k of [d.commander, d.partner, ...(d.cards || []).map(c => c.card), ...(d.tokens || []).map(c => c.card)]){
+    if (!k) continue;
+    if (k.custom) keys.add(k.custom.key);
+    for (const c of custList(k)){ if (c.key) keys.add(c.key); if (c.artKey) keys.add(c.artKey); }
+  }
+  return keys;
+}
 function usedImageKeys(){
   const keys = new Set();
-  for (const d of Object.values(S.decks)){ if (d.deleted) continue;
-    for (const k of [d.commander, d.partner, ...(d.cards || []).map(c => c.card), ...(d.tokens || []).map(c => c.card)]){
-      if (!k) continue;
-      if (k.custom) keys.add(k.custom.key);
-      for (const c of custList(k)){ if (c.key) keys.add(c.key); if (c.artKey) keys.add(c.artKey); }
-    } }
+  for (const d of Object.values(S.decks)) if (!d.deleted) for (const k of deckImageKeys(d)) keys.add(k);
   return keys;
 }
 async function storeImages(images){

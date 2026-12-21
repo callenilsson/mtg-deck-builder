@@ -84,6 +84,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
   (no jumps, no blank or doubled frames, board spot empty while open).
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
+- Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"}]` must print only "ok:" lines.
 - Test decks: `dev/fixtures/decks.json` (embedded into a copy of the page; background price refresh off).
 - Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
 
@@ -96,7 +97,10 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - The app checks the live build number on start and every 10 min, so installed Home Screen apps update too.
 
 ## Standing rules from the owner
-- Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences.
+- Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences, plus a safety copy
+  of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them.
+- Data must never be lost or overwritten by an older copy: decks merge by version history (data/decks.js mergeDecks);
+  the same deck changed on two devices is combined card by card (merge3). Tests: dev/tests/merge.js, dev/tests/outbox.js.
 - Access is managed only through Drive sharing.
 - No backups; git is the history. Never commit real decks of other people or any secrets.
 - Must work on every screen above, at Interface 40–200%.

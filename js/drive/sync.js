@@ -11,6 +11,45 @@ function libraryPayload(){
   DS.members = members;
   return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", decks, images, members});
 }
+/* What happened, newest first: shown in the sync details so you can see it working. */
+function syncLog(msg){ DS.log = [{t: Date.now(), msg}, ...(DS.log || [])].slice(0, 8); }
+/* Safety copy: changes the library doesn't have yet are also kept on this device (its own small database), until Drive
+   has them. A refresh, a crash or a lost connection can't lose them: they're merged back and uploaded at the next sign-in.
+   It holds only unsaved decks (plus the version each started from, so they can be combined with newer work), never the library. */
+const outbox = (() => {
+  let p;
+  const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open("mtg-outbox", 1); r.onupgradeneeded = () => r.result.createObjectStore("o"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction("o", mode), q = fn(t.objectStore("o")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  return {get: k => run("readonly", s => s.get(k)), set: (k, v) => run("readwrite", s => s.put(v, k)), del: k => run("readwrite", s => s.delete(k))};
+})();
+let outboxT = 0;
+function writeOutbox(){
+  clearTimeout(outboxT);
+  outboxT = setTimeout(async () => {
+    outboxT = 0;
+    if (!CLOUD() || !DS.loaded || !DS.known) return;
+    const pend = Object.values(S.decks).filter(d => !DS.known.has(d.ver) && isMine(d));
+    try {
+      if (!pend.length){ await outbox.del("pending"); DS.outboxErr = false; return; }
+      const images = {}, bases = {};
+      for (const d of pend){ for (const k of deckImageKeys(d)) if (IMG.has(k)) images[k] = IMG.get(k); if (DS.remote && DS.remote[d.id]) bases[d.id] = DS.remote[d.id]; }
+      await outbox.set("pending", {at: Date.now(), decks: Object.fromEntries(pend.map(d => [d.id, d])), bases, images});
+      DS.outboxErr = false;
+    } catch { DS.outboxErr = true; }
+    renderSyncUI();
+  }, 200);
+}
+/* After the first download: bring back changes a previous visit couldn't upload (merged by version, so ones Drive already has are skipped). */
+async function restoreOutbox(){
+  let ob = null; try { ob = await outbox.get("pending"); } catch {}
+  if (!ob || !ob.decks) return 0;
+  await storeImages(ob.images);
+  const before = new Set(Object.values(S.decks).map(d => d.ver));
+  const rep = mergeDecks(ob.decks, ob.bases);
+  const back = Object.values(S.decks).filter(d => !before.has(d.ver) && !DS.known.has(d.ver)).length;
+  if (back){ syncLog(`Brought back unsaved changes from last time (${[...rep.updated, ...rep.added, ...rep.combined, ...rep.conflicts].join(", ")})`); setTimeout(() => toast("Unsaved changes from last time were brought back and are being saved"), 500); }
+  return back;
+}
 /* Decks made in this browser that the library hasn't seen yet belong to whoever is signed in. */
 function claimNewDecks(){
   const me = DS.me; if (!me) return;
@@ -50,12 +89,15 @@ async function drivePull(){
   if (fresh){ const keep = S.active; S.decks = {}; S.active = keep; }
   const before = fresh ? "" : sig();
   const prevVer = fresh ? null : Object.fromEntries(Object.values(S.decks).map(d => [d.id, d.ver]));
-  mergeDecks(data.decks || {});
+  const rep = mergeDecks(data.decks || {}, DS.remote);
+  if (rep.combined.length) syncLog(`Combined changes from another device in ${rep.combined.join(", ")}`);
+  if (rep.conflicts.length) syncLog(`Kept both versions of ${rep.conflicts.join(", ")}`);
   if (prevVer){
     const me = meNow(), news = Object.values(S.decks).filter(d => !d.deleted && prevVer[d.id] !== d.ver && d.owner && (!me || d.owner.id !== me.id));
     if (news.length){
       const who = [...new Set(news.map(d => (d.owner.name || "Someone").split(" ")[0]))];
       toast(news.length === 1 ? `${who[0]} updated ${displayName(news[0])}` : `${who.join(", ")} updated ${news.length} decks`);
+      syncLog(`${who.join(", ")} updated ${news.map(displayName).join(", ")}`);
       if (V && V.kind === "item" && !findCard(V.uid)) closeDetail(true, {anim: false});
     }
   }
@@ -66,6 +108,8 @@ async function drivePull(){
   DS.rev = rev;
   if (fresh){
     DS.loaded = true;
+    syncLog("Opened the library");
+    await restoreOutbox();
     if (LEGACY && DS.canEdit){
       const rep2 = mergeDecks(LEGACY.decks); LEGACY = null;
       try { localStorage.removeItem(KEY); } catch {}
@@ -89,12 +133,14 @@ async function drivePushNow(){
   for (let attempt = 0; attempt < 4; attempt++){
     const m0 = await (await dfetch(`/drive/v3/files/${DS.file.id}?fields=headRevisionId,modifiedTime&supportsAllDrives=true`)).json();
     if ((m0.headRevisionId || m0.modifiedTime) !== DS.rev){ DS.rev = null; await drivePull(); }
-    const basedOn = DS.rev;
+    const basedOn = DS.rev, baseLib = DS.remote;
+    const saving = Object.values(S.decks).filter(d => DS.known && !DS.known.has(d.ver) && isMine(d)).map(displayName);
     const body = libraryPayload();
     const r = await dfetch(`/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body});
     try { DS.remote = JSON.parse(body).decks; } catch {}
     const m = await r.json(); useMeta(m);
     DS.rev = m.headRevisionId || m.modifiedTime; DS.pushedAt = Date.now();
+    if (saving.length) syncLog(`Saved ${saving.join(", ")}`);
     DS.known = new Set(); for (const d of Object.values(S.decks)){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); }
     // did anyone else save between our check and our upload?
     let slipped = null;
@@ -103,20 +149,22 @@ async function drivePushNow(){
       const i = revs.indexOf(m.headRevisionId);
       if (i > 0 && basedOn && revs[i - 1] !== basedOn && revs.indexOf(basedOn) < i - 1) slipped = revs.slice(Math.max(0, revs.indexOf(basedOn) + 1), i);
     } catch (e){ if (e.message === "reconnect") throw e; }      // version history unavailable: the 40-second sync still repairs it
-    if (!slipped || !slipped.length) return;
+    if (!slipped || !slipped.length){ writeOutbox(); return; }
     let changed = false;
     for (const rid of slipped){
       try {
         const data = await (await dfetch(`/drive/v3/files/${DS.file.id}/revisions/${rid}?alt=media`)).json();
         await storeImages(data.images);
-        const rep = mergeDecks(data.decks || {});
+        const rep = mergeDecks(data.decks || {}, baseLib);
+        if (rep.combined.length) syncLog(`Combined a save that landed at the same moment: ${rep.combined.join(", ")}`);
         if (rep.added.length || rep.updated.length || rep.conflicts.length || rep.restored.length) changed = true;
         for (const [id, mm] of Object.entries(data.members || {})) if (!DS.members[id]) DS.members[id] = mm;
       } catch (e){ if (e.message === "reconnect") throw e; }
     }
-    if (!changed) return;
+    if (!changed){ writeOutbox(); return; }
     save(false); render();
   }
+  writeOutbox();
 }
 async function driveSync(push){
   if (!DS.token || !DS.file) return;
@@ -128,12 +176,19 @@ async function driveSync(push){
     if (!DS.permsAt || Date.now() - DS.permsAt > 120000){ DS.permsAt = Date.now(); loadPerms(); }
     if ((push || ahead) && DS.canEdit) await drivePushNow();
     DS.last = Date.now(); setDrive("ok");
-  } catch (e){ if (e.message !== "reconnect") setDrive("error", e.message); }
+  } catch (e){
+    if (e.message !== "reconnect"){
+      const off = !navigator.onLine || /failed to fetch|network|load failed/i.test(e.message);
+      if (DS.status !== "error") syncLog(off ? "No connection: changes wait safely on this device" : `Google Drive error: ${e.message}`);
+      setDrive("error", off ? "No internet connection" : e.message);
+    } else if (pendingChanges()) syncLog("Google sign-in ran out: changes wait safely on this device");
+  }
   DS.busy = false;
   if (DS.again){ const p = DS.again === true; DS.again = false; driveSync(p); }
 }
 function driveSchedule(){
   if (typeof DS === "undefined" || !DS.file) return;
+  writeOutbox();
   if (!DS.token){ renderSaveBar(); return; }        // signed out: the changes wait here, and the bar says so
   if (!DS.canEdit){ if (!DS.warnedView){ DS.warnedView = true; toast("View only: your changes stay on this device and aren’t shared"); } return; }
   setDrive("pending");
@@ -155,5 +210,8 @@ async function pollLoop(){
   setTimeout(pollLoop, pollDelay());
 }
 setTimeout(pollLoop, 5000);
+addEventListener("online", () => { if (DS.token && DS.file){ syncLog("Back online"); driveSync(false); } });
+addEventListener("offline", () => renderSyncUI());
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && DS.token && DS.file) driveSync(false); });
-addEventListener("beforeunload", e => { if (DS.status === "pending" || (DS.busy && DS.canEdit) || (DS.canEdit && pendingChanges())){ e.preventDefault(); e.returnValue = ""; } });
+// leaving with changes on their way, or that couldn't be kept on this device: ask first (the safety copy covers the rest)
+addEventListener("beforeunload", e => { if (DS.status === "pending" || (DS.busy && DS.canEdit) || (DS.canEdit && pendingChanges() && (DS.outboxErr || outboxT))){ e.preventDefault(); e.returnValue = ""; } });

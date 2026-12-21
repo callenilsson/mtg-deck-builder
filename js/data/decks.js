@@ -3,11 +3,58 @@
 let S = {decks:{}, active:null, sidebarOpen: innerWidth >= 1280, lastFileSave:0, lastChange:0};
 function ensureVer(d){ if (!d.ver) d.ver = uid(); if (!Array.isArray(d.past)) d.past = []; return d; }
 function displayName(d){ return d.name || (d.commander ? cmdKey(d) : "Untitled deck"); }
+/* Both sides changed the same deck since a common version (base): combine them.
+   Per card (by uid) and per deck setting: a change on one side wins over "unchanged"; a change against a removal keeps the
+   changed card (an edit is never lost); the same thing changed on both sides takes the most recently edited deck's value.
+   Card order: the side that rearranged wins, cards only on the other side keep their place next to their neighbours. */
+const J = x => JSON.stringify(x === undefined ? null : x);
+function pick3(b, l, i, newer){
+  if (J(l) === J(i)) return l;
+  if (J(l) === J(b)) return i;
+  if (J(i) === J(b)) return l;
+  return newer === "l" ? l : i;
+}
+function mergeList(b, l, i, newer){
+  const key = x => x.uid, B = new Map((b || []).map(x => [key(x), x])), L = new Map((l || []).map(x => [key(x), x])), I = new Map((i || []).map(x => [key(x), x]));
+  const out = new Map();
+  for (const u of new Set([...L.keys(), ...I.keys(), ...B.keys()])){
+    const bc = B.get(u), lc = L.get(u), ic = I.get(u);
+    if (J(lc) === J(ic)){ if (lc) out.set(u, lc); continue; }
+    if (J(lc) === J(bc)){ if (ic) out.set(u, ic); continue; }       // only theirs changed (or they removed it)
+    if (J(ic) === J(bc)){ if (lc) out.set(u, lc); continue; }       // only ours changed (or we removed it)
+    if (!lc || !ic){ out.set(u, lc || ic); continue; }              // removed on one side, edited on the other: keep the edit
+    const m = {}; for (const k of new Set([...Object.keys(lc), ...Object.keys(ic)])){ const v = pick3(bc && bc[k], lc[k], ic[k], newer); if (v !== undefined) m[k] = v; }
+    out.set(u, m);
+  }
+  // order: whoever rearranged the cards both had
+  const common = [...out.keys()].filter(u => B.has(u) && L.has(u) && I.has(u));
+  const ord = list => (list || []).map(key).filter(u => common.includes(u)).join();
+  const lMoved = ord(l) !== ord(b), iMoved = ord(i) !== ord(b);
+  const [first, second] = lMoved && !iMoved ? [l, i] : !lMoved && iMoved ? [i, l] : newer === "l" ? [l, i] : [i, l];
+  const order = (first || []).map(key).filter(u => out.has(u));
+  const sec = (second || []).map(key);
+  sec.forEach((u, k) => { if (!out.has(u) || order.includes(u)) return; const prev = sec.slice(0, k).reverse().find(p => order.includes(p)); order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, u); });
+  for (const u of out.keys()) if (!order.includes(u)) order.push(u);
+  return order.map(u => out.get(u));
+}
+function merge3(base, L, I){
+  const newer = (L.updated || 0) >= (I.updated || 0) ? "l" : "i", d = {};
+  for (const k of new Set([...Object.keys(L), ...Object.keys(I)])){
+    if (["ver", "past", "updated", "cards", "tokens"].includes(k)) continue;
+    const v = pick3(base[k], L[k], I[k], newer); if (v !== undefined) d[k] = v;
+  }
+  d.cards = mergeList(base.cards, L.cards, I.cards, newer);
+  if (L.tokens || I.tokens) d.tokens = mergeList(base.tokens, L.tokens, I.tokens, newer);
+  d.past = [...new Set([...(L.past || []), ...(I.past || []), L.ver, I.ver])].slice(-1500);
+  d.ver = uid(); d.updated = Math.max(L.updated || 0, I.updated || 0);
+  return d;
+}
 /* Each deck carries its version id plus the ids of every earlier version.
    Incoming deck is: already known -> skip; a newer descendant of ours -> replace;
-   otherwise both sides changed -> keep both, as "Name 1" (ours) and "Name 2" (theirs). */
-function mergeDecks(incoming){
-  const rep = {added: [], updated: [], conflicts: [], restored: [], kept: []};
+   otherwise both sides changed -> combine them from their common version (bases: the library's decks as last seen),
+   or, when that version isn't at hand, keep both, as "Name 1" (ours) and "Name 2" (theirs). Nothing is ever dropped. */
+function mergeDecks(incoming, bases){
+  const rep = {added: [], updated: [], conflicts: [], restored: [], kept: [], combined: []};
   for (const raw of Object.values(incoming || {})){
     if (!raw || !raw.id) continue;
     const inc = ensureVer(JSON.parse(JSON.stringify(raw)));
@@ -23,6 +70,10 @@ function mergeDecks(incoming){
     }
     if (L.deleted){ if (!inc.deleted){ S.decks[inc.id] = inc; rep.restored.push(displayName(inc)); } continue; }
     if (inc.deleted){ L.past.push(inc.ver); rep.kept.push(displayName(L)); continue; }
+    const B = bases && bases[inc.id];
+    if (B && B.ver && !B.deleted && (L.ver === B.ver || L.past.includes(B.ver)) && inc.past.includes(B.ver)){
+      S.decks[inc.id] = merge3(B, L, inc); rep.combined.push(displayName(S.decks[inc.id])); continue;
+    }
     const base = displayName(L).replace(/ [12]$/, "");
     const same = displayName(L) === displayName(inc);
     const mine = {...L, id: uid(), name: same ? base + " 1" : L.name};

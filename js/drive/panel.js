@@ -88,7 +88,7 @@ function renderSaveBar(){
   if (!show){ if (bar) bar.remove(); return; }
   if (bar) return;
   bar = document.createElement("div"); bar.id = "saveBar"; bar.className = "save-bar"; bar.setAttribute("role", "alert");
-  bar.innerHTML = `<span><b>Your latest changes aren’t saved.</b> Google sign-in ran out, so they’re only on this page.</span><button class="btn sm primary" id="saveBarGo">Sign in to save</button>`;
+  bar.innerHTML = `<span><b>Not in Google Drive yet.</b> Google sign-in ran out. Your changes are kept safe on this device until you sign in.</span><button class="btn sm primary" id="saveBarGo">Sign in to upload</button>`;
   bar.querySelector("#saveBarGo").onclick = () => driveConnect();
   document.body.appendChild(bar);
 }
@@ -132,32 +132,41 @@ $("#driveBox").addEventListener("click", e => {
 addEventListener("click", renewSoon, true);
 addEventListener("keydown", renewSoon, true);
 /* ---------- Sync status: always visible (deck list rail, or the profile at its top), details on a tap ----------
-   ok = everything on this page is in the library file · busy = saving · bad = not saved (signed out or an error) · off = not syncing */
+   ok = everything on this page is in the library file · busy = uploading · wait = not in Drive yet but kept safe on this device
+   (offline, signed out, Drive error: it retries by itself) · bad = not even the safety copy could be written · off = not syncing */
+const waitingDecks = () => DS.known ? Object.values(S.decks).filter(d => !DS.known.has(d.ver) && isMine(d)) : [];
 function syncState(){
   if (!driveUsable()) return {k: "off", t: "Not syncing"};
-  const waiting = DS.known ? Object.values(S.decks).filter(d => !DS.known.has(d.ver)).length : 0;
-  if (!DS.token) return DS.file && DS.canEdit && pendingChanges() ? {k: "bad", t: "Not saved", waiting} : {k: "off", t: DS.file ? "Signed out" : "Not signed in"};
+  const waiting = waitingDecks().length;
+  const stuck = !DS.token || DS.status === "error";
+  if (waiting && stuck && DS.outboxErr) return {k: "bad", t: "Not saved", waiting};
+  if (!DS.token) return DS.file && DS.canEdit && waiting ? {k: "wait", t: "Waiting to upload", waiting} : {k: "off", t: DS.file ? "Signed out" : "Not signed in"};
   if (!DS.file) return {k: "off", t: "No library open"};
-  if (DS.status === "error") return {k: "bad", t: "Sync problem", waiting};
+  if (DS.status === "error") return waiting ? {k: "wait", t: navigator.onLine ? "Waiting to upload" : "Offline", waiting} : {k: "wait", t: navigator.onLine ? "Can't reach Drive" : "Offline", waiting};
   if (DS.status === "pending" || (DS.canEdit && waiting) || (DS.status === "syncing" && !DS.loaded)) return {k: "busy", t: "Saving…", waiting};
   return {k: "ok", t: DS.canEdit ? "All saved" : "Up to date (view only)"};
 }
 function syncIcon(k){
   const cloud = '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/>';
-  const mark = k === "ok" ? '<path class="sm" d="M9.5 13.5l2 2 3.5-4"/>' : k === "bad" ? '<path class="sm" d="M12 10.5v3M12 16v.01"/>' : k === "busy" ? '<path class="sm spin" d="M14.6 12.4a2.7 2.7 0 1 1-1-2.1"/>' : '<path class="sm" d="M9 16l6-6"/>';
+  const mark = k === "ok" ? '<path class="sm" d="M9.5 13.5l2 2 3.5-4"/>' : k === "wait" ? '<path class="sm" d="M12 10.5v3l1.8 1.2"/>' : k === "bad" ? '<path class="sm" d="M12 10.5v3M12 16v.01"/>' : k === "busy" ? '<path class="sm spin" d="M14.6 12.4a2.7 2.7 0 1 1-1-2.1"/>' : '<path class="sm" d="M9 16l6-6"/>';
   return `<svg class="i sync-i k-${k}" viewBox="0 0 24 24">${cloud}${mark}</svg>`;
 }
 const clockText = t => new Date(t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 function syncPopHTML(){
   const s = syncState(), me = meNow();
-  const head = {ok: DS.canEdit ? "Everything is saved" : "Up to date", busy: "Saving your changes…", bad: s.t === "Not saved" ? "Not saved" : "Sync problem", off: s.t}[s.k];
+  const head = {ok: DS.canEdit ? "Everything is saved" : "Up to date", busy: "Saving your changes…", wait: s.t, bad: "Not saved", off: s.t}[s.k];
   const what = {
     ok: DS.canEdit ? "What you see here is exactly what's in the library file in Google Drive." : "You see the latest version of the library. You can look but not change it.",
-    busy: `${s.waiting ? `${s.waiting} deck${s.waiting > 1 ? "s" : ""} with changes` : "Your latest change"} on the way to Google Drive.`,
-    bad: s.t === "Not saved" ? `Google sign-in ran out, so ${s.waiting} deck${s.waiting > 1 ? "s'" : "'s"} latest changes are only on this page. Sign in to save them.` : `${esc(DS.msg || "Google Drive didn't answer")}. It tries again by itself; Sync now tries right away.`,
+    busy: "Your latest changes are on the way to Google Drive.",
+    wait: !DS.token ? "Google sign-in ran out. Your changes are kept safe on this device and upload as soon as you sign in."
+      : !navigator.onLine ? "No internet. Your changes are kept safe on this device and upload by themselves when you're back online."
+      : `Google Drive didn't answer (${esc(DS.msg || "error")}). Your changes are kept safe on this device; it tries again every few seconds.`,
+    bad: "Your changes are only on this page and couldn't be kept on this device either. Don't close or refresh it: sign in or reconnect to save them.",
     off: DS.file ? "Sign in to see the latest decks and save changes." : "Sign in with Google to open your shared deck library."
   }[s.k];
   const rows = [];
+  const wd = waitingDecks();
+  if (wd.length && s.k !== "ok") rows.push(["Waiting", esc(wd.map(displayName).join(", "))]);
   if (DS.pushedAt) rows.push(["Last saved", `${clockText(DS.pushedAt)} (${agoText(DS.pushedAt)})`]);
   if (DS.token && DS.last) rows.push(["Checked Drive", agoText(DS.last)]);
   if (DS.token){
@@ -167,6 +176,7 @@ function syncPopHTML(){
   if (DS.file) rows.push(["Library", `${DS.link ? `<a href="${esc(DS.link)}" target="_blank" rel="noopener">${esc(DS.file.name)} ↗</a>` : esc(DS.file.name)}${DS.file && !DS.canEdit && DS.token ? " · view only" : ""}`]);
   return `<div class="sp-head">${syncIcon(s.k)}<b>${head}</b></div><p>${what}</p>
     ${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : ""}
+    ${DS.log && DS.log.length ? `<div class="sp-log"><span>Recent</span>${DS.log.slice(0, 5).map(x => `<div><time>${clockText(x.t)}</time>${esc(x.msg)}</div>`).join("")}</div>` : ""}
     <div class="sp-acts">${DS.token && DS.file ? `<button class="btn sm" data-spact="sync">${I.flip}Sync now</button>` : `<button class="btn sm primary" data-spact="signin">${DS.file ? "Sign in to save" : "Sign in with Google"}</button>`}</div>`;
 }
 let syncAnchor = null;
