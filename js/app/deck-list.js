@@ -103,12 +103,11 @@ function renderProfile(){
   }
   const s = syncState();
   box.innerHTML = `${personAvatar(me || {name: "?"}, "lg")}<div class="pf-text"><b>${esc((me && me.name) || "Signed in")}</b><button class="pf-status k-${s.k}" data-syncpop title="Sync details">${syncIcon(s.k)}${esc(s.t)}</button></div>
-    <button class="icon-btn" id="${DS.file ? "profSync" : "profDrive"}" title="${DS.file ? "Sync now" : "Set up the shared library"}">${DS.file ? I.flip : I.right}</button>`;
+`;
 }
 $("#profile").addEventListener("click", e => {
   if (e.target.closest("#profConnect")) driveConnect();
-  else if (e.target.closest("#profSync")){ DS.rev = null; driveSync(false); }
-  else if (e.target.closest("#profDrive")) $("#driveBox").scrollIntoView({behavior: "smooth", block: "center"});
+
 });
 $("#closeSide").innerHTML = I.panelL;
  $("#railExpand").innerHTML = I.panelR;

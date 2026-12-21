@@ -1,5 +1,6 @@
 "use strict";
-/* Google Drive box in the deck list: connect, create or open a library, sign out, status. */
+/* Google Drive: connect, create or open a library, sign out, and the one Google Drive window (sync status, details, actions)
+   opened from the cloud in the deck list rail or the status under your name. */
 function setDrive(status, msg){ DS.status = status; DS.msg = msg || ""; renderDrive(); }
 async function driveConnect(){
   const p = requestToken();                          // opened straight from the click
@@ -104,38 +105,8 @@ function renderDrive(){
   renderSaveBar(); renderSyncUI();
   renderProfile();
   if (gated() && !$("#welcome").hidden) renderGate();
-  const box = $("#driveBox"); if (!box) return;
-  const cloud = '<svg class="i" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/></svg>';
-  let h = `<div class="drv-title">${cloud}Google Drive</div>`;
-  if (!driveConfigured()) h += `<div class="drv-note">Sync isn’t set up yet.</div>`;
-  else if (location.protocol !== "https:") h += `<div class="drv-note">Drive sync works on the website: <a href="https://callenilsson.github.io/mtg-deck-builder/" target="_blank" rel="noopener">open it</a>.</div>`;
-  else if (!DS.token){
-    h += DS.file ? `<div class="drv-note">Library: <b>${esc(DS.file.name)}</b>${DS.status === "reconnect" ? " · signed out" : ""}</div>` : `<div class="drv-note">Share decks with friends through one file in Google Drive.</div>`;
-    h += `<button class="btn drv-main" id="drvConnect">${DS.file ? "Sync with Google Drive" : "Connect Google Drive"}</button>`;
-  } else if (!DS.file){
-    h += `<div class="drv-note">Signed in as <b>${esc(DS.user ? DS.user.displayName : "you")}</b></div>
-      <button class="btn drv-main" id="drvCreate" title="Make a new library file in your Drive with all your decks">Create shared library</button>
-      <button class="btn" id="drvOpen" title="Pick a library file someone shared with you">Open shared library</button>
-      <button class="link-btn" id="drvOut">Sign out</button>`;
-  } else {
-    const st = DS.status === "syncing" ? "Syncing…" : DS.status === "pending" ? "Saving…" : DS.status === "error" ? "Sync problem" : DS.last ? `Synced ${agoText(DS.last)}` : "Connected";
-    h += `<div class="drv-status ${DS.status}" title="${esc(DS.msg)}"><i></i>${st}${DS.status === "error" ? `: ${esc(DS.msg).slice(0, 80)}` : ""}</div>
-      <div class="drv-note"><a href="${esc(DS.link || "#")}" target="_blank" rel="noopener" title="Open in Google Drive to share it">${esc(DS.file.name)} ↗</a>
-        <span class="drv-role ${DS.canEdit ? "ed" : "vw"}">${DS.canEdit ? "Editor" : "View only"}</span></div>
-      <div class="drv-row"><button class="btn sm" id="drvSync">Sync now</button><button class="btn sm" id="drvOpen" title="Open a different library file">Switch</button><button class="link-btn" id="drvForget">Stop</button><button class="link-btn" id="drvOut">Sign out</button></div>`;
-  }
-  box.innerHTML = h;
 }
 setInterval(() => { if (DS.status === "ok" && DS.file) renderDrive(); }, 30000);
-$("#driveBox").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.id === "drvConnect") driveConnect();
-  else if (b.id === "drvCreate") driveCreate();
-  else if (b.id === "drvOpen") driveOpen();
-  else if (b.id === "drvSync"){ DS.rev = null; driveSync(false); }
-  else if (b.id === "drvOut") driveSignOut();
-  else if (b.id === "drvForget") driveForget();
-});
 // renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
 addEventListener("click", renewSoon, true);
 addEventListener("keydown", renewSoon, true);
@@ -164,6 +135,8 @@ function syncIcon(k){
 const clockText = t => new Date(t).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 function syncPopHTML(){
   const s = syncState(), me = meNow();
+  if (!driveConfigured()) return `<div class="sp-head">${syncIcon("off")}<b>Google Drive</b></div><p>Sync isn't set up yet.</p>`;
+  if (location.protocol !== "https:") return `<div class="sp-head">${syncIcon("off")}<b>Google Drive</b></div><p>Drive sync works on the website: <a href="https://callenilsson.github.io/mtg-deck-builder/" target="_blank" rel="noopener">open it</a>.</p>`;
   const head = {ok: DS.canEdit ? "Everything is saved" : "Up to date", busy: "Saving your changes…", wait: s.t, bad: s.why ? s.t : "Not saved", off: s.t}[s.k];
   const what = {
     ok: DS.canEdit ? "What you see here is exactly what's in the library file in Google Drive." : "You see the latest version of the library. You can look but not change it.",
@@ -183,11 +156,14 @@ function syncPopHTML(){
     const min = Math.max(0, Math.round((DS.exp - Date.now()) / 60000));
     rows.push(["Signed in", `${esc((me && me.name) || "Google")} · ${min > 10 ? `good for ${min} more min` : `renews on your next tap (${min} min left)`}`]);
   }
-  if (DS.file) rows.push(["Library", `${DS.link ? `<a href="${esc(DS.link)}" target="_blank" rel="noopener">${esc(DS.file.name)} ↗</a>` : esc(DS.file.name)}${DS.file && !DS.canEdit && DS.token ? " · view only" : ""}`]);
+  if (DS.file) rows.push(["Library", `${DS.link ? `<a href="${esc(DS.link)}" target="_blank" rel="noopener" title="Open in Google Drive (to share it: Share there)">${esc(DS.file.name)} ↗</a>` : esc(DS.file.name)}${DS.token ? ` <span class="drv-role ${DS.canEdit ? "ed" : "vw"}">${DS.canEdit ? "Editor" : "View only"}</span>` : ""}`]);
   return `<div class="sp-head">${syncIcon(s.k)}<b>${head}</b></div><p>${what}</p>
     ${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : ""}
     ${DS.log && DS.log.length ? `<div class="sp-log"><span>Recent</span>${DS.log.slice(0, 5).map(x => `<div><time>${clockText(x.t)}</time>${esc(x.msg)}</div>`).join("")}</div>` : ""}
-    <div class="sp-acts">${DS.token && DS.file ? `<button class="btn sm" data-spact="sync">${I.flip}Sync now</button>` : `<button class="btn sm primary" data-spact="signin">${DS.file ? "Sign in to save" : "Sign in with Google"}</button>`}</div>`;
+    <div class="sp-acts">${
+      !DS.token ? `<span class="sp-links">${DS.file ? `<button class="link-btn" data-spact="forget">Stop syncing</button>` : ""}</span><span class="sp-btns"><button class="btn sm primary" data-spact="signin">${DS.file ? (waitingDecks().length ? "Sign in to upload" : "Sign in to sync") : "Sign in with Google"}</button></span>`
+      : !DS.file ? `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button></span><span class="sp-btns"><button class="btn sm" data-spact="open" title="Pick a library file someone shared with you">Open shared library</button><button class="btn sm primary" data-spact="create" title="Make a new library file in your Drive with all your decks">Create library</button></span>`
+      : `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button><button class="link-btn" data-spact="forget" title="Stop using this library on this device (the file stays in Drive)">Stop syncing</button><button class="link-btn" data-spact="open" title="Open a different library file">Switch library</button></span><span class="sp-btns"><button class="btn sm" data-spact="sync">${I.flip}Sync now</button></span>`}</div>`;
 }
 let syncAnchor = null;
 function openSyncPop(anchor){
@@ -216,7 +192,14 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-syncpop]");
   if (t){ e.stopPropagation(); if ($("#syncPop") && syncAnchor === t) closeSyncPop(); else openSyncPop(t); return; }
   const a = e.target.closest("[data-spact]");
-  if (a){ if (a.dataset.spact === "sync"){ DS.rev = null; DS.fatal = ""; driveSync(false); } else driveConnect(); return; }
+  if (a){
+    const k = a.dataset.spact;
+    if (k === "sync"){ DS.rev = null; DS.fatal = ""; driveSync(false); return; }
+    if (k === "signin"){ driveConnect(); return; }
+    closeSyncPop();
+    if (k === "create") driveCreate(); else if (k === "open") driveOpen(); else if (k === "forget") driveForget(); else if (k === "out") driveSignOut();
+    return;
+  }
   if (!e.target.closest("#syncPop")) closeSyncPop();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSyncPop(); });

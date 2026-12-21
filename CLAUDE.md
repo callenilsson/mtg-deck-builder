@@ -66,7 +66,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | layout/ | panels (divider, menu widths), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
 | modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, ask-ai (AI review prompt: copies deck + review request for any AI chat), pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
-| drive/ | auth (token, Picker, `dfetch`), sync (pull/push/poll), panel (Drive box) |
+| drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: cloud in the rail + status under your name, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
 
 Styles: css/ files named by area (board.css, card-view.css, commander-panel.css, display.css, …).
