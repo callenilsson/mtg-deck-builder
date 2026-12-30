@@ -73,6 +73,17 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
+| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, card elements, bar), drag (tap, double tap, hold, drag), counters, panels (card buttons, menus, lists, tokens), anim (gather, shuffle, deal, fly back), open (open/close, buttons `PLA`, keys) |
+
+Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
+- Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
+  preferences are kept: `UI.playSize`, `UI.playCounters`, `UI.playMine` (your own counter names).
+- Change the game only through `plAct(() => …)`: it takes the undo picture, then `plDraw()` lets every card glide to its place.
+  One element per visible card for all zones; positions on the battlefield are 0–1 so they survive turning the phone.
+- Mulligan and Restart (`plStaged`) change the game at once and only then show the animation, so undo is one step.
+- Flights (`plGather`, `plReturnFlight`): one WAAPI animation per card, transform only, capped by `plCap()`; a tap skips (`PLFX`).
+  Never animate opacity on a `.pf` itself (it flattens the 3D and the backs disappear): fade its faces.
+- Board places stay empty through `hideSpot` while playing. Buttons for actions use `data-pa="name:arg"`.
 
 Styles: css/ files named by area (board.css, card-view.css, commander-panel.css, display.css, …).
 
@@ -92,6 +103,8 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Several runs at once: give each its own `PORT=` and output folder.
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
+- `dev/tests/play.json` — the Play table: every gesture, no card lost or doubled, mulligan / restart / undo, all interface sizes,
+  the board exactly as before after leaving, the deck unchanged. Must print only "ok:" lines.
 - Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"},{"jsfile":"dev/tests/drive-safety.js","log":"d"}]` must print only "ok:" lines (drive-safety fakes Google Drive).
 - Test decks: `dev/fixtures/decks.json` (embedded into a copy of the page; background price refresh off).
 - Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
