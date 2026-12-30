@@ -2,6 +2,7 @@
 # Headless test run: copies the site to OUT with test decks embedded (dev/fixtures/decks.json, or $DECKS)
 # and background price refresh off, then drives Chrome/Chromium with the steps file ($STEPS, else OUT/steps.json).
 # Usage: [STEPS=dev/tests/sweep.json] dev/test.sh OUT W H [mobile]
+# PORT=9444 (any free port) lets several runs go at the same time.
 # Works in Termux and in Linux cloud sandboxes (finds chromium / google-chrome / Playwright's Chrome).
 set -e
 REPO=$(cd "$(dirname "$0")/.." && pwd); OUT=$1; shift
@@ -23,7 +24,7 @@ PY
 sed -i 's/^async function refreshCheap(d){/async function refreshCheap(d){ return;/' "$OUT/site/js/data/prices.js"
 [ -n "$STEPS" ] && STEPS=$(cd "$REPO" && realpath "$STEPS") && export STEPS
 cd "$OUT"; rm -rf prof
-"$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir=prof --remote-debugging-port=9333 about:blank >/dev/null 2>&1 &
+"$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir=prof --remote-debugging-port="${PORT:-9333}" about:blank >/dev/null 2>&1 &
 CH=$!; sleep 4
-timeout 150 node "$REPO/dev/cdp.mjs" 9333 "file://$OUT/site/index.html" "$OUT" "$@" || true
+timeout 150 node "$REPO/dev/cdp.mjs" "${PORT:-9333}" "file://$OUT/site/index.html" "$OUT" "$@" || true
 kill $CH 2>/dev/null; wait $CH 2>/dev/null || true

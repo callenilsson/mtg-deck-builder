@@ -1,6 +1,6 @@
 "use strict";
 /* render(): draws everything for the active deck. */
-function renderAll(){ renderBoard(); renderHeader(); renderSidebar(); }
+function renderAll(){ renderBoard(); renderHeader(); renderDecks(); }
 function normalizeStacks(d){
   if (!d || !isMine(d)) return false;
   const seen = new Map(); let merged = false;
@@ -13,7 +13,6 @@ function normalizeStacks(d){
   return merged;
 }
 function render(){
-  $("#app").classList.toggle("side-closed", !S.sidebarOpen);
   const d = cur(), ready = !!(d && d.commander);
   $("#board").hidden = !ready;
   $("#welcome").hidden = ready;
@@ -21,14 +20,15 @@ function render(){
   $(".top-actions").style.visibility = ready ? "" : "hidden";
   $("#total").style.visibility = d ? "" : "hidden";
   $(".name-wrap").hidden = !d;
-  $("#top").hidden = !d;                 // signed out or still loading: no empty commander column
+  $("#top").hidden = !d || (isDock() && !ready);   // signed out, still loading, or no commander yet on a phone: no empty panel
+  applyView(); renderWelcomeBar(ready);
   $("#top").classList.toggle("mini", (isCompact() || isPhone() ? !CMP_OPEN : !!UI.cmdMini) && ready);
   const ro = roDeck(d);
   document.body.classList.toggle("ro", ro);
   $("#deckName").readOnly = ro;
   $("#roBanner").hidden = !ro;
   if (ro) $("#roBanner").innerHTML = `${personAvatar(d.owner)}<span><b>${esc(ownerName(d))}’s deck</b><small>View only</small></span><button class="btn sm" id="roCopy">${I.copy}Copy to my decks</button>`;
-  renderSidebar(); renderHeader();
+  renderDecks(); renderHeader();
   if (ready){ renderBoard(); refreshPrices(d); refreshCheap(d); } else renderWelcome();
 }
 function personAvatar(p, cls = ""){

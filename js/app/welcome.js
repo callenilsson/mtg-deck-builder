@@ -27,6 +27,12 @@ function renderWelcome(){
       <li>Lock final picks and preview a print-ready PDF of proxies when you reach 100.</li>
     </ol></div>`;
 }
+/* Without the commander panel (signed out, no decks yet, or no commander on a phone): the Decks button and the cloud at the top. */
+function renderWelcomeBar(ready){
+  const bar = $("#welcomeBar"), show = !ready && $("#top").hidden && (!gated() || driveUsable());
+  bar.hidden = !show; $("#welcome").classList.toggle("has-bar", show);
+  if (show) bar.innerHTML = `${gated() ? "" : `<button class="btn decks-btn" data-decks aria-haspopup="dialog">${I.decks}<span>Decks</span></button>`}<button class="rail-sync" data-syncpop hidden></button>`;
+}
 $("#welcome").addEventListener("click", e => {
   if (e.target.closest("#gateSignIn")){ driveConnect(); return; }
   if (e.target.closest("#gateOpen")){ driveOpen(); return; }

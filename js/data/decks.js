@@ -1,6 +1,6 @@
 "use strict";
 /* Deck state (S), versioned merging, loading and saving, the active deck. */
-let S = {decks:{}, active:null, sidebarOpen: innerWidth >= 1280, lastFileSave:0, lastChange:0};
+let S = {decks:{}, active:null, lastFileSave:0, lastChange:0};
 function ensureVer(d){ if (!d.ver) d.ver = uid(); if (!Array.isArray(d.past)) d.past = []; return d; }
 function displayName(d){ return d.name || (d.commander ? cmdKey(d) : "Untitled deck"); }
 /* Both sides changed the same deck since a common version (base): combine them.
@@ -102,8 +102,7 @@ const gated = () => CLOUD() && !DS.loaded;
 function load(){
   if (CLOUD()){
     try { const loc = JSON.parse(localStorage.getItem(KEY) || "null"); if (loc && loc.decks && Object.values(loc.decks).some(d => !d.deleted)) LEGACY = {decks: loc.decks}; } catch {}
-    try { const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); if (s){ S.active = s.active || null; if (typeof s.sidebarOpen === "boolean" && innerWidth >= 1280) S.sidebarOpen = s.sidebarOpen; } } catch {}
-    if (innerWidth < 1280) S.sidebarOpen = false;   // phones, unfolded foldables, tablets: the deck list starts folded so the cards get the room
+    try { const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); if (s){ S.active = s.active || null; } } catch {}
     S.decks = {};
     return;
   }
@@ -113,7 +112,6 @@ function load(){
   try { loc = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
   if (loc){
     S.decks = loc.decks || {}; S.active = loc.active; S.lastFileSave = loc.lastFileSave || 0; S.lastChange = loc.lastChange || 0;
-    if (typeof loc.sidebarOpen === "boolean" && innerWidth >= 1280) S.sidebarOpen = loc.sidebarOpen;
   }
   Object.values(S.decks).forEach(ensureVer);
   storeImages(emb.images).then(n => { if (n) render(); });
@@ -126,7 +124,7 @@ function load(){
 function save(changed = true){
   if (changed){ S.lastChange = Date.now(); driveSchedule(); }
   if (CLOUD()){
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify({active: S.active, sidebarOpen: S.sidebarOpen})); } catch {}
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({active: S.active})); } catch {}
     $("#unsavedDot").hidden = true; return;
   }
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
@@ -143,7 +141,7 @@ function newDeck(){
   const d = ensureVer({id: uid(), name: "", created: Date.now(), updated: Date.now(), commander: null, partner: null, owner: meNow() || undefined,
     limits: {...DEFAULT_LIMITS}, typeOrder: [...TYPES], cards: []});
   S.decks[d.id] = d; S.active = d.id;
-  if (innerWidth <= 820) S.sidebarOpen = false;
+  $("#decksScrim").hidden = true; CMP_OPEN = false;
   save(); render();
   openCommanderPicker(true);
 }

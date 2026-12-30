@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mana-font@1.17.0/css/mana.min.css">
 <link rel="stylesheet" href="css/base.css?v=20261221002622">
-<link rel="stylesheet" href="css/sidebar.css?v=20261221002622">
+<link rel="stylesheet" href="css/decks.css?v=20261221002622">
 <link rel="stylesheet" href="css/buttons.css?v=20261221002622">
 <link rel="stylesheet" href="css/header.css?v=20261221002622">
 <link rel="stylesheet" href="css/stats.css?v=20261221002622">
@@ -32,36 +32,19 @@
 <link rel="stylesheet" href="css/dialogs.css?v=20261221002622">
 <link rel="stylesheet" href="css/responsive.css?v=20261221002622">
 <link rel="stylesheet" href="css/commander-panel.css?v=20261221002622">
+<link rel="stylesheet" href="css/dock.css?v=20261221002622">
 <link rel="stylesheet" href="css/interface-size.css?v=20261221002622">
 </head>
 <body>
 <div id="app">
-  <aside id="sidebar" aria-label="Your decks">
-    <div class="side-head">
-      <div class="brand"><i class="ms ms-commander"></i>MTG Deck Builder</div>
-      <button class="icon-btn panel-btn" id="closeSide" title="Collapse the deck list"></button>
-    </div>
-    <div class="side-rail" id="sideRail"><button class="icon-btn panel-btn" id="railExpand" title="Show the deck list"></button><span class="rail-brand" title="MTG Deck Builder"><i class="ms ms-commander"></i></span><span id="railMe"></span><button class="rail-sync" id="railSync" data-syncpop hidden></button><div class="rail-decks" id="railDecks"></div></div>
-    <div class="profile" id="profile"></div>
-        <div id="deckList"></div>
-    <div class="side-foot">
-
-
-      <details class="backup" id="backupBox"><summary>Backup &amp; import</summary>
-        <div class="backup-body">
-      <button class="btn" id="saveFile" title="Download a file with all your decks, as a backup or to send to someone"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download backup<span class="unsaved-dot" id="unsavedDot" hidden></span></button>
-      <button class="btn" id="importBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>Import decks from a file</button>
-      <input type="file" id="importFile" accept=".html,.htm,.json,.txt" hidden>
-      <div class="side-note">Decks save to Google Drive automatically. Use these to keep an extra backup, or to bring in decks from an old file.</div>
-        </div></details>
-    </div>
-    <div class="pane-grip" id="sideGrip" title="Drag to resize. Double-click to reset." aria-hidden="true"></div>
-  </aside>
-  <div id="sideScrim"></div>
-
   <div id="main">
     <header id="top">
       <div id="rail"></div>
+      <div class="deck-bar">
+        <button class="btn decks-btn" data-decks title="Everyone’s decks: open another one, or make a new one" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="11" height="14" rx="2"/><path d="M7.5 4.5h9a2.5 2.5 0 0 1 2.5 2.5v11"/></svg><span>Decks</span></button>
+        <button class="rail-sync" data-syncpop hidden></button>
+        <button class="icon-btn fold-btn panel-btn" id="foldTop" title="Fold this panel away to show more cards"></button>
+      </div>
       <div class="cmds" id="cmds"></div>
       <div class="top-actions">
         <button class="card-plus-btn" id="addAny" title="Add cards: EDHREC picks for your commander, or search any card"><span class="card-plus-ico">+</span><span class="label-wide">Add cards</span><span class="label-s">Add</span></button>
@@ -72,9 +55,7 @@
         <button class="btn" id="aiBtn" title="AI review prompt: copy the deck and a full review request to paste into any AI chat (Claude, ChatGPT, Gemini…)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="label">AI review</span><span class="label-s">AI</span></button>
       </div>
       <div class="name-row">
-        <button class="icon-btn" id="openSide" title="Show or hide your decks"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <label class="name-wrap" title="Click to rename this deck"><input id="deckName" placeholder="Name your deck" aria-label="Deck name" autocomplete="off"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></label>
-        <button class="icon-btn fold-btn panel-btn" id="foldTop" title="Collapse this panel to show more cards"></button>
       </div>
       <div class="ro-banner" id="roBanner" hidden></div>
       <div class="viz combo-box" id="comboBox" data-viz="build"><div class="viz-h"><span class="eyebrow"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg> Build around <button class="info-q" data-info="build" aria-label="How is this worked out?">?</button></span></div><div class="combo" id="combo"></div></div>
@@ -82,29 +63,42 @@
       <div class="viz total-box" id="totalBox" data-viz="count"><div class="viz-h"><span class="eyebrow">Count &amp; value</span></div><div id="total"></div></div>
     </header>
     <div class="pane-grip" id="topGrip" title="Drag to resize. Double-click to reset." aria-hidden="true"></div>
-
+    <div id="topScrim"></div>
 
     <div id="welcome" hidden></div>
+    <div id="welcomeBar" hidden></div>
 
     <section id="board">
       <div class="panel" data-zone="options">
         <div class="panel-scroll">
-          <div class="panel-head"><div class="ph-row"><h2>Card pool</h2><span class="ph-meta" id="optMeta"></span><div class="ph-tools" data-zone="options"><label class="pt-filter" title="Search the card pool: name, type or rules text"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-pfilter="options" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the card pool"></label><label class="pt-btn pt-sort" title="Sort the card pool"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="pt-lbl"></span><select data-psort="options" aria-label="Sort the card pool"><option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option><option value="ctype">Creature type</option><option value="name">Name</option></select></label><button class="pt-btn pt-more" data-pmore="options" title="Filter: creature type, roles" aria-label="Filter the card pool"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg><span class="pt-lbl pt-flbl">Filter</span></button><button class="pt-btn pt-move" data-pmove="options" title="Move every card shown here to the deck" aria-label="Move all to the deck"><span class="pt-arrow">→</span><span class="pt-lbl">All to deck</span></button></div><nav class="jump" id="optJump" aria-label="Jump to a type"></nav></div></div>
+          <div class="panel-head"><div class="ph-row"><button class="ph-fold" data-setview="deck" title="Hide the card pool, show only the deck" aria-label="Hide the card pool"><svg class="i" viewBox="0 0 24 24"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></svg></button><h2>Card pool</h2><span class="ph-meta" id="optMeta"></span><div class="ph-tools" data-zone="options"><label class="pt-filter" title="Search the card pool: name, type or rules text"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-pfilter="options" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the card pool"></label><label class="pt-btn pt-sort" title="Sort the card pool"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="pt-lbl"></span><select data-psort="options" aria-label="Sort the card pool"><option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option><option value="ctype">Creature type</option><option value="name">Name</option></select></label><button class="pt-btn pt-more" data-pmore="options" title="Filter: creature type, roles" aria-label="Filter the card pool"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg><span class="pt-lbl pt-flbl">Filter</span></button><button class="pt-btn pt-move" data-pmove="options" title="Move every card shown here to the deck" aria-label="Move all to the deck"><span class="pt-arrow">→</span><span class="pt-lbl">All to deck</span></button></div><nav class="jump" id="optJump" aria-label="Jump to a type"></nav><button class="ph-chip" data-setview="both" data-showside="deck" title="Show the deck again"><span>Deck</span><b id="chipDeck"></b><svg class="i" viewBox="0 0 24 24"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></svg></button></div></div>
           <div id="optBoxes"></div>
         </div>
       </div>
-      <div class="splitter" id="splitter" title="Drag to resize. Double-click to center."><i></i></div>
+      <div class="splitter" id="splitter" title="Drag to resize, all the way to a side to hide it. Double-click to center."><i></i></div>
       <div class="panel" data-zone="deck">
         <div class="panel-scroll">
-          <div class="panel-head"><div class="ph-row"><h2>Deck</h2><span class="ph-meta" id="deckMeta"></span><div class="ph-tools" data-zone="deck"><label class="pt-filter" title="Search the deck: name, type or rules text"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-pfilter="deck" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the deck"></label><label class="pt-btn pt-sort" title="Sort the deck"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="pt-lbl"></span><select data-psort="deck" aria-label="Sort the deck"><option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option><option value="ctype">Creature type</option><option value="name">Name</option></select></label><button class="pt-btn pt-more" data-pmore="deck" title="Filter: creature type, roles" aria-label="Filter the deck"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg><span class="pt-lbl pt-flbl">Filter</span></button><button class="pt-btn pt-move" data-pmove="deck" title="Move every card shown here to the card pool (locked cards stay)" aria-label="Move all to the pool"><span class="pt-arrow">←</span><span class="pt-lbl">All to pool</span></button><button class="pt-btn pt-size" id="sizeBtn" title="Card size and interface size" aria-label="Card size and interface size" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="10" width="7" height="10" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="16" rx="1.5"/></svg><span class="pt-lbl">Size</span></button></div><nav class="jump" id="deckJump" aria-label="Jump to a type"></nav></div></div>
+          <div class="panel-head"><div class="ph-row"><button class="ph-chip" data-setview="both" data-showside="options" title="Show the card pool again"><svg class="i" viewBox="0 0 24 24"><path d="M6 7l5 5-5 5M13 7l5 5-5 5"/></svg><span>Card pool</span><b id="chipPool"></b></button><h2>Deck</h2><span class="ph-meta" id="deckMeta"></span><div class="ph-tools" data-zone="deck"><label class="pt-filter" title="Search the deck: name, type or rules text"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" data-pfilter="deck" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search the deck"></label><label class="pt-btn pt-sort" title="Sort the deck"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="pt-lbl"></span><select data-psort="deck" aria-label="Sort the deck"><option value="manual">Your order</option><option value="incl">% of decks (EDHREC)</option><option value="syn">Synergy (EDHREC)</option><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="cmc">Mana value</option><option value="ctype">Creature type</option><option value="name">Name</option></select></label><button class="pt-btn pt-more" data-pmore="deck" title="Filter: creature type, roles" aria-label="Filter the deck"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg><span class="pt-lbl pt-flbl">Filter</span></button><button class="pt-btn pt-move" data-pmove="deck" title="Move every card shown here to the card pool (locked cards stay)" aria-label="Move all to the pool"><span class="pt-arrow">←</span><span class="pt-lbl">All to pool</span></button><button class="pt-btn pt-size" id="sizeBtn" title="Card size and interface size" aria-label="Card size and interface size" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="10" width="7" height="10" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="16" rx="1.5"/></svg><span class="pt-lbl">Size</span></button></div><nav class="jump" id="deckJump" aria-label="Jump to a type"></nav><button class="ph-fold end" data-setview="pool" title="Hide the deck, show only the card pool" aria-label="Hide the deck"><svg class="i" viewBox="0 0 24 24"><path d="M6 7l5 5-5 5M13 7l5 5-5 5"/></svg></button></div></div>
           <div id="deckBoxes"></div>
         </div>
       </div>
     </section>
+    <nav id="dock" aria-label="Deck and view" hidden></nav>
   </div>
 </div>
 
 <img id="hoverPrev" alt="" hidden>
+<div class="scrim" id="decksScrim" hidden><div class="modal decksm" id="decksModal" role="dialog" aria-modal="true" aria-label="Decks">
+  <div class="modal-head"><h2>Decks</h2><div class="profile" id="profile"></div><button class="icon-btn" data-close title="Close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="modal-body" id="deckList"></div>
+  <details class="backup" id="backupBox"><summary>Backup &amp; import<span class="unsaved-dot" id="unsavedDot" hidden></span></summary>
+    <div class="backup-body">
+      <button class="btn" id="saveFile" title="Download a file with all your decks, as a backup or to send to someone"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download backup</button>
+      <button class="btn" id="importBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>Import decks from a file</button>
+      <input type="file" id="importFile" accept=".html,.htm,.json,.txt" hidden>
+      <div class="side-note">Decks save to Google Drive automatically. Use these to keep an extra backup, or to bring in decks from an old file.</div>
+    </div></details>
+</div></div>
 <div class="scrim" id="addScrim" hidden><div class="modal" id="addModal" role="dialog" aria-modal="true"></div></div>
 <div class="scrim" id="detailScrim" hidden><div class="modal detail" id="detailModal" role="dialog" aria-modal="true"></div></div>
 <div class="scrim" id="statsScrim" hidden><div class="modal statsm" id="statsModal" role="dialog" aria-modal="true" aria-label="Deck stats"><div class="modal-head"><h2>Deck stats</h2><button class="icon-btn" data-close title="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="modal-body" id="statsHost"></div></div></div>
@@ -157,6 +151,7 @@
 <script src="js/board/hover.js?v=20261221002622"></script>
 <script src="js/board/drag.js?v=20261221002622"></script>
 <script src="js/layout/panels.js?v=20261221002622"></script>
+<script src="js/layout/view.js?v=20261221002622"></script>
 <script src="js/board/clicks.js?v=20261221002622"></script>
 <script src="js/layout/toolbar.js?v=20261221002622"></script>
 <script src="js/modals/add-cards.js?v=20261221002622"></script>

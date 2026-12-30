@@ -23,6 +23,30 @@
 .splitter::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line)}
 .splitter i{position:relative;width:6px;height:46px;border-radius:4px;background:var(--surface-3);border:1px solid var(--line);transition:background .15s}
 .splitter:hover i,.splitter.on i{background:var(--gold)}
+/* one side alone: the other one and the divider take no room at all (view.js) */
+#board[data-view="pool"],#board[data-view="deck"]{grid-template-columns:minmax(0,1fr)}
+#board[data-view="pool"] :is(.splitter,.panel[data-zone="deck"]),#board[data-view="deck"] :is(.splitter,.panel[data-zone="options"]){display:none}
+.panel{transition:opacity .15s}
+.panel.will-fold{opacity:.3}
+/* fold a side away (« »), and the button that brings it back, in the other side's heading */
+.ph-fold,.ph-chip{flex:none;display:grid;place-items:center;height:28px;padding:0;border-radius:8px;border:1px solid transparent;background:none;color:var(--faint);cursor:pointer}
+.ph-fold{width:26px;margin:0 -4px 0 -8px}
+.ph-fold.end{margin:0 0 0 -4px}
+.ph-fold:hover{color:var(--gold);background:var(--surface-2)}
+.ph-fold svg.i,.ph-chip svg.i{width:16px;height:16px}
+.ph-chip{display:none;align-items:center;gap:6px;padding:0 9px;border-color:var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap}
+.ph-chip b{color:var(--faint);font-weight:500;font-variant-numeric:tabular-nums}
+.ph-chip:hover{color:var(--gold);border-color:var(--gold-line)}
+.panel[data-zone="options"] .ph-chip{padding-right:5px}
+.panel[data-zone="deck"] .ph-chip{padding-left:5px}
+#board:not([data-view="both"]) .ph-fold{display:none}
+#board:not([data-view="both"]) .ph-chip{display:inline-flex}
+.panel.two .ph-chip b{display:none}
+/* narrow sides: "29/29" instead of "29 of 29", so the type name keeps its room */
+@container side (max-width:240px){.box-count .of{font-size:0}.box-count .of::after{content:"/";font-size:12.5px}.box-right{gap:5px}.box-head{gap:5px}}
+.panel.two .ph-fold.end,.panel.n2 .ph-fold.end,.panel.n2 .ph-chip{margin-left:auto}
+.panel.n2[data-zone="deck"] .ph-chip{margin-left:0}
+body.dock .ph-fold,body.dock .ph-chip{display:none!important}      /* there the bar at the bottom does this */
 
 .box{border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);margin-top:12px;position:relative}
 .box-head{position:sticky;top:calc(var(--ph-row) + var(--ph-tools));z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-bottom:1px solid var(--line-soft);min-height:42px;background:var(--surface);border-radius:12px 12px 0 0}
@@ -115,8 +139,6 @@ body.ro .box.tokens .pill-btn{display:none}
 .chip-st.price.pricey{border-color:var(--pricey-line);background:var(--pricey-soft)}
 .chip-st.price.pricey b{color:#e2d3ff}
 .ph-pricey{color:#d7c2ff}
-.side-row input{width:64px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:12.5px;margin-left:auto;text-align:right}
-.side-row input:focus{border-color:var(--pricey-line);outline:none}
 .st-row.faint{color:var(--faint)}
 .ct-stats .bar{margin:0}
 .ct-stats .late{color:#f1a08f;font-weight:600}

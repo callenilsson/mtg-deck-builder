@@ -67,7 +67,7 @@ function claimNewDecks(){
 async function loadPerms(){
   try { const j = await (await dfetch(`/drive/v3/files/${DS.file.id}/permissions?fields=permissions(id,type,role,displayName,photoLink)&supportsAllDrives=true`)).json(); DS.perms = j.permissions || []; DS.permErr = ""; }
   catch (e){ DS.perms = DS.perms || null; if (e.message !== "reconnect") DS.permErr = e.message; }
-  renderSidebar();
+  renderDecks();
 }
 const LIB_NAME = "MTG Deck Builder.json";
 function useMeta(m){

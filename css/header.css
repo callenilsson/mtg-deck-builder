@@ -1,20 +1,16 @@
 /* ---------- Header ---------- */
-#main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
-/* drag handles on the right edge of the deck list and the commander panel (mouse and finger) */
+#main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
+/* drag handle on the right edge of the commander panel (mouse and finger) */
 .pane-grip{display:none}
-  /* at large interface sizes the menus may not crowd out the cards */
-  /* wide screens: the menus may not crowd out the cards; narrow ones: drag them as wide as you like, the other rail stays */
+  /* wide screens: the panel may not crowd out the cards */
   #top:not(.mini){max-width:calc(max(36vw, min(560px, 100vw - 150px)) / var(--uiz))}
-  #sidebar{max-width:calc(max(30vw, min(440px, 100vw - 150px)) / var(--uiz))}
   .pane-grip{display:block;width:14px;cursor:col-resize;touch-action:none;z-index:45;position:relative}
   .pane-grip::after{content:"";position:absolute;top:0;bottom:0;left:6px;width:1px;background:transparent;transition:background .15s}
   .pane-grip::before{content:"";position:absolute;top:50%;left:4px;width:6px;height:36px;margin-top:-18px;border-radius:3px;background:var(--line);opacity:.9}
   .pane-grip:hover::after,.pane-grip.on::after{background:var(--gold);width:2px;left:3.5px}
-  #sideGrip{position:absolute;top:0;bottom:0;right:-7px}
   #topGrip{grid-column:1;grid-row:1/3;justify-self:end;align-self:stretch;margin-right:-7px}
-  #app.side-closed #sideGrip,#top.mini + #topGrip{display:none}
+  #top.mini + #topGrip{display:none}
   body.pane-resizing,body.pane-resizing *{cursor:col-resize!important;user-select:none!important}
-  body.pane-resizing #sidebar{transition:none!important}
 #top{flex:none;position:relative;background:linear-gradient(180deg,#171a27,#12141d);border-bottom:1px solid var(--line);padding:12px max(18px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px));
   display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"cmds name stats total" "cmds combo stats total";grid-template-rows:auto 1fr;column-gap:20px;row-gap:10px;align-items:start}
 .cmds{grid-area:cmds;display:flex;gap:8px;align-items:flex-start}
@@ -43,17 +39,16 @@
 .r-act .i{width:18px;height:18px}
 .r-act.gold{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
 .r-act .card-plus-ico{width:15px;height:20px;font-size:13px}
-/* compact: touch screens held sideways, unfolded foldables, small tablets */
-body.compact #top.mini{width:76px;padding:8px 6px;overflow-y:auto;scrollbar-width:none}
-@media (max-height:500px){ body.compact #top.mini #rail{gap:4px} body.compact #top.mini .r-tot b{font-size:16px} body.compact #top.mini .r-tot span{display:none} body.compact #top.mini .r-thumb img{width:38px} body.compact #top.mini #railMenu,body.compact #top.mini #railOpen{height:30px!important} .r-acts{gap:3px;margin-top:4px;padding-top:4px} .r-act{height:40px;width:48px} }
-body.compact #top.mini #rail{gap:6px}
-body.compact #top.mini .r-types,body.compact #top.mini .r-meta{display:none}
-body.compact #top.mini .r-thumb img{width:52px}
-body.compact #app.side-closed #sidebar{margin-left:0;width:58px}
-body.compact #sideScrim{display:none!important}
+/* phones held sideways: a slim rail with small icon buttons (other compact screens have the bar at the bottom: dock.css) */
+body.compact #top.mini{width:52px;padding:6px 4px;overflow-y:auto;scrollbar-width:none}
+body.compact #top.mini #rail{gap:4px}
+body.compact #top.mini .r-types,body.compact #top.mini .r-meta,body.compact #top.mini #railOpen,body.compact #top.mini .r-tot span,body.compact #top.mini .r-act small{display:none}
+body.compact #top.mini .r-tot b{font-size:15px}
+body.compact #top.mini .r-thumb img{width:36px}
+body.compact #top.mini .r-acts{gap:4px;margin:0;padding:0;border:0}
+body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;height:34px}
 body.compact .pane-grip{display:block!important}
-body.compact #app.side-closed #sideGrip,body.compact #top.mini + #topGrip{display:none!important}
-body.compact #top.mini #railMenu{width:44px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+body.compact #top.mini + #topGrip,body.drawer #topGrip{display:none!important}
 /* phones held sideways: the card view puts the artworks left and the details right, etc. */
 @media (orientation:landscape) and (max-height:500px){
   #detailScrim{place-items:stretch}

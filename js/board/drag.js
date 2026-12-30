@@ -93,6 +93,8 @@ function hitTest(){
   const {x, y} = drag;
   const marks = [];
   const under = document.elementFromPoint(x, y);
+  // one side showing: holding the card over the other side's button brings that side back, to drop the card there
+  if (drag.kind === "card" && viewNow() !== "both" && under && under.closest("#dock .seg, .ph-chip")){ setView("both"); return; }
   const panel = under && under.closest(".panel");
   if (!panel){ if (drag.kind !== "card") drag.target = null; return setMarks([]); }   // outside: a card keeps its last place
   drag.panel = panel; drag.target = null;

@@ -1,6 +1,6 @@
 "use strict";
 /* Google Drive: connect, create or open a library, sign out, and the one Google Drive window (sync status, details, actions)
-   opened from the cloud in the deck list rail or the status under your name. */
+   opened from any cloud (commander panel, rail, bar at the bottom) or the status under your name in the Decks window. */
 function setDrive(status, msg){ DS.status = status; DS.msg = msg || ""; renderDrive(); }
 async function driveConnect(){
   const p = requestToken();                          // opened straight from the click
@@ -33,7 +33,7 @@ async function driveCreate(){
     DS.last = Date.now(); setDrive("ok");
     showReport("Your shared deck library is ready", [
       `It's a file called “${m.name}” in your Google Drive, and all your decks are in it.`,
-      "To invite friends: open it in Drive (the link under Google Drive in the sidebar), press Share and add their email. Editor = can create and edit decks. Viewer = can only look.",
+      "To invite friends: open it in Drive (tap the cloud, then the library’s name), press Share and add their email. Editor = can create and edit decks. Viewer = can only look.",
       "Friends then open this website, press “Connect Google Drive” and “Open shared library”, and pick the file."]);
   } catch (e){ if (e.message !== "reconnect") setDrive("error", e.message); }
 }
@@ -80,7 +80,7 @@ function driveSignOut(){
 function driveForget(){
   confirmTwice([{title: "Stop syncing this library?", text: "Your decks stay in the Drive file. You can open the library again anytime.", yes: "Stop syncing", safe: true}], () => { DS.file = null; DS.rev = null; DS.known = null; saveDriveFile(); if (CLOUD()){ S.decks = {}; DS.loaded = false; closeAllViews(); } setDrive(DS.token ? "ok" : "off"); render(); });
 }
-function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
+function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim", "#decksScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
 function agoText(t){ const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
 /* Signed out (Google's sign-in ran out) while there are changes the library doesn't have: say so clearly, one tap fixes it. */
 /* The bar at the bottom: whenever saving needs you (signed out, a problem that won't fix itself, view only, nothing could
@@ -110,7 +110,7 @@ setInterval(() => { if (DS.status === "ok" && DS.file) renderDrive(); }, 30000);
 // renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
 addEventListener("click", renewSoon, true);
 addEventListener("keydown", renewSoon, true);
-/* ---------- Sync status: always visible (deck list rail, or the profile at its top), details on a tap ----------
+/* ---------- Sync status: always visible (the cloud in the commander panel, rail or bottom bar; your name in the Decks window), details on a tap ----------
    ok = everything on this page is in the library file · busy = uploading · wait = not in Drive yet but kept safe on this device
    (offline, signed out, Drive error: it retries by itself) · bad = not even the safety copy could be written · off = not syncing */
 const waitingDecks = () => DS.known ? Object.values(S.decks).filter(d => !DS.known.has(d.ver) && isMine(d)) : [];
@@ -165,32 +165,38 @@ function syncPopHTML(){
       : !DS.file ? `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button></span><span class="sp-btns"><button class="btn sm" data-spact="open" title="Pick a library file someone shared with you">Open shared library</button><button class="btn sm primary" data-spact="create" title="Make a new library file in your Drive with all your decks">Create library</button></span>`
       : `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button><button class="link-btn" data-spact="forget" title="Stop using this library on this device (the file stays in Drive)">Stop syncing</button><button class="link-btn" data-spact="open" title="Open a different library file">Switch library</button></span><span class="sp-btns"><button class="btn sm" data-spact="sync">${I.flip}Sync now</button></span>`}</div>`;
 }
-let syncAnchor = null;
+let syncAnchor = null, syncHost = "";
+const SYNC_HOSTS = ["#rail", "#dock", "#top", "#profile", "#welcomeBar"];
+const syncSpot = host => host && document.querySelector(`${host} [data-syncpop]`);
 function openSyncPop(anchor){
-  closeSyncPop(); syncAnchor = anchor;
+  closeSyncPop(); syncAnchor = anchor; syncHost = SYNC_HOSTS.find(h => anchor.closest(h)) || "";
   const m = document.createElement("div"); m.className = "menu sync-pop"; m.id = "syncPop"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Sync details");
   m.innerHTML = syncPopHTML(); document.body.appendChild(m); placeSyncPop();
 }
 function placeSyncPop(){
   const m = $("#syncPop"); if (!m || !syncAnchor) return;
-  if (!syncAnchor.isConnected) syncAnchor = $(syncAnchor.id === "railSync" ? "#railSync" : "#profile [data-syncpop]") || syncAnchor;
+  if (!syncAnchor.isConnected) syncAnchor = syncSpot(syncHost) || syncAnchor;     // redrawn meanwhile: its new copy
   const r = syncAnchor.getBoundingClientRect(); if (!r.width){ closeSyncPop(); return; }
   const mw = m.offsetWidth, mh = m.offsetHeight;
-  // next to the rail (to its right), or under the profile status
-  const side = syncAnchor.id === "railSync";
+  // next to the rail (to its right), else below the button, or above it when there's no room (the bottom bar)
+  const side = syncHost === "#rail", up = !side && r.bottom + 6 + mh > innerHeight - 8;
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, side ? r.right + 8 : r.left)) + "px";
-  m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, side ? r.top - 10 : r.bottom + 6)) + "px";
+  m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, side ? r.top - 10 : up ? r.top - mh - 8 : r.bottom + 6)) + "px";
 }
 function closeSyncPop(){ $("#syncPop")?.remove(); syncAnchor = null; }
 /* redraw the status everywhere (state changes, and every few seconds for "2 min ago" and the sign-in time) */
 function renderSyncUI(){
-  const s = syncState(), b = $("#railSync");
-  if (b){ b.hidden = !driveUsable(); b.className = `rail-sync k-${s.k}`; b.innerHTML = syncIcon(s.k); b.title = `${s.t}. Tap for details`; }
+  const s = syncState(), on = driveUsable();
+  document.querySelectorAll(".rail-sync").forEach(b => {
+    b.hidden = !on; if (b.dataset.k === s.k + s.t) return;
+    b.dataset.k = s.k + s.t; b.className = `rail-sync k-${s.k}`; b.innerHTML = syncIcon(s.k); b.title = `${s.t}. Tap for details`; b.setAttribute("aria-label", b.title);
+  });
+  $("#dock").dataset.sync = on ? s.k : "";
   const m = $("#syncPop"); if (m){ m.innerHTML = syncPopHTML(); placeSyncPop(); }
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-syncpop]");
-  if (t){ e.stopPropagation(); if ($("#syncPop") && syncAnchor === t) closeSyncPop(); else openSyncPop(t); return; }
+  if (t){ e.stopPropagation(); if ($("#syncPop") && (syncAnchor === t || syncSpot(syncHost) === t)) closeSyncPop(); else openSyncPop(t); return; }
   const a = e.target.closest("[data-spact]");
   if (a){
     const k = a.dataset.spact;
@@ -202,6 +208,6 @@ document.addEventListener("click", e => {
   }
   if (!e.target.closest("#syncPop")) closeSyncPop();
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeSyncPop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#syncPop")){ closeSyncPop(); e.stopImmediatePropagation(); } });
 addEventListener("resize", closeSyncPop);
 setInterval(() => { renderSyncUI(); renderSaveBar(); if (DS.token) renderProfile(); }, 5000);

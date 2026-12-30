@@ -61,7 +61,7 @@ function boxHTML(d, zone, t){
   let count;
   if (zone === "deck"){
     const cls = total > lim ? "over" : (total === lim && lim > 0 ? "met" : "");
-    count = `<span class="box-count ${cls}">${fl ? `${shownN} shown · ` : ""}${total} of ${lim}</span>`;
+    count = `<span class="box-count ${cls}">${fl ? `${shownN} shown · ` : ""}${total}<span class="of"> of </span>${lim}</span>`;
   } else count = `<span class="box-count">${fl ? `${shownN} of ` : ""}${total}</span>`;
   let tiles = "", seenUnlocked = false;
   for (const c of shown){

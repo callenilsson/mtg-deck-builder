@@ -25,9 +25,9 @@ function updateZoomMax(){
 function applyZoom(){
   const z = (+UI.zoom || 100) / 100, board = $("#board");
   board.style.removeProperty("--tile");
-  // phones: 100% = a card about 70% as wide as its column (next to the folded side rails), so the slider can grow it
-  // until it fills the column (further when the divider gives that side more room); elsewhere the screen's normal size
-  const base = isPhone() ? Math.max(64, Math.floor(((innerWidth - 140) / 2 - 30) * .7)) : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tile")) || 180);
+  // phones: 100% = a card about 70% as wide as its column when both sides show, so the slider can grow it
+  // until it fills the column (further when that side has more room, or is alone); elsewhere the screen's normal size
+  const base = isPhone() ? Math.max(64, Math.min(200, Math.floor(((innerWidth - 12) / 2 - 30) * .7))) : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tile")) || 180);
   board.style.setProperty("--tile", Math.round(base * z) + "px");
   $("#top").style.setProperty("--tile", Math.round(base * z) + "px");
   $("#addModal").style.setProperty("--tile", Math.round(base * z) + "px");   // Add cards shows cards at the same size as the board

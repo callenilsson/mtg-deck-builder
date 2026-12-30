@@ -35,11 +35,10 @@
 
 #updateBar{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:600;padding:9px 16px;border-radius:999px;border:1px solid var(--gold-line);background:var(--surface-3);color:var(--fg);font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:rise .25s ease-out}
 #updateBar b{color:var(--gold)}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--surface-3);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:500;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;bottom:calc((20px + env(safe-area-inset-bottom,0px) + var(--dockH,0px)) / var(--uiz,1));transform:translateX(-50%) translateY(20px);background:var(--surface-3);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:500;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
 #toast.show{opacity:1;transform:translateX(-50%)}
-#sideScrim{display:none}
 /* iPhone: one-time "get the app" suggestion, at the bottom like Safari's own sheets */
-#installBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:550;display:flex;align-items:center;gap:10px;width:min(420px,calc(100% - 24px));padding:9px 8px 9px 10px;border-radius:16px;border:1px solid var(--gold-line);background:var(--surface-3);box-shadow:0 14px 40px rgba(0,0,0,.55);animation:rise .3s cubic-bezier(.2,.8,.2,1);transition:opacity .25s,transform .25s}
+#installBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px) + var(--dockH,0px));transform:translateX(-50%);z-index:550;display:flex;align-items:center;gap:10px;width:min(420px,calc(100% - 24px));padding:9px 8px 9px 10px;border-radius:16px;border:1px solid var(--gold-line);background:var(--surface-3);box-shadow:0 14px 40px rgba(0,0,0,.55);animation:rise .3s cubic-bezier(.2,.8,.2,1);transition:opacity .25s,transform .25s}
 #installBar.out{opacity:0;transform:translateX(-50%) translateY(12px)}
 #installBar img{width:40px;height:40px;border-radius:10px;flex:none}
 #installBar span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
@@ -55,7 +54,7 @@
 .ai-peek summary{cursor:pointer;color:var(--muted);font-size:13px}
 .ai-peek textarea{width:100%;height:min(40vh,320px);margin-top:8px;resize:vertical;background:var(--surface-2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.45 ui-monospace,monospace}
 /* not saved: Google sign-in ran out */
-.save-bar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--gold-line);box-shadow:0 14px 34px rgba(0,0,0,.6);font-size:13.5px;color:var(--muted);line-height:1.4;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+.save-bar{position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--dockH,0px));transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--gold-line);box-shadow:0 14px 34px rgba(0,0,0,.6);font-size:13.5px;color:var(--muted);line-height:1.4;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
 .save-bar b{color:var(--fg)}
 .save-bar.k-bad{border-color:rgba(239,90,95,.6);background:linear-gradient(var(--danger-soft),var(--danger-soft)),var(--surface)}
 .save-bar.k-bad b{color:var(--danger)}

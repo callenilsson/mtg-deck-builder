@@ -13,7 +13,7 @@
       }
     };
     document.querySelectorAll(".ph-tools").forEach((t, i) => check(t, i ? "deck tools" : "pool tools"));
-    check($("#rail"), "rail"); check($("#sideRail"), "deck rail");
+    check($("#rail"), "rail"); check($("#dock"), "bottom bar");
     if (document.scrollingElement.scrollWidth > innerWidth + 1) probs.push("page scrolls sideways");
     out.push(`ui ${u}%: ${probs.length ? [...new Set(probs)].slice(0, 4).join("; ") : "ok"}`);
   }

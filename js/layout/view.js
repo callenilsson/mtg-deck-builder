@@ -1,0 +1,83 @@
+"use strict";
+/* Which sides show (card pool, both, or deck: the hidden one takes no room at all) and the bar at the bottom of phones (the dock). */
+const viewNow = () => UI.view === "pool" || UI.view === "deck" ? UI.view : "both";
+const zoneHidden = z => viewNow() === (z === "deck" ? "pool" : "deck");
+const panelOf = z => document.querySelector(`#board .panel[data-zone="${z}"]`);
+function applyView(){ $("#board").dataset.view = viewNow(); markDock(); }
+/* Where each side was scrolled to when it was hidden: the card at its top, found again when the side comes back (maybe at another width). */
+const VIEW_AT = {};
+function rememberSpot(z){
+  const sc = panelOf(z).querySelector(".panel-scroll"), top = sc.getBoundingClientRect().top;
+  const el = sc.scrollTop > 4 && [...sc.querySelectorAll(".cw[data-uid], .cw[data-tok]")].find(e => e.getBoundingClientRect().bottom > top + 60);
+  VIEW_AT[z] = el ? {sel: el.dataset.uid ? `.cw[data-uid="${el.dataset.uid}"]` : `.cw[data-tok="${el.dataset.tok}"]`, off: el.getBoundingClientRect().top - top} : null;
+}
+function restoreSpot(z){
+  const sc = panelOf(z).querySelector(".panel-scroll"), at = VIEW_AT[z], el = at && sc.querySelector(at.sel);
+  if (!el){ sc.scrollTop = 0; return; }
+  sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - at.off;
+}
+/* Show the card pool ("pool"), the deck ("deck") or both. The cards that stay glide to their new places, the side that comes back
+   fades in. One side alone and both sides each remember their own card size. */
+function setView(v){
+  const was = viewNow(); if (v === was) return;
+  const mode = x => x === "both" ? "two" : "one", hid = ZONES.filter(zoneHidden);
+  ZONES.filter(z => !zoneHidden(z)).forEach(rememberSpot);
+  closePanelMenu(); closeSizeMenu();
+  splitFlip(() => keepAnchors(() => {
+    if (mode(was) !== mode(v)){ UI.zooms = {...UI.zooms, [mode(was)]: UI.zoom}; UI.zoom = UI.zooms[mode(v)] || UI.zoom; }
+    UI.view = v; applyView(); applyZoom(); fitPanelTools();
+  }));
+  for (const z of hid) if (!zoneHidden(z)){
+    restoreSpot(z);
+    if (!REDUCED.matches) panelOf(z).animate([{opacity: 0, transform: `translateX(${z === "deck" ? 26 : -26}px)`}, {opacity: 1, transform: "none"}], {duration: 240, easing: EASE});
+  }
+  saveUI(); markJump();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-setview]"); if (b) setView(b.dataset.setview); });
+
+/* A card that goes to the hidden side flies to that side's button, which lights up for a moment. */
+const sideBtn = z => [...document.querySelectorAll(`#dock [data-setview="${z === "deck" ? "deck" : "pool"}"], [data-showside="${z}"]`)].find(b => b.offsetWidth);
+function pulseSide(z){
+  const b = sideBtn(z); if (!b || REDUCED.matches) return;
+  b.animate([{boxShadow: "0 0 0 0 rgba(217,171,79,.9)", color: "#d9ab4f"}, {boxShadow: "0 0 0 9px rgba(217,171,79,0)"}], {duration: 650, easing: "ease-out", iterations: 2});
+}
+function flyAway(z, from){
+  const b = sideBtn(z); if (!b || !from || !from.src) return pulseSide(z);
+  const r = from.r, to = b.getBoundingClientRect(), fly = document.createElement("img");
+  fly.src = from.src; fly.className = "fly";
+  Object.assign(fly.style, {left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.width * 88 / 63 + "px", transformOrigin: "50% 50%"});
+  document.body.appendChild(fly);
+  const dx = to.left + to.width / 2 - r.left - r.width / 2, dy = to.top + to.height / 2 - r.top - r.width * 44 / 63, s = Math.min(1, to.height * .7 / (r.width * 88 / 63));
+  const a = fly.animate([{transform: "none", opacity: 1}, {transform: `translate(${dx}px,${dy}px) scale(${s})`, opacity: 1, offset: .85}, {transform: `translate(${dx}px,${dy}px) scale(${s * .6})`, opacity: 0}], {duration: 460, easing: "cubic-bezier(.4,0,.2,1)"});
+  a.onfinish = a.oncancel = () => { fly.remove(); pulseSide(z); };
+}
+
+/* ---------------- The dock: the bar at the bottom of phones and unfolded foldables ----------------
+   It replaces the folded rails, so the cards get the full width: the commander (opens the commander panel), Pool / Both / Deck,
+   the sync cloud, Decks and Add. Wider screens also get Test, Stats, Print and AI (on phones they are in the panel). */
+const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="7.5" height="14" rx="1.6" ${a ? 'fill="currentColor"' : ""}/><rect x="13" y="5" width="7.5" height="14" rx="1.6" ${b ? 'fill="currentColor"' : ""}/></svg>`;
+function renderDock(d){
+  const {n} = deckTotals(d), seg = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
+  $("#dock").innerHTML = `<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
+      <img src="${esc(d.commander.art || imgOf(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
+    <div class="seg" role="group" aria-label="Show">${seg.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("")}</div>
+    <div class="dk-acts">${["hand", "stats", "print", "ai"].map(quickAct).join("")}</div>
+    <div class="dk-end"><button class="rail-sync" data-syncpop hidden></button>${decksBtnHTML("dk-decks")}${quickAct("add")}</div>`;
+  markDock(); fitDock();
+}
+function markDock(){
+  const dock = $("#dock"), d = cur(), v = viewNow();
+  dock.hidden = !(isDock() && d && d.commander);
+  dock.querySelectorAll("[data-setview]").forEach(b => { b.classList.toggle("on", b.dataset.setview === v); b.setAttribute("aria-pressed", String(b.dataset.setview === v)); });
+  const open = isDock() && CMP_OPEN, p = $("#dockPanel"); if (p){ p.classList.toggle("on", open); p.setAttribute("aria-expanded", String(open)); }
+}
+$("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) setMini(CMP_OPEN); });
+/* What doesn't fit steps aside: the extra tools, "/100", the cloud (a dot on Decks shows trouble instead), the words, the count. */
+const DOCK_TIGHT = ["k1", "k2", "k3", "k4", "k5"];
+function fitDock(){
+  const dock = $("#dock"); if (!dock.clientWidth) return document.documentElement.style.setProperty("--dockH", "0px");
+  dock.classList.remove(...DOCK_TIGHT);
+  for (const c of DOCK_TIGHT){ if (!over(dock)) break; dock.classList.add(c); }
+  document.documentElement.style.setProperty("--dockH", Math.round(dock.getBoundingClientRect().height) + "px");   // messages at the bottom sit above it
+}
+new ResizeObserver(() => requestAnimationFrame(fitDock)).observe($("#dock"));

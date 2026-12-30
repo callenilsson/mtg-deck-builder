@@ -1,0 +1,47 @@
+/* ---------- the dock: the bar at the bottom of phones and unfolded foldables (view.js) ----------
+   It holds what the folded side rails used to hold, so the cards get the whole width. */
+#dock{grid-column:1/-1;grid-row:2;z-index:41;zoom:clamp(.7,var(--uiz),1.4);display:flex;align-items:center;gap:8px;height:52px;padding:0 8px;overflow:hidden;background:#12141d;border-top:1px solid var(--line)}
+body:not(.dock) #dock{display:none}
+body.dock #main{grid-template-rows:minmax(0,1fr) auto}
+body.dock :is(#top,#topGrip,#board,#welcome){grid-row:1}
+body.dock #top.mini{display:none}
+.dk-cmd{flex:none;display:flex;align-items:center;gap:7px;height:42px;padding:0 9px 0 3px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2)}
+.dk-cmd img{width:36px;height:34px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:var(--surface-3)}
+.dk-cmd.on{border-color:var(--gold-line);background:var(--gold-soft)}
+.dk-n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dk-n b{font-family:var(--display);font-size:17px}
+.dk-n i{font-style:normal;color:var(--faint);font-size:11px}
+.dk-n.full b{color:var(--ok)}.dk-n.over b{color:var(--danger)}
+.seg{flex:1 0 auto;max-width:330px;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
+.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.seg button svg.i{display:none;width:19px;height:19px}
+.seg button.on{background:var(--gold-soft);color:var(--gold)}
+.dk-acts,.dk-end{flex:none;display:flex;align-items:center;gap:6px}
+.dk-end{margin-left:auto}
+#dock .r-act,#dock .rail-sync{width:42px;height:42px;border-radius:11px}
+#dock .r-act small{font-size:9px}
+#dock .r-act .card-plus-ico{width:14px;height:18px;font-size:12px}
+#dock .rail-sync:not(.k-wait,.k-bad){border-color:transparent;background:none;width:32px}
+.dk-decks{position:relative}
+#dock.k1 .dk-acts,#dock.k2 .dk-n i,#dock.k3 .rail-sync,#dock.k4 .seg span,#dock.k5 .dk-n{display:none}
+#dock.k3{gap:6px}
+#dock.k4{gap:5px}
+#dock.k4 .seg button{padding:0;min-width:32px}
+#dock.k4 .seg button svg.i{display:block}
+#dock.k4 .dk-end{gap:4px}
+#dock.k4 .r-act{width:38px}
+#dock.k5 .dk-cmd{padding:0 3px}
+/* no room for the cloud: a dot on Decks says that something isn't saved yet */
+#dock.k3[data-sync="wait"] .dk-decks::after,#dock.k3[data-sync="bad"] .dk-decks::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+#dock.k3[data-sync="bad"] .dk-decks::after{background:var(--danger)}
+body.ro [data-ract="add"]{display:none}
+/* phones: the commander panel slides in over the cards, which stay where they are */
+#topScrim{display:none}
+body.drawer #top:not(.mini){position:absolute;grid-column:1/-1;inset:0 auto 0 0;z-index:40;width:calc(min(360px,100vw - 48px) / var(--uiz));max-width:none;box-shadow:18px 0 50px rgba(0,0,0,.6);animation:drawerIn .22s cubic-bezier(.2,.8,.2,1)}
+body.drawer #top:not(.mini):not([hidden]) ~ #topScrim{display:block;position:absolute;grid-column:1/-1;grid-row:1;inset:0;z-index:39;background:rgba(5,6,10,.62);animation:fade .2s ease-out}
+body.drawer .cmds .cmd-col{max-width:210px}      /* the tools below stay in view */
+@keyframes drawerIn{from{transform:translateX(-100%)}}
+/* welcome screen: Decks and the cloud, where there is no commander panel */
+#welcomeBar{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px}
+#welcomeBar .btn{height:36px}
+#welcome.has-bar{padding-top:calc(24px + 44px * var(--uiz))}

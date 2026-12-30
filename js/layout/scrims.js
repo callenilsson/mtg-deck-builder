@@ -11,5 +11,5 @@ document.querySelectorAll(".scrim").forEach(s => s.addEventListener("click", e =
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (document.activeElement && document.activeElement.id === "artName"){ document.activeElement.blur(); return; }
-  for (const id of ["#confirmScrim", "#detailScrim", "#statsScrim", "#handScrim", "#pdfScrim", "#addScrim"]) if (!$(id).hidden){ if (id !== "#pdfScrim" || !pdfBusy) hideScrim(id); return; }
+  for (const id of ["#confirmScrim", "#detailScrim", "#statsScrim", "#handScrim", "#pdfScrim", "#addScrim", "#decksScrim"]) if (!$(id).hidden){ if (id !== "#pdfScrim" || !pdfBusy) hideScrim(id); return; }
 });

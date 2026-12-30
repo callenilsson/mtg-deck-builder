@@ -12,6 +12,7 @@ function renderBoard(){
   const sym = UI.cur === "usd" ? "$" : "€";
   $("#optMeta").innerHTML = `${sumQ(pool)} cards · ${fmtMoney(pv.tot, pv.sym)}${po ? ` · <span class="ph-pricey" title="${po} cards at ${sym}${priceyTh(d)} or more">💎 ${po}</span>` : ""}`;
   $("#deckMeta").innerHTML = `${sumQ(deck)} cards · ${fmtMoney(dv.tot, dv.sym)}${pd ? ` · <span class="ph-pricey" title="${pd} cards at ${sym}${priceyTh(d)} or more">💎 ${pd}</span>` : ""}`;
+  $("#chipPool").textContent = sumQ(pool); $("#chipDeck").textContent = sumQ(deck);
   renderJump();
   renderPanelTools(d);
   updateZoomMax();
@@ -19,6 +20,7 @@ function renderBoard(){
 let revealAfterAdd = null;
 function revealCard(u){
   const el = document.querySelector(`#board .cw[data-uid="${u}"], #board .cw[data-tok="${u}"]`); if (!el) return;
+  if (!el.offsetWidth){ pulseSide(el.closest(".panel").dataset.zone); return; }      // added to the side that is hidden
   const box = el.closest(".box"); if (box && box.classList.contains("collapsed")) setFolded(`${box.dataset.zone}:${box.dataset.type}`, false);
   el.scrollIntoView({block: "center", behavior: REDUCED.matches ? "auto" : "smooth"});
   setTimeout(() => el.querySelector(".ct")?.animate([{boxShadow: "0 0 0 0 rgba(217,171,79,.9)"}, {boxShadow: "0 0 0 10px rgba(217,171,79,0)"}], {duration: 900, iterations: 2}), 350);

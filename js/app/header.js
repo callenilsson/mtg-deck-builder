@@ -1,5 +1,5 @@
 "use strict";
-/* The commander panel: commander(s), deck name, Build around, totals, the folded rail, and their events. */
+/* The commander panel: Decks button, commander(s), deck name, Build around, totals, the folded rail, and their events. */
 function deckTotals(d){
   const deck = d.cards.filter(c => c.zone === "deck");
   const value = sumPrice([...cmdrs(d), ...cardsQ(deck)]);
@@ -31,6 +31,14 @@ function renderHeader(){
   renderStats();
   renderRail(d);
 }
+/* The same buttons sit in the rail (computers, phones held sideways) and in the bar at the bottom (view.js). */
+const QUICK_ACTS = [["add", "Add cards", '<span class="card-plus-ico">+</span>', "Add"],
+  ["hand", "Test hand", '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-12 7.5 12.5)"/><rect x="9" y="4" width="9" height="13" rx="1.5"/><path d="M13.5 8.5v4M11.5 10.5h4"/></svg>', "Test"],
+  ["stats", "Deck stats and odds", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
+  ["print", "Print", '<svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>', "Print"],
+  ["ai", "AI review prompt", I.sparkle, "AI"]];
+const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act ${k === "add" ? "gold" : ""}" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
+const decksBtnHTML = cls => `<button class="r-act ${cls || ""}" data-decks title="Everyone’s decks" aria-label="Decks" aria-haspopup="dialog">${I.decks}<small>Decks</small></button>`;
 function renderRail(d){
   const {n, locked, value} = deckTotals(d);
   const deck = d.cards.filter(c => c.zone === "deck");
@@ -38,24 +46,21 @@ function renderRail(d){
     const k = sumQ(deck.filter(c => c.bucket === t)), lim = d.limits[t] ?? 0;
     return `<span class="r-chip ${k > lim ? "over" : k === lim && lim ? "met" : ""}" title="${PLURAL[t]}: ${k} of ${lim}"><i class="ms ${MS[t]}"></i>${k}/${lim}</span>`;
   }).join("");
-  $("#rail").innerHTML = `<button class="icon-btn r-open panel-btn" id="railOpen" title="Show commander and stats">${I.panelR}</button><button class="icon-btn" id="railMenu" title="Show or hide your decks">${I.menu}</button>
+  $("#rail").innerHTML = `<button class="icon-btn r-open panel-btn" id="railOpen" title="Show commander and stats">${I.panelR}</button>
     <button class="r-thumb" data-cmd="commander" title="${esc(d.commander.name)}"><img src="${esc(imgOf(d.commander))}" alt=""></button>
     <div class="r-tot ${n === 100 ? "full" : n > 100 ? "over" : ""}" title="Cards in deck"><b>${n}</b><span>/100</span></div>
+    ${decksBtnHTML()}<button class="rail-sync" data-syncpop hidden></button>
     <div class="r-meta" title="Locked final picks">${I.lock}${locked}</div>
     <div class="r-meta" title="Deck value">${fmtMoney(value.tot, value.sym)}</div>
     <div class="r-types">${chips}</div>
-    <div class="r-acts">
-      <button class="r-act gold" data-ract="add" title="Add cards"><span class="card-plus-ico">+</span><small>Add</small></button>
-      <button class="r-act" data-ract="hand" title="Test hand"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-12 7.5 12.5)"/><rect x="9" y="4" width="9" height="13" rx="1.5"/><path d="M13.5 8.5v4M11.5 10.5h4"/></svg><small>Test</small></button>
-      <button class="r-act" data-ract="stats" title="Deck stats and odds"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><small>Stats</small></button>
-      <button class="r-act" data-ract="print" title="Print"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg><small>Print</small></button>
-      <button class="r-act" data-ract="ai" title="AI review prompt">${I.sparkle}<small>AI</small></button>
-    </div>`;
+    <div class="r-acts">${QUICK_ACTS.map(a => quickAct(a[0])).join("")}</div>`;
   $("#foldTop").innerHTML = I.panelL;
+  renderDock(d);
+  renderSyncUI();
 }
 $("#roBanner").addEventListener("click", e => { if (e.target.closest("#roCopy")) duplicateDeck(S.active); });
 $("#deckName").addEventListener("input", e => {
-  const d = cur(); if (!d || roDeck(d)) return; d.name = e.target.value; renderSidebar();
+  const d = cur(); if (!d || roDeck(d)) return; d.name = e.target.value; renderDecks();
   clearTimeout(nameT); nameT = setTimeout(() => touch(d), 400);
 });
 let nameT;
@@ -85,16 +90,24 @@ $("#combo").addEventListener("click", e => {
   const m = e.target.closest("[data-open]"); if (m && findCard(m.dataset.open)) openDetail({kind: "item", uid: m.dataset.open}, m);
 });
 $("#addAny").onclick = () => openAdd("Any", "options");
-function setMini(on){ if (isCompact() || isPhone()) CMP_OPEN = !on; else { UI.cmdMini = on; saveUI(); }
-  if (!on && isPhone() && S.sidebarOpen){ S.sidebarOpen = false; save(false); render(); } $("#top").classList.toggle("mini", on); applyZoom(); }
+function setMini(on){
+  if (isCompact() || isPhone()) CMP_OPEN = !on; else { UI.cmdMini = on; saveUI(); }
+  const top = $("#top"), done = () => { top.classList.toggle("mini", on); markDock(); applyZoom(); };
+  if (on && isPhone() && !REDUCED.matches && top.offsetWidth){      // phones: the panel slides out over the cards
+    const o = {duration: 170, easing: "ease-in", fill: "forwards"}, sc = $("#topScrim").animate([{opacity: 1}, {opacity: 0}], o);
+    const a = top.animate([{transform: "none"}, {transform: "translateX(-102%)"}], o); a.onfinish = a.oncancel = () => { a.onfinish = a.oncancel = null; if (!CMP_OPEN) done(); a.cancel(); sc.cancel(); };
+  } else done();
+}
 $("#foldTop").onclick = () => setMini(true);
+$("#topScrim").onclick = () => setMini(true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && CMP_OPEN && isPhone() && ![...document.querySelectorAll(".scrim")].some(s => !s.hidden)) setMini(true); });
+document.addEventListener("click", e => {
+  const ra = e.target.closest("[data-ract]"); if (!ra) return;
+  const k = ra.dataset.ract;
+  if (k === "add") $("#addAny").click(); else if (k === "hand") openHand(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
+});
 $("#rail").addEventListener("click", e => {
   if (e.target.closest("#railOpen")){ setMini(false); return; }
-  const ra = e.target.closest("[data-ract]");
-  if (ra){ const k = ra.dataset.ract;
-    if (k === "add") $("#addAny").click(); else if (k === "hand") openHand(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
-    return; }
-  if (e.target.closest("#railMenu")){ S.sidebarOpen = !S.sidebarOpen; S.sideTouched = true; if (S.sidebarOpen && isPhone()) CMP_OPEN = false; save(false); render(); return; }
   const th = e.target.closest("[data-cmd]"); if (th){ if (isPhone() || isCompact()) setMini(false); else openDetail({kind: "commander"}, th); }
 });
 addEventListener("resize", () => { const d = cur(); if (d && d.commander) renderRail(d); });

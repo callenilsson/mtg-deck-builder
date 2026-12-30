@@ -1,6 +1,6 @@
 "use strict";
-/* The deck list (left menu): folders per person, deck menu (⋯), the folded rail, profile, and their events. */
-/* One ⋯ per deck in the list (like databases in a data browser): Rename, Duplicate, Delete, or Copy for others' decks. */
+/* The Decks window: everyone's decks per person (tap one to open it), deck menu (⋯), profile, and their events. */
+/* One ⋯ per deck (like databases in a data browser): Rename, Duplicate, Delete, or Copy for others' decks. */
 function closeDeckMenu(){ const m = document.getElementById("deckRowMenu"); if (m) m.remove(); document.querySelectorAll(".deck-item.menu-open").forEach(e => e.classList.remove("menu-open")); }
 function openDeckMenu(btn){
   const id = btn.dataset.deckmenu, mine = !!btn.dataset.mine, open = document.getElementById("deckRowMenu");
@@ -25,33 +25,24 @@ function openDeckMenu(btn){
     else deleteDeck(id); };
 }
 document.addEventListener("click", e => { if (!e.target.closest("#deckRowMenu,[data-deckmenu]")) closeDeckMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeDeckMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("deckRowMenu")){ closeDeckMenu(); e.stopImmediatePropagation(); } });
 addEventListener("resize", closeDeckMenu);
 document.addEventListener("scroll", e => { if (e.target && e.target.id === "deckList") closeDeckMenu(); }, true);
+/* One deck: its commander's art, name, colors and count. */
 function deckItemHTML(d, mine){
-  const n = inDeckCount(d);
-  const thumb = d.commander && d.commander.art ? `style="background-image:url('${esc(d.commander.art)}')"` : "";
-  const acts = `<button class="deck-more" data-deckmenu="${d.id}" data-mine="${mine ? 1 : ""}" title="Deck actions" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>`;
-  return `<div class="deck-item ${d.id === S.active ? "active" : ""}" data-deck="${d.id}" role="button" tabindex="0">
-      <span class="deck-thumb" ${thumb}>${thumb ? "" : '<i class="ms ms-commander"></i>'}</span>
+  const n = inDeckCount(d), c = d.commander, art = c && (c.art || imgOf(c));
+  return `<div class="deck-item ${d.id === S.active ? "active" : ""}" data-deck="${d.id}" role="button" tabindex="0" title="${esc(displayName(d))}">
+      <span class="deck-art">${art ? `<img src="${esc(art)}" alt="" loading="lazy">` : '<i class="ms ms-commander"></i>'}</span>
       <span class="deck-meta"><b>${esc(displayName(d))}</b>
-      <small><span class="pips">${d.commander ? pipsHTML(deckCI(d)) : ""}</span>${n}/100 cards</small></span>
-      <span class="deck-acts">${acts}</span></div>`;
+      <small>${c ? `<span class="pips">${pipsHTML(deckCI(d))}</span>` : ""}${n}/100</small></span>
+      <button class="deck-more" data-deckmenu="${d.id}" data-mine="${mine ? 1 : ""}" title="Deck actions" aria-label="Deck actions" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button></div>`;
 }
-/* Decks grouped by who made them: yours first, then everyone else in the library (also people without decks yet). */
-/* The deck list is a set of folders, one per person: yours first (with New deck inside), then everyone in the library.
-   Each folder collapses on its own; the state is remembered per device. */
-function folderOpen(id, mineFolder){ const o = UI.openPeople || {}; return mineFolder ? o[id] !== false : o[id] === true; }
-function renderRailDecks(){
-  const box = $("#railDecks"); if (!box) return;
-  if (gated()){ box.innerHTML = ""; return; }
-  const mine = liveDecks().filter(isMine);
-  box.innerHTML = mine.map(d => `<button class="rd ${d.id === S.active ? "on" : ""}" data-deck="${d.id}" title="${esc(displayName(d))}">${d.commander ? `<img src="${esc(d.commander.art || imgOf(d.commander))}" alt="">` : `<i class="ms ms-commander"></i>`}</button>`).join("")
-    + `<button class="rd add" data-newdeck="1" title="New deck">+</button>`;
-}
-function renderSidebar(){
-  renderRailDecks();
-  if (gated()){ $("#deckList").innerHTML = `<div class="side-note people-hint">${DS.token ? "Loading your decks…" : "Sign in to see your decks."}</div>`; renderProfile(); return; }
+/* Decks grouped by who made them: yours first (with New deck), then everyone else in the library (also people without decks yet).
+   Only drawn while the window is open. */
+function renderDecks(){
+  if ($("#decksScrim").hidden) return;
+  renderProfile();
+  if (gated()){ $("#deckList").innerHTML = `<div class="side-note people-hint">${DS.token ? "Loading your decks…" : "Sign in to see your decks."}</div>`; return; }
   const list = liveDecks(), me = meNow();
   const people = new Map();
   const add = (id, p) => { if (!people.has(id)) people.set(id, {id, name: p.name || "Someone", photo: p.photo || "", decks: []}); const q = people.get(id); if (p.photo && !q.photo) q.photo = p.photo; return q; };
@@ -64,35 +55,34 @@ function renderSidebar(){
   for (const [id, m] of Object.entries(DS.members || {})) if (!me || id !== me.id) add(id, m);
   for (const p of DS.perms || []) if (p.type === "user" && p.id && (!me || p.id !== me.id)) add(p.id, {name: p.displayName, photo: p.photoLink});
   const roleOf = id => { const p = (DS.perms || []).find(x => x.id === id); return p ? (p.role === "owner" ? "Owner" : p.role === "writer" ? "Editor" : p.role === "commenter" || p.role === "reader" ? "Viewer" : "") : ""; };
-  const others = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const myId = me ? me.id : "me";
-  const folder = (id, person, decks, isMe) => {
-    const open = folderOpen(id, isMe), role = isMe ? "You" : roleOf(id);
-    let h = `<div class="folder ${isMe ? "mine" : ""} ${open ? "open" : ""}">
-      <button class="folder-head" data-folder="${esc(id)}" data-mine="${isMe ? 1 : ""}" aria-expanded="${open}" title="${open ? "Collapse" : "Expand"} ${esc(person.name)}’s decks">
-        <span class="chev">${I.down}</span>${personAvatar(person)}<span class="p-name">${esc(person.name)}</span>${role ? `<span class="p-role ${isMe ? "you" : ""}">${role}</span>` : ""}<span class="p-count">${decks.length}</span></button>`;
-    if (open){
-      h += `<div class="folder-body">`;
-      if (isMe) h += `<button class="new-deck in-folder" data-newdeck="1"><span class="card-plus-ico" style="width:15px;height:20px;font-size:12px">+</span>New deck</button>`;
-      h += decks.length ? decks.map(d => deckItemHTML(d, isMe)).join("") : `<div class="side-note folder-empty">${isMe ? "No decks yet." : "No decks yet."}</div>`;
-      h += `</div>`;
-    }
-    return h + `</div>`;
+  // people with decks first, then the ones who have none yet
+  const others = [...people.values()].sort((a, b) => !a.decks.length - !b.decks.length || a.name.localeCompare(b.name));
+  const section = (person, decks, isMe) => {
+    const role = isMe ? "You" : roleOf(person.id);
+    return `<section class="dk-person ${isMe ? "mine" : ""}"><header class="dk-head">${personAvatar(person)}<span class="p-name">${esc(person.name)}</span>${role ? `<span class="p-role">${role}</span>` : ""}<span class="p-count">${decks.length ? `${decks.length} deck${decks.length > 1 ? "s" : ""}` : "No decks yet"}</span></header>
+      ${decks.length || isMe ? `<div class="dk-grid">${isMe ? `<button class="new-deck" data-newdeck="1"><span class="card-plus-ico">+</span>New deck</button>` : ""}${decks.map(d => deckItemHTML(d, isMe)).join("")}</div>` : ""}</section>`;
   };
-  const all = [myId, ...others.map(p => p.id)];
-  const anyOpen = all.some(id => folderOpen(id, id === myId));
-  let h = `<div class="folders-bar"><span>Decks</span>${others.length ? `<button class="link-btn" id="foldAll">${anyOpen ? "Collapse all" : "Expand all"}</button>` : ""}</div>`;
-  h += folder(myId, me || {name: "My decks"}, mine, true);
-  for (const p of others) h += folder(p.id, p, p.decks, false);
-  if (!others.length) h += `<div class="side-note people-hint">${!me ? "Sign in with Google (top) to share decks with friends." : DS.file ? (DS.permErr ? `Couldn’t read who the library is shared with (${esc(DS.permErr)}).` : "When friends join your library, each gets a folder here.") : "Create or open a shared library (Google Drive, below) to see friends’ folders here."}</div>`;
-  $("#deckList").innerHTML = h;
-  renderProfile();
+  let h = section(me || {name: "My decks"}, mine, true) + others.map(p => section(p, p.decks, false)).join("");
+  if (!others.length) h += `<div class="side-note people-hint">${!me ? "Sign in with Google to share decks with friends." : DS.file ? (DS.permErr ? `Couldn’t read who the library is shared with (${esc(DS.permErr)}).` : "When friends join your library, their decks show up here.") : "Create or open a shared library (tap the status by your name) to see friends’ decks here."}</div>`;
+  const box = $("#deckList"), y = box.scrollTop; box.innerHTML = h; box.scrollTop = y;
 }
-/* Signed-in person at the top of the sidebar. */
+function openDecks(){
+  showScrim("#decksScrim"); $("#deckList").scrollTop = 0; renderDecks();
+  // the open deck may be further down (a friend's): start there
+  const on = $("#deckList .deck-item.active"), box = $("#deckList");
+  if (on && on.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) box.scrollTop += on.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+}
+function openDeck(id){
+  S.active = id; hideScrim("#decksScrim"); if (isPhone()) CMP_OPEN = false;       // phones: straight to its cards
+  save(false); render();
+  document.querySelectorAll("#board .panel-scroll").forEach(s => { s.scrollTop = 0; }); for (const z in VIEW_AT) delete VIEW_AT[z];
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-decks]")) openDecks(); });
+$("#decksModal [data-close]").onclick = () => hideScrim("#decksScrim");
+/* Signed-in person at the top of the Decks window. */
 function renderProfile(){
   const box = $("#profile"); if (!box) return;
   const me = meNow();
-  const rm = $("#railMe"); if (rm) rm.innerHTML = me ? personAvatar(me) : "";
   if (!driveUsable()){ box.innerHTML = me ? `${personAvatar(me, "lg")}<div class="pf-text"><b>${esc(me.name)}</b><small>Decks on this device</small></div>` : ""; box.hidden = !me; return; }
   box.hidden = false;
   if (!DS.token){
@@ -105,34 +95,12 @@ function renderProfile(){
   box.innerHTML = `${personAvatar(me || {name: "?"}, "lg")}<div class="pf-text"><b>${esc((me && me.name) || "Signed in")}</b><button class="pf-status k-${s.k}" data-syncpop title="Sync details">${syncIcon(s.k)}${esc(s.t)}</button></div>
 `;
 }
-$("#profile").addEventListener("click", e => {
-  if (e.target.closest("#profConnect")) driveConnect();
-
-});
-$("#closeSide").innerHTML = I.panelL;
- $("#railExpand").innerHTML = I.panelR;
-$("#railExpand").onclick = () => { S.sidebarOpen = true; S.sideTouched = true; if (isPhone()) CMP_OPEN = false; save(false); render(); applyZoom(); };
-$("#railDecks").addEventListener("click", e => {
-  if (e.target.closest("[data-newdeck]")){ newDeck(); return; }
-  const b = e.target.closest("[data-deck]"); if (!b) return;
-  S.active = b.dataset.deck; save(false); render();
-});
-$("#closeSide").onclick = () => { S.sidebarOpen = false; save(false); render(); };
-$("#openSide").onclick = () => { S.sidebarOpen = !S.sidebarOpen; S.sideTouched = true; if (S.sidebarOpen && isPhone()) CMP_OPEN = false; save(false); render(); };
-$("#sideScrim").onclick = () => { S.sidebarOpen = false; render(); };
+$("#profile").addEventListener("click", e => { if (e.target.closest("#profConnect")) driveConnect(); });
 $("#deckList").addEventListener("click", e => {
   const dm = e.target.closest("[data-deckmenu]"); if (dm){ e.stopPropagation(); openDeckMenu(dm); return; }
   if (e.target.closest("[data-newdeck]")){ newDeck(); return; }
-  const fh = e.target.closest("[data-folder]");
-  if (fh){ UI.openPeople = UI.openPeople || {}; const k = fh.dataset.folder, mineF = !!fh.dataset.mine; UI.openPeople[k] = !folderOpen(k, mineF); saveUI(); renderSidebar(); return; }
-  if (e.target.closest("#foldAll")){
-    const me = meNow(), myId = me ? me.id : "me", ids = [...document.querySelectorAll("#deckList [data-folder]")].map(b => b.dataset.folder);
-    const anyOpen = ids.some(id => folderOpen(id, id === myId));
-    UI.openPeople = UI.openPeople || {}; ids.forEach(id => UI.openPeople[id] = !anyOpen); saveUI(); renderSidebar(); return;
-  }
   if (e.target.closest(".deck-rename")) return;
-  const it = e.target.closest("[data-deck]"); if (!it) return;
-  S.active = it.dataset.deck; if (innerWidth <= 820) S.sidebarOpen = false; save(false); render();
+  const it = e.target.closest("[data-deck]"); if (it) openDeck(it.dataset.deck);
 });
 function renameInList(id){
   if (guard(S.decks[id])) return;
@@ -140,7 +108,7 @@ function renameInList(id){
   const inp = document.createElement("input"); inp.className = "deck-rename"; inp.value = d.name || displayName(d); inp.setAttribute("aria-label", "Deck name");
   b.replaceWith(inp); inp.focus(); inp.select();
   let done = false;
-  const finish = ok => { if (done) return; done = true; if (ok){ const v = inp.value.trim(); if (v && v !== d.name){ d.name = v; touch(d); } } renderSidebar(); renderHeader(); };
+  const finish = ok => { if (done) return; done = true; if (ok){ const v = inp.value.trim(); if (v && v !== d.name){ d.name = v; touch(d); } } renderDecks(); renderHeader(); };
   inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
   inp.addEventListener("blur", () => finish(true));
 }
@@ -152,7 +120,7 @@ function duplicateDeck(id){
   d.owner = meNow() || undefined; delete d.by;
   d.cards.forEach(c => { c.locked = c.locked && isMine(src); });
   d.cards.forEach(c => c.uid = uid());
-  S.decks[d.id] = d; S.active = d.id; save(); render();
+  S.decks[d.id] = d; save(); openDeck(d.id);
   toast(`Copied to your decks: ${d.name}`);
 }
 $("#deckList").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.deck) e.target.click(); });

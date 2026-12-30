@@ -23,7 +23,9 @@
   openStats(); await wait(400); if (vis($("#statsModal"))) check("stats window", "#statsModal"); await closeAll();
   const q = document.querySelector(".info-q"); if (q){ q.click(); await wait(300); const b = document.querySelector("#infoPop"); out.push("info bubble: " + (b && vis(b) ? "ok" : "not found")); document.body.click(); await wait(200); }
   openPdf(); await wait(2500); check("print", "#pdfModal"); await closeAll();
-  const more = document.querySelector("[data-deckmenu]"); if (more){ more.click(); await wait(200); check("deck menu", "#deckRowMenu"); document.body.click(); await wait(200); }
+  openDecks(); await wait(400); check("decks window", "#decksModal");
+  const more = document.querySelector("[data-deckmenu]"); if (more){ more.click(); await wait(200); check("deck menu", "#deckRowMenu"); document.body.click(); await wait(200); } await closeAll();
+  if (isPhone()){ setMini(false); await wait(400); check("commander panel", "#top"); setMini(true); await wait(400); out.push("panel closes: " + ($("#top").offsetWidth ? "STILL OPEN" : "ok")); }
   for (const z of ["options", "deck"]){ const b = document.querySelector(`[data-pmore="${z}"]`); if (b && vis(b)){ b.click(); await wait(200); check(`${z} filter menu`, "#panelMenu"); document.body.click(); await wait(200); } }
   showReport("Test", ["One line"]); await wait(200); check("confirm dialog", "#confirmModal"); await closeAll();
   return out.join("\n");

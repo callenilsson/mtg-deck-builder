@@ -8,13 +8,13 @@ function snapshot(){
   const m = new Map(), vh = innerHeight;
   document.querySelectorAll(TILE_SEL).forEach(el => {
     const r = el.getBoundingClientRect();
-    if (r.bottom > -40 && r.top < vh + 40) m.set(tileKey(el), {r, zone: el.closest(".panel").dataset.zone, src: el.querySelector(".ct img")?.src});
+    if (r.width && r.bottom > -40 && r.top < vh + 40) m.set(tileKey(el), {r, zone: el.closest(".panel").dataset.zone, src: el.querySelector(".ct img")?.src});
   });
   return m;
 }
 /* Where a side should scroll so a card is fully in view (below the sticky headings); null if it already is. */
 function scrollGoal(el){
-  const sc = el && el.closest(".panel-scroll"); if (!sc) return null;
+  const sc = el && el.closest(".panel-scroll"); if (!sc || !sc.clientHeight) return null;      // (or its side is hidden)
   const box = el.closest(".box"); if (box && box.classList.contains("collapsed")) return null;
   const s = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
   const head = (sc.querySelector(".panel-head")?.offsetHeight || 0) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--uiz")) || 1);
@@ -71,7 +71,8 @@ function animateBoard(fn, opts = {}){
   fn();
   // the card that moved to the other side: that side glides there and the card flies along to its spot
   const rev = opts.reveal && document.querySelector(revealSel(opts.reveal)), rb = rev && before.get(opts.reveal);
-  if (rev){
+  if (rev && !rev.offsetWidth){ flyAway(rev.closest(".panel").dataset.zone, rb); }        // that side is hidden: the card flies to its button
+  else if (rev){
     const ms = glideScroll(scrollGoal(rev), rev);
     if (rb && rb.src && rb.zone !== rev.closest(".panel").dataset.zone) flyFollow(rev, rb.r, rb.src, Math.max(ms, MOVE_MS + 160));
     else setTimeout(() => landPulse(rev), ms);
@@ -80,7 +81,7 @@ function animateBoard(fn, opts = {}){
   document.querySelectorAll(TILE_SEL).forEach(el => {
     if (n > 140) return;
     const r = el.getBoundingClientRect();
-    if (r.bottom < -40 || r.top > vh + 40) return;
+    if (!r.width || r.bottom < -40 || r.top > vh + 40) return;
     const u = tileKey(el), b = before.get(u);
     if (el === rev) return;          // handled above
     if (b){

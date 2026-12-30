@@ -1,0 +1,51 @@
+// One side at a time, the bottom bar / rail, and the Decks window: the hidden side takes no room, card sizes and scroll places come back,
+// a card moved to the hidden side arrives, and picking a deck opens it.
+(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], check = (w, c, i) => out.push((c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + i));
+  const W = z => panelOf(z).getBoundingClientRect().width, room = () => innerWidth - (isDock() ? 0 : $("#top").getBoundingClientRect().width);
+  const keep = {view: UI.view, zoom: UI.zoom, zooms: UI.zooms, uiz: UI.uiz, active: S.active, deck: JSON.stringify(cur())};
+  setView("both"); await wait(300);
+  check("both sides show", W("options") > 60 && W("deck") > 60, [W("options"), W("deck")]);
+  check("folded panel takes no width on phones", !isDock() || Math.abs($("#board").getBoundingClientRect().width - innerWidth) < 1, $("#board").getBoundingClientRect().width);
+  const sc = panelOf("deck").querySelector(".panel-scroll"); sc.scrollTop = 900; await wait(150);
+  const z2 = UI.zoom, topCard = () => { const t = sc.getBoundingClientRect().top; return [...sc.querySelectorAll(".cw[data-uid]")].find(e => e.getBoundingClientRect().bottom > t + 60)?.dataset.uid; }, first = topCard();
+  setView("pool"); await wait(400);
+  check("deck fully hidden", W("deck") === 0 && Math.abs(W("options") - room()) < 2, [W("deck"), W("options"), room()]);
+  setView("both"); await wait(400);
+  check("deck comes back at the same place", sc.scrollTop > 100 && sc.querySelector(`[data-uid="${first}"]`).getBoundingClientRect().bottom > sc.getBoundingClientRect().top, [first, topCard()]);
+  check("card size comes back", UI.zoom === z2, [z2, UI.zoom]);
+  setView("deck"); await wait(400);
+  check("pool fully hidden", W("options") === 0 && Math.abs(W("deck") - room()) < 2, [W("options"), W("deck")]);
+  const c = cur().cards.find(k => k.zone === "deck" && !k.locked); moveOther(c.uid); await wait(900);
+  check("card moved to the hidden pool", findCard(c.uid).zone === "options" && !document.querySelector(".fly"), findCard(c.uid).zone);
+  check("no leftovers in the corner", ![...document.querySelectorAll("#board .cw")].some(e => e.style.visibility === "hidden"), "hidden card");
+  moveOther(c.uid); await wait(900);
+  check("and back", findCard(c.uid).zone === "deck", findCard(c.uid).zone);
+  // every interface size, every view: nothing sticks out of the bar, rail or headings
+  for (const u of [40, 100, 150, 200]) for (const v of ["both", "pool", "deck"]){
+    UI.uiz = u; applyUiZoom(); setView(v); applyZoom(); await wait(200); fitDock();
+    document.querySelectorAll(".rail-sync").forEach(b => { b.hidden = false; }); fitDock();     // as on the website, where the cloud shows
+    const bad = [];
+    for (const root of [$("#dock"), $("#rail"), ...document.querySelectorAll(".panel-head")]){
+      const R = root.getBoundingClientRect(); if (!R.width) continue;
+      for (const e of root.querySelectorAll("button,label")){ const r = e.getBoundingClientRect(); if (r.width && !e.closest(".jump") && (r.right > Math.min(R.right, innerWidth) + 1.5 || r.left < Math.max(0, R.left) - 1.5)) bad.push(e.title || e.id || e.className); }
+    }
+    if (document.scrollingElement.scrollWidth > innerWidth + 1) bad.push("page scrolls sideways");
+    check(`ui ${u}% ${v}`, !bad.length, [...new Set(bad)].slice(0, 4).join("; "));
+  }
+  UI.uiz = keep.uiz; applyUiZoom(); setView("both");
+  // the Decks window
+  for (const u of [40, 100, 200]){
+    UI.uiz = u; applyUiZoom(); openDecks(); await wait(350);
+    const m = $("#decksModal").getBoundingClientRect(), items = [...document.querySelectorAll("#deckList .deck-item")];
+    const over = items.filter(i => { const r = i.getBoundingClientRect(); return r.right > m.right + 1 || r.width < 40; }).length;
+    check(`decks window ${u}%`, items.length === liveDecks().length && !over && m.right <= innerWidth + 1 && m.bottom <= innerHeight + 1, [items.length, over, m.right, m.bottom]);
+    hideScrim("#decksScrim");
+  }
+  UI.uiz = keep.uiz; applyUiZoom();
+  openDecks(); await wait(200); const other = liveDecks().find(d => d.id !== S.active);
+  document.querySelector(`#deckList [data-deck="${other.id}"] .deck-art`).click(); await wait(300);
+  check("picking a deck opens it and closes the window", S.active === other.id && $("#decksScrim").hidden, S.active);
+  S.decks[keep.active] = JSON.parse(keep.deck); S.active = keep.active; UI.zoom = keep.zoom; UI.zooms = keep.zooms; setView(keep.view || "both"); render(); applyZoom();
+  return out.join("\n");
+})()

@@ -17,6 +17,7 @@ function moveZone(u, zone){
   if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); return; }
   // it joins the end of its type on the other side; that side scrolls to show it landing
   animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {reveal: u});
+  if (zoneHidden(zone)) toast(`${c.card.name} moved to the ${zone === "deck" ? "deck" : "card pool"}`);
   limitWarn(c);
 }
 function moveAll(zone){
