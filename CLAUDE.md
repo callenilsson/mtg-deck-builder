@@ -98,7 +98,7 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - Undo and redo: `plAct` and born tokens clear `PL.redo`; `plStepTo` moves between the two.
 - Tokens: `plSameTok` = same token and same artwork (each artwork is its own); `sameToken` ignores the artwork.
 - Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
-- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its extra cost is shown, and corrected with − + by the picked commander or under More: `plTaxSet`).
+- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its extra cost is shown, and corrected with − + by the picked commander: `plTaxSet`; there is no More in the command zone). More only holds what a card's own buttons don't do.
 - Tapped cards are drawn at `PL_TAP` (78%) and dimmed so they cover no neighbor: use `plTapS(k)` wherever a card's size on the table matters.
 - "How it works" (More) explains the gestures: update `PLP.help` when a gesture changes.
 - Animations: a dragged card keeps one size (`plDragScale`); close things with `plHide` / open with `plShow` (never a bare `hidden = true` for something visible);

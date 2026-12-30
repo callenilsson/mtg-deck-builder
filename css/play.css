@@ -223,7 +223,6 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .tax-v b{font:700 calc(19px * var(--plz))/1 var(--display);color:var(--fg);font-variant-numeric:tabular-nums}
 .tax-v small{font-size:calc(11px * var(--plz));font-weight:600;color:var(--muted);white-space:nowrap}
 .pl-tools .dt-s:disabled{opacity:.3}
-.pl-tools.pp-tax{position:static;width:max-content;box-shadow:none;margin:10px auto 0;background:var(--surface-2)}
 .dt-row>i{width:1px;height:24px;background:var(--line);margin:0 4px}
 .pl-tools .dt-s{min-width:calc(40px * var(--plz));font-size:22px;font-weight:600;color:var(--gold)}
 .pl-tools .dt-v{min-width:calc(42px * var(--plz));padding:0 8px;font:700 calc(21px * var(--plz))/1 var(--display);background:var(--surface-3)}

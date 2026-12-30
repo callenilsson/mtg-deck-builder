@@ -5,7 +5,7 @@ const plBtn = (pa, ico, word, tip, cls = "") => `<button data-pa="${pa}" class="
 /* ---------------- Buttons by the picked card ---------------- */
 /* What the commander costs on top: counted by itself, but yours to correct. */
 const plTax = k => `<button class="dt-s" data-pa="tax:-1" title="2 less" aria-label="2 less" ${k.cast ? "" : "disabled"}>−</button><span class="tax-v"><b>+${2 * k.cast}</b><small>Extra cost</small></span><button class="dt-s" data-pa="tax:1" title="2 more" aria-label="2 more">+</button>`;
-function plTaxSet(n){ const k = plC(PP ? PP.id : plSel); if (!k || k.cast + n < 0) return; plAct(() => { k.cast += n; }, "tax:" + k.id); if (!PP) plToolsShow(true); }
+function plTaxSet(n){ const k = plC(plSel); if (!k || k.cast + n < 0) return; plAct(() => { k.cast += n; }, "tax:" + k.id); plToolsShow(true); }
 function plToolsShow(quiet){
   const id = plSel, t = $("#plTools"); if (!PL || !id || PP || PD && PD.moved || !plC(id)) return;
   const k = plC(id), z = plZoneOf(id);
@@ -13,8 +13,8 @@ function plToolsShow(quiet){
   t.innerHTML = (z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)")
       + (hung ? plBtn("unlink", PL_ICO.unlink, "Detach", "Take it off the card it is attached to (or just pull it away)", "gold") + plBtn("link", PL_ICO.link, "Attach to", "Attach it to another card") : plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it, for whatever you want to count") + plBtn("link", PL_ICO.link, "Attach", "Attach it to another card, so they move together (or drag it onto that card and hold still)"))
       + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
-      : (z === "cz" && k.cmd ? `<span class="tax-row">${plTax(k)}<i></i></span>` : "") + plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
-    + (z === "bf" ? plBtn("pick", PL_ICO.pick, "Select", "Pick more cards, to tap or move them together (or Shift + click)") : "") + (id < 0 ? "" : plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it"));
+      : (z === "cz" && k.cmd ? `<span class="tax-row">${plTax(k)}<i></i></span>` : "") + plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold") + (z === "cz" && k.card.back ? plBtn("other", I.swap, "Transform", "Turn to its other side") : ""))
+    + (z === "bf" ? plBtn("pick", PL_ICO.pick, "Select", "Pick more cards, to tap or move them together (or Shift + click)") : "") + (id < 0 || z === "cz" ? "" : plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it"));
   plShow(t); plPlaceTools(quiet !== true);
 }
 function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) plHide(t, "scale(.95)", 90); }
@@ -80,13 +80,12 @@ const plGrid = (list, empty) => `<div class="pp-body"><div class="pb-grid${PP.ki
 const PLP = {
   card(){
     const id = PP.id, k = plC(id), z = plZoneOf(id), on = z === "bf";
-    const to = [["bf", "Table"], ["hand", "Hand"], ["top", "Top of library"], ["bottom", "Bottom of library"], ["mix", "Shuffle in"], ["gy", "Graveyard"], ["ex", "Exile"], ...(k.cmd ? [["cz", "Command zone"]] : [])].filter(([q]) => q !== z);
-    const acts = [on && plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap"), plBtn("look", PL_ICO.look, "Look", "Show the card big"), plBtn("copy", I.copy, "Copy", "Put a copy of it on the table"), on && plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it"),
-      on && (plHost(k) ? plBtn("unlink", PL_ICO.unlink, "Detach", "Take it off the card it is attached to") : plBtn("link", PL_ICO.link, "Attach", "Attach it to another card, so they move together")), on && plHangs(id).length > 0 && plBtn("unlinkall", PL_ICO.unlink, "Detach all", "Take everything off this card"),
-      on && plBtn("back", PL_ICO.behind, "To back"), on && plBtn("down", I.flip, k.down ? "Face up" : "Face down"),
-      k.card.back && !k.down && plBtn("other", I.swap, "Transform", "Turn to its other side"), k.tok && plBtn("remove", I.trash, "Remove", "Take this token or copy off the table", "del")].filter(Boolean);
+    const to = [...(k.cmd ? [["cz", "Command zone"]] : []), ["bf", "Table"], ["hand", "Hand"], ["top", "Top of library"], ["bottom", "Bottom of library"], ["mix", "Shuffle in"], ["gy", "Graveyard"], ["ex", "Exile"]].filter(([q]) => q !== z);
+    // only what its own buttons don't already do
+    const acts = [plBtn("copy", I.copy, "Copy", "Put a copy of it on the table"), on && plHangs(id).length > 0 && plBtn("unlinkall", PL_ICO.unlink, "Detach all", "Take everything off this card"),
+      on && plBtn("back", PL_ICO.behind, "To back", "Under the other cards"), on && plBtn("down", I.flip, k.down ? "Face up" : "Face down"),
+      !on && k.card.back && plBtn("other", I.swap, "Transform", "Turn to its other side"), k.tok && plBtn("remove", I.trash, "Remove", "Take this token or copy off the table", "del")].filter(Boolean);
     return plHead(esc(plName(k)), PLZ_NAME[z]) + `<div class="pp-body"><div class="pp-acts" style="--n:${acts.length > 5 ? Math.min(5, Math.ceil(acts.length / 2)) : acts.length}">${acts.join("")}</div>
-      ${k.cmd ? `<div class="pl-tools pp-tax">${plTax(k)}</div>` : ""}
       <h3>Move to</h3><div class="pp-to">${to.map(([q, l]) => `<button class="btn sm" data-pa="send:${q}">${l}</button>`).join("")}</div></div>`;
   },
   help(){

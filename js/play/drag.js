@@ -43,6 +43,7 @@ function plDown(e){
 }
 function plMenuFor(h){
   if (h.zone === "lib") plLibTools(); else if (h.id < 0){ plSelect(h.id); return; } else if (h.zone === "tk") plTokToggle();
+  else if (h.id && h.zone === "cz") plSelect(h.id);
   else if (h.id){ if (h.zone === "gy" || h.zone === "ex") plSelect(0); else plSelect(h.id, false); plPanelOpen({kind: "card", id: h.id}); }
 }
 /* The card lifts and hangs from the exact point you hold, whatever size it takes over the hand, table or piles. */
