@@ -39,7 +39,7 @@ function plDown(e){
   // hold: see it big for as long as you hold (moving on then drags it)
   if (hit.zone === "lib"){ clearTimeout(plHoldT); plHoldT = setTimeout(() => { if (PD && !PD.moved){ PD.peek = true; PD.slop = 12; plLibTools(); navigator.vibrate?.(8); } }, 330); return; }
   const k = hit.id < 0 ? plC(hit.id) : hit.zone === "tk" ? plTokPile()[0] && {card: plTokPile()[0]} : hit.zone !== "lib" && plC(hit.id || PL.z[hit.zone] && PL.z[hit.zone][PL.z[hit.zone].length - 1]);
-  clearTimeout(plHoldT); if (k && !k.down) plHoldT = setTimeout(() => { if (PD && !PD.moved){ PD.peek = true; PD.slop = 12; plTapped.id = 0; plBig(k); navigator.vibrate?.(8); } }, 330);
+  clearTimeout(plHoldT); if (k && !k.down && e.pointerType !== "mouse") plHoldT = setTimeout(() => { if (PD && !PD.moved){ PD.peek = true; PD.slop = 12; plTapped.id = 0; plBig(k); navigator.vibrate?.(8); } }, 330);
 }
 function plMenuFor(h){
   if (h.zone === "lib") plLibTools(); else if (h.id < 0){ plSelect(h.id); return; } else if (h.zone === "tk") plTokToggle();
@@ -173,7 +173,8 @@ function plPeekOff(){ clearTimeout(plPeekT); if (!$("#plPeek").hidden) plPeekAt 
 function plBig(k){
   const p = $("#plPeek"), W = innerWidth, H = innerHeight, w = Math.min(W * .86, (H - 32) * 63 / 88, 420), y = PD ? PD.y0 : plGrab ? plGrab.y : H, x = PD ? PD.x0 : plGrab ? plGrab.x : W / 2, h = w * 88 / 63;
   p.innerHTML = plCardBig(k); p.style.setProperty("--w0", w + "px");
-  Object.assign(p.style, {left: (W > H ? (x > W / 2 ? 24 : W - w - 24) : (W - w) / 2) + "px", top: (W > H ? (H - h) / 2 : y > H / 2 ? Math.max(12, Math.min((H - h) / 2, y - h - 40)) : Math.min(H - h - 12, Math.max((H - h) / 2, y + 60))) + "px"});
+  const near = W > H && plBeside(PD && PLE.get(PD.id) ? PLE.get(PD.id)._in.getBoundingClientRect() : {left: x - 40, top: y - 40, right: x + 40, bottom: y + 40, width: 80, height: 80}, w, h);          // wide screens: right beside the card, like under the mouse
+  Object.assign(p.style, {left: (near ? near.x : (W - w) / 2) + "px", top: (near ? near.y : y > H / 2 ? Math.max(12, Math.min((H - h) / 2, y - h - 40)) : Math.min(H - h - 12, Math.max((H - h) / 2, y + 60))) + "px"});
   plShow(p); if (!REDUCED.matches) p.animate([{opacity: 0, transform: "scale(.86)"}, {opacity: 1, transform: "none"}], {duration: 130, easing: EASE});
 }
 /* Mouse: rest on a card for a moment and it shows big right beside it; from there on to the next card, almost at once. */

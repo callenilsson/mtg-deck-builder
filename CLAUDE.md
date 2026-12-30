@@ -94,7 +94,7 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - Attached cards (links.js): `k.on` = the card it hangs on, always the front card (no chains). Use `plXY(k)` / `plBfPos(k)` for a card's place, never `k.x` alone.
 - Hand: each card lies over the next one, so the printed cost in the corner stays visible (no extra cost icons: the owner removed them). 
 - Reading a card is the same everywhere: a tap picks it and it grows at its place to `PG.up` (`plGrown`, `plGrownAt`: table, hand, tokens, commander), with its buttons beside it; a mouse resting on
-  one shows it at that same size right beside it (`plPeekOn`, `plBeside`), a held finger shows it bigger (`plBig`). A double tap must not make it flash (the delays in `plSelect`).
+  one shows it at that same size right beside it (`plPeekOn`, `plBeside`), a held finger shows it bigger (`plBig`, touch only; on wide screens also right beside the card, never at the edge of the screen). A double tap must not make it flash (the delays in `plSelect`).
 - Undo and redo: `plAct` and born tokens clear `PL.redo`; `plStepTo` moves between the two.
 - Tokens: `plSameTok` = same token and same artwork (each artwork is its own); `sameToken` ignores the artwork.
 - Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
