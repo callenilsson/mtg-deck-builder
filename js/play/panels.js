@@ -1,12 +1,12 @@
 "use strict";
-/* Play: the small buttons by a picked card, and the panels: what to do with a card, the library, looking through piles, tokens, your counters, more. */
+/* Play: the small buttons by a picked card, and the panels: what to do with a card, the library, the lands, looking through piles, tokens, life, more. */
 let PP = null;            // the open panel: {kind, id, zone, sel: Set, q, n, ids}
 const plBtn = (pa, ico, word, tip, cls = "") => `<button data-pa="${pa}" class="${cls}" title="${tip || word}">${ico}<small>${word}</small></button>`;
 /* ---------------- Buttons by the picked card ---------------- */
 function plToolsShow(){
   const id = plSel, t = $("#plTools"); if (!PL || !id || PP || PD && PD.moved || !PL.cards.has(id)) return;
   const k = plC(id), z = plZoneOf(id);
-  t.innerHTML = (z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("counters", PL_ICO.count, "Counters") + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
+  t.innerHTML = (z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("diceon", PL_ICO.dice, "Dice", "Put a die on it, for whatever you want to count") + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
       : plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
     + plBtn("look", PL_ICO.look, "Look", "Show the card big") + plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it");
   t.hidden = false; plPlaceTools(true);
@@ -21,7 +21,7 @@ function plPlaceTools(anim){
 }
 /* ---------------- Panels ---------------- */
 function plPanelOpen(o){
-  plPeekOff(); plToolsHide(); plHideSnack(); PP = {sel: new Set(), q: "", n: Math.min(3, PL.z.lib.length) || 1, ...o};
+  plPeekOff(); plToolsHide(); plHideSnack(); plDieSelect(0); plTrayClose(); PP = {sel: new Set(), q: "", n: 1, ...o};
   if (PP.kind === "look") PP.ids = PL.z.lib.slice(0, PP.n);
   const p = $("#plPanel"), was = !p.hidden; p.hidden = false; $("#plShade").hidden = false; p.classList.remove("away"); plPanelDraw();
   if (!was && !REDUCED.matches) p.animate([{opacity: 0, transform: p.dataset.at === "sheet" ? "translateY(40px)" : p.dataset.at === "side" ? "translateX(40px)" : "translateY(8px) scale(.985)"}, {opacity: 1, transform: "none"}], {duration: 190, easing: EASE});
@@ -33,7 +33,7 @@ function plPanelRefresh(){ if (PP && !$("#plPanel").hidden) plPanelDraw(true); }
 const plHead = (t, sub = "", extra = "") => `<div class="pp-head"><h2>${t}</h2>${sub ? `<small>${sub}</small>` : ""}<span class="pl-gap"></span>${extra}<button class="icon-btn" data-pa="panelclose" title="Close" aria-label="Close">${I.close}</button></div>`;
 const plStep = () => `<span class="pp-step"><button data-pa="n:-1" aria-label="Fewer cards" ${PP.n <= 1 ? "disabled" : ""}>−</button><b>${PP.n}</b><button data-pa="n:1" aria-label="More cards" ${PP.n >= PL.z.lib.length ? "disabled" : ""}>+</button></span>`;
 function plPanelDraw(again){
-  const p = $("#plPanel"), kind = PP.kind; if (PP.id && !PL.cards.has(PP.id)){ plPanelClose(); return; }
+  const p = $("#plPanel"), kind = PP.kind; if (again && kind === "lands" && plLandsPatch()) return; if (PP.id && !PL.cards.has(PP.id)){ plPanelClose(); return; }
   const sc = p.querySelector(".pp-body"), top = again && sc ? sc.scrollTop : 0, a = again && document.activeElement, typing = a && a.tagName === "INPUT" && p.contains(a);
   const inputs = () => [...p.querySelectorAll("input")], was = typing ? inputs().map(i => i.value) : null, at = typing ? inputs().indexOf(a) : -1, caret = typing && a.type !== "number" ? [a.selectionStart, a.selectionEnd] : null;
   p.className = `pl-panel k-${kind}${plWideKinds.includes(kind) ? " big" : ""}`;
@@ -49,6 +49,7 @@ function plPlacePanel(){
   const r = p.getBoundingClientRect(), g = PG; let x = g.W / 2, y = g.H / 2, w = 0;
   const t = PP.id && PLE.get(PP.id) && PLE.get(PP.id)._t;
   if (t){ x = t.x; y = t.y; w = (t.r === 90 ? g.H0 : g.W0) * t.s / 2; } else if (PP.kind === "lib"){ ({x, y} = g.pile.lib); w = g.pw / 2; }
+  else if (PP.kind === "lands"){ const b = plLandBox(); x = b.x + b.w / 2; y = b.y + b.h / 2; w = b.w / 2; }
   else { const b = $(`#play [data-pa="${PP.kind}"]`), q = b && b.getBoundingClientRect(); if (q && q.width){ p.style.left = plClamp(8, q.left + q.width / 2 - r.width / 2, innerWidth - r.width - 8) + "px"; p.style.top = q.bottom + 8 + "px"; return; } }
   x += g.ox; y += g.oy; const right = x + w + 12 + r.width < innerWidth - 8;
   p.style.left = (right ? x + w + 12 : Math.max(8, x - w - 12 - r.width)) + "px"; p.style.top = plClamp(8, y - r.height / 2, innerHeight - r.height - 8) + "px";
@@ -63,26 +64,32 @@ function plDestHTML(from){
 const plMatch = c => { const q = PP.q.trim().toLowerCase(); return !q || `${c.name} ${c.type}`.toLowerCase().includes(q); };
 const plSearchBox = ph => `<label class="pp-search">${I.search}<input type="search" data-pq value="${esc(PP.q)}" placeholder="${ph}" autocomplete="off" spellcheck="false" aria-label="${ph}"></label>`;
 const plGrid = (list, empty) => `<div class="pp-body"><div class="pb-grid">${list.map(k => plTile(k)).join("")}</div>${list.length ? "" : `<p class="pp-empty">${empty}</p>`}</div>`;
+const PL_LIB = [
+  {k: "draw", t: "Draw cards", ico: PL_ICO.hand, go: (n, s) => `Draw ${n} card${s}`}, {k: "look", t: "Look at the top", ico: PL_ICO.look, go: (n, s) => `Look at the top ${n === 1 ? "card" : n + " cards"}`},
+  {k: "gy", t: "Top cards to the graveyard", ico: PL_ICO.gy, go: (n, s) => `Put ${n} card${s} in the graveyard`}, {k: "ex", t: "Exile top cards", ico: PL_ICO.ex, go: (n, s) => `Exile ${n} card${s}`}];
 const PLP = {
   card(){
     const id = PP.id, k = plC(id), z = plZoneOf(id), on = z === "bf";
-    const to = [["bf", "Table"], ["hand", "Hand"], ["top", "Top of library"], ["bottom", "Bottom of library"], ["gy", "Graveyard"], ["ex", "Exile"], ["cz", "Command zone"]].filter(([q]) => q !== z);
+    const to = [["bf", "Table"], ...(plLand(k) ? [["ld", "Lands"]] : []), ["hand", "Hand"], ["top", "Top of library"], ["bottom", "Bottom of library"], ["gy", "Graveyard"], ["ex", "Exile"], ["cz", "Command zone"]].filter(([q]) => q !== z);
     const acts = [on && plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap"), plBtn("look", PL_ICO.look, "Look", "Show the card big"), plBtn("copy", I.copy, "Copy", "Put a copy of it on the table"),
-      on && plBtn("front", PL_ICO.up, "To front"), on && plBtn("back", PL_ICO.behind, "To back"), on && plBtn("down", I.flip, k.down ? "Face up" : "Face down"),
+      on && plBtn("back", PL_ICO.behind, "To back"), on && plBtn("down", I.flip, k.down ? "Face up" : "Face down"),
       k.card.back && !k.down && plBtn("other", I.swap, "Transform", "Turn to its other side"), k.tok && plBtn("remove", I.trash, "Remove", "Take this token or copy off the table", "del")].filter(Boolean);
     return plHead(esc(plName(k)), PLZ_NAME[z]) + `<div class="pp-body"><div class="pp-acts" style="--n:${acts.length > 5 ? Math.ceil(acts.length / 2) : acts.length}">${acts.join("")}</div>
-      <h3>Move to</h3><div class="pp-to">${to.map(([q, l]) => `<button class="btn sm" data-pa="send:${q}">${l}</button>`).join("")}</div>
-      ${on || z === "ex" ? `<h3 id="ppCount">Counters</h3>${plCountersHTML(id)}` : ""}</div>`;
+      <h3>Move to</h3><div class="pp-to">${to.map(([q, l]) => `<button class="btn sm" data-pa="send:${q}">${l}</button>`).join("")}</div></div>`;
   },
-  counters(){ const k = plC(PP.id); return plHead("Counters", esc(plName(k))) + `<div class="pp-body">${plCountersHTML(PP.id)}</div>`; },
+  lands: plLandsHTML,
   player(){
-    return plHead("Life &amp; counters") + `<div class="pp-body"><div class="pp-life">${[-10, -5, -1].map(n => `<button data-pa="life:${n}">−${-n}</button>`).join("")}<b>${PL.life}</b>${[1, 5, 10].map(n => `<button data-pa="life:${n}">+${n}</button>`).join("")}</div>${plCountersHTML(0)}</div>`;
+    return plHead("Life") + `<div class="pp-body"><div class="pp-life">${[-10, -5, -1].map(n => `<button data-pa="life:${n}">−${-n}</button>`).join("")}<b>${PL.life}</b>${[1, 5, 10].map(n => `<button data-pa="life:${n}">+${n}</button>`).join("")}</div></div>`;
   },
+  /* First what to do, then with how many cards (one, unless you say so). */
   lib(){
-    const n = PL.z.lib.length, s = PP.n = Math.max(1, Math.min(PP.n, n || 1));
-    return plHead("Library", `${n} card${n === 1 ? "" : "s"}`) + `<div class="pp-body"><div class="pp-row"><span>Cards</span>${plStep()}<button class="btn sm" data-pa="n:=7">7</button></div>
-      <div class="pp-list"><button data-pa="drawn">${PL_ICO.hand}Draw ${s}</button><button data-pa="looktop">${PL_ICO.look}Look at the top ${s}</button><button data-pa="mill:gy">${PL_ICO.gy}Top ${s} to the graveyard</button><button data-pa="mill:ex">${PL_ICO.ex}Top ${s} to exile</button></div>
+    const n = PL.z.lib.length, a = PL_LIB.find(x => x.k === PP.act);
+    if (!a) return plHead("Library", `${n} card${n === 1 ? "" : "s"}`) + `<div class="pp-body"><div class="pp-list">${PL_LIB.map(x => `<button data-pa="libact:${x.k}" ${n ? "" : "disabled"}>${x.ico}${x.t}${I.right}</button>`).join("")}</div>
       <div class="pp-list"><button data-pa="search">${I.search}Search the whole library</button><button data-pa="shuffle">${PL_ICO.restart}Shuffle</button></div></div>`;
+    const s = PP.n = plClamp(1, PP.n, n || 1), many = s === 1 ? "" : "s";
+    return `<div class="pp-head"><button class="icon-btn" data-pa="libact" title="Back" aria-label="Back">${I.left}</button><h2>${a.t}</h2><span class="pl-gap"></span><button class="icon-btn" data-pa="panelclose" title="Close" aria-label="Close">${I.close}</button></div>
+      <div class="pp-body pp-many"><div class="pp-row"><span>How many cards?</span>${plStep()}</div><div class="pp-quick">${[1, 2, 3, 4, 5, 7, 10].filter(x => x <= n).map(x => `<button data-pa="n:=${x}" class="${x === s ? "on" : ""}">${x}</button>`).join("")}</div>
+      <button class="btn primary pp-go" data-pa="libgo">${a.ico}${a.go(s, many)}</button></div>`;
   },
   browse(){ const l = [...PL.z[PP.zone]].reverse().map(plC); return plHead(PLZ_NAME[PP.zone], `${l.length} card${l.length === 1 ? "" : "s"} · newest first`) + plGrid(l, "Nothing here.") + plDestHTML(PP.zone); },
   look(){ PP.ids = PP.ids.filter(id => PL.z.lib.includes(id)); return plHead("Top of the library", "", plStep()) + plGrid(PP.ids.map(plC), "Every card has found its place.") + plDestHTML("lib"); },
@@ -91,49 +98,52 @@ const PLP = {
     return plHead("Search the library", `${l.length}`) + plSearchBox("Name or type") + plGrid(l, "No cards match.") + plDestHTML("lib");
   },
   tokens(){
-    const own = (PL.d.tokens || []).map(t => t.card).filter(plMatch), made = (PP.made || []).map(m => m.card).filter(c => plMatch(c) && !own.some(o => sameToken(o, c)));
+    const {own: o0, made: m0} = plTokens(), own = o0.filter(plMatch), made = m0.filter(plMatch);
     const seen = new Set(), cards = PP.q.trim() ? [...PL.cards.values()].map(k => k.card).filter(c => c.id !== "own" && plMatch(c) && !seen.has(c.name) && seen.add(c.name)).slice(0, 30) : [];
     PP.list = [...own, ...made, ...cards];
     let i = 0; const box = (h, l) => l.length ? `<h3>${h}</h3><div class="pb-grid">${l.map(c => `<button class="pb" data-tokadd="${i++}" title="${esc(c.name)}"><span class="pb-n">${esc(c.name)}${c.pt ? `<br>${esc(c.pt)}` : ""}</span>${imgOf(c) ? `<img src="${esc(imgOf(c))}" alt="${esc(c.name)}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}</button>`).join("")}</div>` : "";
-    return plHead("Tokens &amp; copies") + plSearchBox("Search tokens, or any card to copy") + `<div class="pp-body">
+    return plHead("Tokens", HOVER.matches ? "Tap or drag onto the table" : "Tap, or hold and drag") + plSearchBox("Search tokens, or any card to copy") + `<div class="pp-body">
       <form class="cn-own" data-owntok><input name="n" maxlength="30" placeholder="Your own token: name" autocomplete="off" aria-label="Name of your own token"><input name="pt" maxlength="7" placeholder="1/1" autocomplete="off" aria-label="Power/toughness"><button class="btn sm">Add</button></form>
       ${box("In this deck", own)}${box("Made by your cards", made)}${PP.madeT ? `<p class="pp-empty quiet">Finding the tokens your cards make…</p>` : ""}${box("Copy a card", cards)}
       ${!PP.list.length && !PP.madeT ? `<p class="pp-empty">${PP.q ? "Nothing matches." : "No tokens in this deck yet. Make your own above, or search for a card to copy."}</p>` : ""}</div>`;
   },
   more(){
     const s = +UI.playSize || 100, last = PL_LAST && PL_LAST !== PL && PL_LAST.deck === PL.deck;
-    return plHead("Table") + `<div class="pp-body"><div class="pp-row"><span>Card size</span><span class="pp-step"><button data-pa="size:-10" ${s <= 60 ? "disabled" : ""} aria-label="Smaller cards">−</button><b>${s}%</b><button data-pa="size:10" ${s >= 220 ? "disabled" : ""} aria-label="Bigger cards">+</button></span></div>
-      <div class="pp-list"><button data-pa="untap">${PL_ICO.untap}Untap everything</button><button data-pa="tokens">${PL_ICO.token}Tokens &amp; copies</button><button data-pa="player">${PL_ICO.heart}Life &amp; counters</button></div>
-      <div class="pp-list">${PL.turn === 1 ? `<button data-pa="mull">${PL_ICO.mull}Mulligan: 7 new cards</button>` : ""}<button data-pa="restart">${PL_ICO.restart}Restart with a new hand</button>${last ? `<button data-pa="lastgame">${I.undo}Continue your last game</button>` : ""}</div>
-      <div class="pp-list two"><button data-pa="dice:20">Roll a d20</button><button data-pa="dice:6">Roll a d6</button><button data-pa="dice:2">Flip a coin</button></div></div>`;
+    return plHead("Table") + `<div class="pp-body"><div class="pp-row"><span>Card size (without zooming)</span><span class="pp-step"><button data-pa="size:-10" ${s <= 60 ? "disabled" : ""} aria-label="Smaller cards">−</button><b>${s}%</b><button data-pa="size:10" ${s >= 220 ? "disabled" : ""} aria-label="Bigger cards">+</button></span></div>
+      <div class="pp-list"><button data-pa="untap">${PL_ICO.untap}Untap everything</button><button data-pa="dice">${PL_ICO.dice}Dice</button>${plLoose().length ? `<button data-pa="ldgather">${PL_ICO.ld}Collect the lands into one pile</button>` : ""}${PL.z.ld.length ? `<button data-pa="ldspread">${PL_ICO.ld}Spread the lands out</button>` : ""}</div>
+      <div class="pp-list">${PL.turn === 1 ? `<button data-pa="mull">${PL_ICO.mull}Mulligan: 7 new cards</button>` : ""}<button data-pa="restart">${PL_ICO.restart}Restart with a new hand</button>${last ? `<button data-pa="lastgame">${I.undo}Continue your last game</button>` : ""}</div></div>`;
   }
 };
+/* The tokens your cards make (from Scryfall, once per deck). */
+function plTokensFind(){ const g = PL; return deckTokens(g.d).then(l => { g.made = l; if (PL === g && !g.closing) plMarks(); }); }
 function plTokensOpen(){
   plPanelOpen({kind: "tokens", madeT: true}); const mine = PP;
-  deckTokens(PL.d).then(l => { mine.made = l; }).catch(() => {}).then(() => { mine.madeT = false; if (PP === mine) plPanelRefresh(); });
+  plTokensFind().catch(() => {}).then(() => { mine.madeT = false; if (PP === mine) plPanelRefresh(); });
 }
 /* The card, big. */
+function plCardBig(k){ const src = plLarge(k); return `<div class="lk-card">${src ? `<img src="${esc(src)}" alt="${esc(plName(k))}" draggable="false" onerror="this.remove()">` : ""}<span class="pc-txt"><b>${esc(plName(k))}</b><small>${esc(k.card.type || "")}</small><em>${esc(k.card.text || "")}</em>${k.card.pt ? `<i>${esc(k.card.pt)}</i>` : ""}</span></div>`; }
 function plLookAt(k){
-  plPeekOff(); const l = $("#plLook"), src = plLarge(k);
-  l.innerHTML = `<div class="lk-card">${src ? `<img src="${esc(src)}" alt="${esc(plName(k))}" draggable="false" onerror="this.remove()">` : ""}<span class="pc-txt"><b>${esc(plName(k))}</b><small>${esc(k.card.type || "")}</small><em>${esc(k.card.text || "")}</em>${k.card.pt ? `<i>${esc(k.card.pt)}</i>` : ""}</span></div>${k.card.back ? `<button class="btn" data-pa="lookflip">${I.flip}Other side</button>` : ""}`;
+  plPeekOff(); const l = $("#plLook");
+  l.innerHTML = `${plCardBig(k)}${k.card.back ? `<button class="btn" data-pa="lookflip">${I.flip}Other side</button>` : ""}`;
   l._k = k; const was = !l.hidden; l.hidden = false;
   if (!was && !REDUCED.matches){ l.animate([{opacity: 0}, {opacity: 1}], {duration: 140}); l.firstChild.animate([{transform: "scale(.9)"}, {transform: "none"}], {duration: 200, easing: EASE}); }
 }
 /* Dragging a card out of a panel: with the mouse at once, with a finger after a short hold (so the list still scrolls). The panel steps aside. */
 let plGrab = null;
 function plPanelDown(e){
-  const b = e.target.closest("[data-pick]"); if (!b || PD || !e.isPrimary || (e.pointerType === "mouse" && e.button)) return;
-  const mouse = e.pointerType === "mouse", id = +b.dataset.pick; plGrab = {b, x: e.clientX, y: e.clientY, pid: e.pointerId};
+  const b = e.target.closest("[data-pick], [data-tokadd]"); if (!b || PD || !e.isPrimary || (e.pointerType === "mouse" && e.button)) return;
+  const mouse = e.pointerType === "mouse", id = +b.dataset.pick || 0, card = b.dataset.tokadd != null ? PP.list[+b.dataset.tokadd] : null; plGrab = {b, x: e.clientX, y: e.clientY, pid: e.pointerId};
   const start = ev => {
     if (!plGrab) return; const r = b.getBoundingClientRect(); plGrab = null; plPanelShow(false);
-    PD = {pid: e.pointerId, id, zone: plZoneOf(id), x0: ev.clientX, y0: ev.clientY, moved: false, slop: 0, panel: true, start: {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height / 2 - PG.oy, s: r.width / PG.W0}};
+    plPeekOff(); PD = {pid: e.pointerId, id, card, zone: card ? "tk" : plZoneOf(id), x0: ev.clientX, y0: ev.clientY, moved: false, slop: 0, panel: true, start: {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height / 2 - PG.oy, s: r.width / PG.W0}};
     plNoClick = performance.now() + 1500; plLift(ev);
   };
-  if (mouse) plGrab.go = start; else plGrab.t = setTimeout(() => start({clientX: plGrab ? plGrab.x : 0, clientY: plGrab ? plGrab.y : 0}), 260);
+  // a finger: hold to see it big, then move to drag it out
+  if (mouse) plGrab.go = start; else plGrab.t = setTimeout(() => { if (!plGrab) return; plGrab.held = true; plGrab.go = start; const k = card ? {card} : plC(id); if (k) plBig(k); navigator.vibrate?.(8); }, 280);
 }
 let plNoClick = 0;
 function plPanelMove(e){
   if (!plGrab || e.pointerId !== plGrab.pid) return; const far = Math.hypot(e.clientX - plGrab.x, e.clientY - plGrab.y);
-  if (plGrab.go){ if (far > 5) plGrab.go(e); } else if (far > 8){ clearTimeout(plGrab.t); plGrab = null; }
+  if (plGrab.go){ if (far > (plGrab.held ? 12 : 5)) plGrab.go(e); } else if (far > 8){ clearTimeout(plGrab.t); plGrab = null; }
 }
-const plPanelUp = () => { if (plGrab){ clearTimeout(plGrab.t); plGrab = null; } };
+const plPanelUp = () => { if (plGrab){ clearTimeout(plGrab.t); if (plGrab.held){ plPeekOff(); plNoClick = performance.now() + 400; } plGrab = null; } };

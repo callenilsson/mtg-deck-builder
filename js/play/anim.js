@@ -123,7 +123,7 @@ function plReturnFlight(){
   };
   for (const t of list){
     const opts = byUid.get(t.uid); if (!opts) continue;                    // added to the deck meanwhile: it just appears
-    const o = opts.find(x => x.p) || opts[0], p = o.p || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0, down: true}; used.add(o.k.id); if (!t.cut) left.add(t.uid);
+    const o = opts.find(x => x.p) || opts[0], ld = !o.p && PL.z.ld.includes(o.k.id) && plPileAt("ld"), p = o.p || (ld ? {x: PG.ox + ld.x, y: PG.oy + ld.y, w: PG.lw, rz: 0} : null) || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0, down: true}; used.add(o.k.id); if (!t.cut) left.add(t.uid);
     add(t.w, plTileCopy(t.ct), {x: p.x, y: p.y, rz: p.rz, ry: p.down ? 180 : 0, s: p.w / t.w}, {x: t.x, y: t.y, ry: p.down ? (Math.random() < .5 ? 360 : 0) : (Math.random() < .4 ? 360 : 0), s: 1}, Math.random() * spread, t.cut);          // (half under a heading or the bar: it fades into its place)
   }
   // cards whose place isn't in view leave towards it
@@ -152,7 +152,7 @@ function plRiffleLib(){
 }
 /* Mulligan and Restart: the change happens at once (and is one step to undo); on screen the cards gather, get shuffled, then the new hand is dealt. */
 function plStaged(kind, change){
-  plPanelClose(); plSelect(0); plHideSnack();
+  plPanelClose(); plSelect(0); plHideSnack(); if (kind === "restart" && !plCamHome()){ Object.assign(PCAM, {z: 1, u: 0, v: 0}); plCamDraw(true); }
   const src = [], ids = kind === "mull" ? PL.z.hand : [...PLE.keys()];
   for (const id of ids){
     const el = PLE.get(id), k = plC(id); if (!el || !el._t || el._gone || !k || (kind === "restart" && k.cmd && plZoneOf(id) === "cz")) continue;
