@@ -87,6 +87,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - `STEPS=dev/tests/sweep.json dev/test.sh /tmp/t W H [mobile]` — opens every window, checks it fits, and
   checks the headings and rails at every interface size. `dev/tests/anim.json` — card view open/close
   (no jumps, no blank or doubled frames, board spot empty while open).
+- `dev/tests/no-scroll.json`: moving, locking, dragging or removing cards never scrolls either side (board.js `HOLD`; only adding a card scrolls to it).
 - `dev/tests/views.json`: hiding either side, the dock and rail at every interface size, the Decks window (all lines must be "ok:").
 - Several runs at once: give each its own `PORT=` and output folder.
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see

@@ -78,7 +78,7 @@ body.dock .ph-fold,body.dock .ph-chip{display:none!important}      /* there the 
 
 .cw{display:flex;flex-direction:column;gap:5px;min-width:0;position:relative;container-type:inline-size}
 /* cards far off-screen aren't laid out or painted until you scroll near them (keeps redraws fast with big pools) */
-.panel-scroll .cw{content-visibility:auto;contain-intrinsic-size:auto var(--tile,180px) auto calc(var(--tile,180px) * 1.4 + 86px)}
+.panel-scroll .cw{content-visibility:auto;contain-intrinsic-size:auto var(--tile,180px) auto var(--h,calc(var(--tile,180px) * 1.4 + 86px))}
 .panel-scroll .cw.dragging,.panel-scroll .cw.landing{content-visibility:visible}
 .cw.ins-before::before,.cw.ins-after::before{content:"";position:absolute;top:2%;height:calc(var(--tile)*1.3);max-height:80%;width:4px;border-radius:3px;background:var(--gold);z-index:3}
 .cw.ins-before::before{left:-8px}.cw.ins-after::before{right:-8px}

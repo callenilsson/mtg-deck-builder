@@ -73,7 +73,7 @@ function adoptShownOrder(zone){
   const pos = new Map(shown.map((u, i) => [u, i]));
   const rest = d.cards.filter(c => !pos.has(c.uid));
   d.cards = [...d.cards.filter(c => pos.has(c.uid)).sort((a, b) => pos.get(a.uid) - pos.get(b.uid)), ...rest];
-  setSort(zone, "manual"); renderPanelTools(d);
+  setSort(zone, "manual"); DRAWN[zone] = "manual"; renderPanelTools(d);      // the order shown is the same: it keeps its place
   toast(`The ${zone === "deck" ? "deck" : "card pool"} is in “Your order” now, so you can arrange the cards`);
 }
 function clearMarks(){
@@ -168,12 +168,15 @@ function nearestSlot(grid, x, y){
   }
   return best;
 }
-/* Move the dragged card's place in the page; the cards around it glide to their new spots. */
+/* Move the dragged card's place in the page; the cards around it glide to their new spots. Going to the other side neither side scrolls:
+   the one it leaves closes the gap, the one it enters opens one where you point (or out of view, when its section is above). */
 function liveMove(grid, mutate){
-  const old = drag.el.parentElement;
+  const old = drag.el.parentElement, zOf = e => e.closest(".panel").dataset.zone, from = zOf(old), to = zOf(grid);
+  const places = from === to ? null : [placesOn(from, drag.uid), placesOn(to, drag.uid)];
   const els = [...new Set([...grid.querySelectorAll(".cw"), ...(old ? old.querySelectorAll(".cw") : [])])].filter(e => e !== drag.el);
   const rects = new Map(els.map(e => [e, e.getBoundingClientRect()]));
   mutate();
+  if (places){ keepPlace(from, places[0]); if (landingSpot(drag.uid)?.fade) keepPlace(to, places[1]); }
   if (REDUCED.matches) return;
   for (const [e, r] of rects){
     const n = e.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top;
@@ -181,29 +184,11 @@ function liveMove(grid, mutate){
   }
 }
 /* After a drop the lifted card glides into its new spot and settles (the board has re-rendered by then). */
-let LANDING = null;
 function landGhost(dr){
-  const g = dr.ghost, inner = g.querySelector(".ghost-in");
-  const el = document.querySelector(`#board .cw[data-uid="${dr.uid}"]`), ct = el && el.querySelector(".ct");
-  const unhide = () => { LANDING = null; document.querySelectorAll("#board .cw.landing").forEach(e => e.classList.remove("landing")); };
-  if (!ct || REDUCED.matches){ g.remove(); unhide(); return; }
-  el.classList.add("landing");
-  // if the card's final place is out of view (e.g. a sorted side put it elsewhere), that side glides there and the
-  // lifted card follows its spot every frame, then settles into it
-  const ms = Math.max(240, glideScroll(scrollGoal(el), el));
-  const from = g.getBoundingClientRect(), t0 = performance.now(), ease = p => 1 - Math.pow(1 - p, 3);
-  if (inner){ inner.style.transform = "scale(1)"; inner.style.boxShadow = "0 0 0 0 rgba(0,0,0,0)"; }
-  g.style.transformOrigin = "0 0";
-  const step = now => {
-    if (!g.isConnected) return;
-    const p = Math.min(1, (now - t0) / ms), e = ease(p), to = ct.getBoundingClientRect();
-    const x = from.left + (to.left - from.left) * e, y = from.top + (to.top - from.top) * e;
-    const sx = (from.width + (to.width - from.width) * e) / from.width, sy = (from.height + (to.height - from.height) * e) / from.height;
-    g.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})`;
-    if (p < 1) requestAnimationFrame(step);
-    else { unhide(); g.remove(); if (dr.zoneChanged) landPulse(el); }
-  };
-  requestAnimationFrame(step);
+  const inner = dr.ghost.querySelector(".ghost-in"); if (LANDING.get(dr.uid) !== dr.ghost) return;
+  if (REDUCED.matches){ landTile(dr.uid); return; }
+  inner.style.transform = "scale(1)"; inner.style.boxShadow = "0 0 0 0 rgba(0,0,0,0)";
+  flyTo(dr.uid, dr.ghost, dr.ghost.getBoundingClientRect(), 260, 0, el => dr.zoneChanged && landPulse(el));
 }
 function autoScroll(){
   if (!drag) return;
@@ -220,9 +205,9 @@ function autoScroll(){
 function endDrag(commit){
   if (drag && commit) hitTest();
   const dr = drag; drag = null; if (dr.raf) cancelAnimationFrame(dr.raf);
-  if (dr.kind === "card"){ LANDING = dr.uid; dr.el.classList.add("landing"); setTimeout(() => landGhost(dr), 0); } else dr.ghost.remove();
+  if (dr.kind === "card"){ liftTile(dr.uid, dr.ghost); setTimeout(() => landGhost(dr), 0); } else dr.ghost.remove();
   dr.el.classList.remove("dragging", "lifted");
-  if (!commit && dr.kind === "card") renderBoard();
+  if (!commit && dr.kind === "card") renderBoard(dr.uid);
   document.body.classList.remove("is-dragging");
   clearMarks();
   suppressClick = true; setTimeout(() => suppressClick = false, 80);
@@ -230,15 +215,15 @@ function endDrag(commit){
   if (commit && !dr.target && dr.ghost.classList.contains("denied")) toast("Locked cards stay in the deck. Unlock it first to move it.");
   if (commit && dr.btnZone && findCard(dr.uid) && findCard(dr.uid).zone !== dr.btnZone){       // dropped on the other side's button
     const d = cur(), c = findCard(dr.uid);
-    if (c.locked){ toast("Locked cards stay in the deck. Unlock it first to move it."); renderBoard(); return; }
-    c.zone = dr.btnZone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); limitWarn(c); return;
+    if (c.locked){ toast("Locked cards stay in the deck. Unlock it first to move it."); renderBoard(dr.uid); return; }
+    c.zone = dr.btnZone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(dr.uid); limitWarn(c); return;
   }
   if (!commit || !dr.target) return;
   const d = cur();
   if (dr.kind === "card"){
     const c = findCard(dr.uid); if (!c){ renderBoard(); return; }
     const panel = dr.el.closest(".panel"), zone = panel ? panel.dataset.zone : c.zone;
-    if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); renderBoard(); return; }
+    if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); renderBoard(dr.uid); return; }
     // the card already sits where it was dropped: read its new neighbours from the page
     const near = (el, dir) => { let s = el[dir]; while (s && !(s.classList && s.classList.contains("cw") && s.dataset.uid)) s = s[dir]; return s && s.dataset.uid; };
     const prevU = near(dr.el, "previousElementSibling"), nextU = near(dr.el, "nextElementSibling");
@@ -248,9 +233,9 @@ function endDrag(commit){
     let j = prevU ? d.cards.findIndex(k => k.uid === prevU) + 1 : nextU ? d.cards.findIndex(k => k.uid === nextU) : d.cards.length;
     if (j < 0) j = d.cards.length;
     d.cards.splice(j, 0, c);
-    if (was === zone && d.cards.indexOf(c) === oldIdx){ renderBoard(); if (DS.renderAfterDrag){ DS.renderAfterDrag = false; render(); } return; }
+    if (was === zone && d.cards.indexOf(c) === oldIdx){ renderBoard(dr.uid); if (DS.renderAfterDrag){ DS.renderAfterDrag = false; render(); } return; }
     DS.renderAfterDrag = false;
-    touch(d); renderAll();
+    touch(d); renderAll(dr.uid);
     if (was !== zone) limitWarn(c);
   } else {
     const o = d.typeOrder.filter(t => t !== dr.type);

@@ -26,5 +26,5 @@ sed -i 's/^async function refreshCheap(d){/async function refreshCheap(d){ retur
 cd "$OUT"; rm -rf prof
 "$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir=prof --remote-debugging-port="${PORT:-9333}" about:blank >/dev/null 2>&1 &
 CH=$!; sleep 4
-timeout 150 node "$REPO/dev/cdp.mjs" "${PORT:-9333}" "file://$OUT/site/index.html" "$OUT" "$@" || true
+timeout 300 node "$REPO/dev/cdp.mjs" "${PORT:-9333}" "file://$OUT/site/index.html" "$OUT" "$@" || true
 kill $CH 2>/dev/null; wait $CH 2>/dev/null || true

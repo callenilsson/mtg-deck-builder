@@ -17,7 +17,7 @@ function tokenBoxHTML(d, zone){
   const shown = fl ? toks.filter(k => matchesFilter(k, zone)) : toks;
   if (fl && !shown.length) return "";
   const fk = zone + ":Token", folded = !!(UI.collapsed || {})[fk];
-  const tiles = shown.map(k => `<div class="cw tok" data-tok="${k.uid}">
+  const tiles = shown.map(k => `<div class="cw tok${LANDING.has("tok:" + k.uid) ? " landing" : ""}" data-tok="${k.uid}">
       <div class="ct" data-img="${esc(largeOf(k.card))}" title="${esc(k.card.custom && k.card.custom.name ? k.card.custom.name + " (" + k.card.name + ")" : k.card.name)}"><span class="ct-name">${esc(k.card.name)}</span>
         ${k.card.custom ? `<span class="custom-tag" title="Custom art or name">${I.brush}</span>` : ""}
         <img src="${esc(imgOf(k.card))}" ${srcsetAttr(k.card)} alt="${esc(k.card.name)}" loading="lazy" draggable="false" onerror="this.remove()">${qtyHTML(k)}</div>
@@ -40,7 +40,7 @@ function addToken(card, zone, keep){
 function moveToken(u){
   const d = cur(); if (guard(d)) return;
   const k = (d.tokens || []).find(x => x.uid === u); if (!k) return;
-  animateBoard(() => { k.zone = tokZone(k) === "deck" ? "options" : "deck"; touch(d); renderBoard(); renderStats(); }, {reveal: "tok:" + u});
+  animateBoard(() => { k.zone = tokZone(k) === "deck" ? "options" : "deck"; touch(d); renderBoard(); renderStats(); }, {moved: "tok:" + u});
   toast(`${k.card.name} moved to the ${k.zone === "deck" ? "deck" : "card pool"}`);
 }
 function removeToken(u){

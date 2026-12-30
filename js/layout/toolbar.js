@@ -29,6 +29,7 @@ function applyZoom(){
   // until it fills the column (further when that side has more room, or is alone); elsewhere the screen's normal size
   const base = isPhone() ? Math.max(64, Math.min(200, Math.floor(((innerWidth - 12) / 2 - 30) * .7))) : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tile")) || 180);
   board.style.setProperty("--tile", Math.round(base * z) + "px");
+  forgetTileHeights();
   $("#top").style.setProperty("--tile", Math.round(base * z) + "px");
   $("#addModal").style.setProperty("--tile", Math.round(base * z) + "px");   // Add cards shows cards at the same size as the board
   const sz = `(max-width:820px) 46vw, ${Math.round(base * z)}px`;
@@ -62,7 +63,7 @@ document.addEventListener("click", e => {
 addEventListener("resize", applyZoom);
 function applyUiZoom(){
   const z = Math.max(.4, Math.min(2, (+UI.uiz || 100) / 100));
-  document.documentElement.style.setProperty("--uiz", z);
+  document.documentElement.style.setProperty("--uiz", z); forgetTileHeights();
   $("#uiZoomVal").textContent = Math.round(z * 100) + "%";
   document.querySelectorAll("[data-ustep]").forEach(b => b.disabled = +b.dataset.ustep < 0 ? z <= .4 : z >= 2);
   if (V) layoutFlow();

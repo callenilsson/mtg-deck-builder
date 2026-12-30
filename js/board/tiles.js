@@ -30,7 +30,7 @@ function qtyHTML(c){
 function tileHTML(c, over, d){
   const inDeck = c.zone === "deck";
   const lock = inDeck ? `<button data-act="lock" class="${c.locked ? "on" : ""}" title="${c.locked ? "Unlock" : "Lock as a final pick"}">${c.locked ? I.lock : I.unlock}</button>` : "";
-  return `<div class="cw${c.uid === LANDING ? " landing" : ""}${over ? " over" : ""}${c.locked ? " locked" : ""}${isPricey(c.card) ? " pricey" : ""}" data-uid="${c.uid}">
+  return `<div class="cw${LANDING.has(c.uid) ? " landing" : ""}${over ? " over" : ""}${c.locked ? " locked" : ""}${isPricey(c.card) ? " pricey" : ""}" data-uid="${c.uid}">
     <div class="ct" data-img="${esc(largeOf(c.card))}" title="${esc(c.card.name)}">
       <span class="ct-name">${esc(c.card.name)}</span>
       ${c.card.custom ? `<span class="custom-tag" title="Custom art or name">${I.brush}</span>` : ""}

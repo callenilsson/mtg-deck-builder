@@ -5,7 +5,8 @@ function setFolded(key, on){
   UI.collapsed = UI.collapsed || {};
   if (on) UI.collapsed[key] = true; else delete UI.collapsed[key];
   saveUI();
-  const [zone, t] = key.split(":"), box = document.querySelector(`.panel[data-zone="${zone}"] .box[data-type="${t}"]`);
+  const [zone, t] = key.split(":"); delete HOLD[zone];
+  const box = document.querySelector(`.panel[data-zone="${zone}"] .box[data-type="${t}"]`);
   if (box){ box.classList.toggle("collapsed", on); box.querySelector(".box-head").title = `${on ? "Show" : "Hide"} ${PLURAL[t].toLowerCase()}`; }
   markJump();
 }

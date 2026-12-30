@@ -1,6 +1,6 @@
 "use strict";
 /* render(): draws everything for the active deck. */
-function renderAll(){ renderBoard(); renderHeader(); renderDecks(); }
+function renderAll(moved){ renderBoard(moved); renderHeader(); renderDecks(); }
 function normalizeStacks(d){
   if (!d || !isMine(d)) return false;
   const seen = new Map(); let merged = false;

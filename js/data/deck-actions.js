@@ -1,7 +1,7 @@
 "use strict";
 /* Changing cards in a deck: lock, build around, move between pool and deck, copies, remove. */
 function findCard(u){ const d = cur(); return d && d.cards.find(c => c.uid === u); }
-function toggleLock(u){ const c = findCard(u); if (!c || guard()) return; animateBoard(() => { c.locked = !c.locked; toLockEdge(cur(), c); touch(cur()); renderBoard(); renderHeader(); }); }
+function toggleLock(u){ const c = findCard(u); if (!c || guard()) return; animateBoard(() => { c.locked = !c.locked; toLockEdge(cur(), c); touch(cur()); renderBoard(u); renderHeader(); }, {moved: u}); }
 /* Locked cards come first in each section: a card just locked goes after the last locked one, a card just unlocked right after them too (first of the rest). */
 function toLockEdge(d, c){
   const same = k => k !== c && k.zone === c.zone && k.bucket === c.bucket;
@@ -15,8 +15,8 @@ function moveOther(u){ const c = findCard(u); if (c) moveZone(u, c.zone === "dec
 function moveZone(u, zone){
   const d = cur(), c = findCard(u); if (!c || c.zone === zone || guard(d)) return;
   if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); return; }
-  // it joins the end of its type on the other side; that side scrolls to show it landing
-  animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {reveal: u});
+  // it joins the end of its type on the other side; nothing scrolls
+  animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {moved: u});
   if (zoneHidden(zone)) toast(`${c.card.name} moved to the ${zone === "deck" ? "deck" : "card pool"}`);
   limitWarn(c);
 }
