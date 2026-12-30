@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="css/responsive.css?v=20261221002622">
 <link rel="stylesheet" href="css/commander-panel.css?v=20261221002622">
 <link rel="stylesheet" href="css/dock.css?v=20261221002622">
+<link rel="stylesheet" href="css/play.css?v=20261221002622">
 <link rel="stylesheet" href="css/interface-size.css?v=20261221002622">
 </head>
 <body>
@@ -48,6 +49,7 @@
       <div class="cmds" id="cmds"></div>
       <div class="top-actions">
         <button class="card-plus-btn" id="addAny" title="Add cards: EDHREC picks for your commander, or search any card"><span class="card-plus-ico">+</span><span class="label-wide">Add cards</span><span class="label-s">Add</span></button>
+        <button class="btn" id="playBtn" data-play title="Play this deck: your cards on a table, no rules, put anything anywhere"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg><span class="label">Play</span></button>
         <button class="btn" id="drawHandTop" data-drawhand title="Deal a random opening hand from this deck and play a few turns"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-12 7.5 12.5)"/><rect x="9" y="4" width="9" height="13" rx="1.5"/><path d="M13.5 8.5v4M11.5 10.5h4"/></svg><span class="label">Test hand</span><span class="label-s">Test</span></button>
         
         <button class="btn phone-only" id="statsBtn" title="Deck stats and odds"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="label">Stats</span></button>
@@ -105,6 +107,7 @@
 <div class="scrim" id="handScrim" hidden><div class="modal handm" id="handModal" role="dialog" aria-modal="true" aria-label="Test hand"></div></div>
 <div class="scrim" id="pdfScrim" hidden><div class="modal pdfm" id="pdfModal" role="dialog" aria-modal="true"></div></div>
 <div class="scrim" id="confirmScrim" hidden><div class="modal confirm" id="confirmModal" role="alertdialog" aria-modal="true"></div></div>
+<div id="play" role="dialog" aria-modal="true" aria-label="Play this deck" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <button id="updateBar" hidden>New version available · <b>Reload</b></button>
 
@@ -176,6 +179,13 @@
 <script src="js/drive/panel.js?v=20261221002622"></script>
 <script src="js/test-hand/simulate.js?v=20261221002622"></script>
 <script src="js/test-hand/window.js?v=20261221002622"></script>
+<script src="js/play/state.js?v=20261221002622"></script>
+<script src="js/play/table.js?v=20261221002622"></script>
+<script src="js/play/drag.js?v=20261221002622"></script>
+<script src="js/play/counters.js?v=20261221002622"></script>
+<script src="js/play/panels.js?v=20261221002622"></script>
+<script src="js/play/anim.js?v=20261221002622"></script>
+<script src="js/play/open.js?v=20261221002622"></script>
 <script src="js/layout/scrims.js?v=20261221002622"></script>
 <script src="js/app/install.js?v=20261221002622"></script>
 <script src="js/app/update.js?v=20261221002622"></script>
