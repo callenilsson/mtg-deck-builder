@@ -1,7 +1,7 @@
 "use strict";
 /* Play: real 3D dice drawn on small canvases (no library): the shapes, their numbers, turning and lighting. */
-/* [die, numbers]: every new die takes the next color, so you can tell them apart */
-const DIE_COLORS = [["#ece2c8", "#2b2438"], ["#a92a35", "#fff1dc"], ["#2b55b4", "#f2f6ff"], ["#1b7f58", "#effff6"], ["#6d3fc0", "#f8f1ff"], ["#d8952b", "#2d1c04"], ["#2d3144", "#e9bd62"]];
+/* [die, numbers, name]: every new die takes the next color, so you can tell them apart, unless you chose one for all (UI.playDieC) */
+const DIE_COLORS = [["#ece2c8", "#2b2438", "Ivory"], ["#a92a35", "#fff1dc", "Red"], ["#2b55b4", "#f2f6ff", "Blue"], ["#1b7f58", "#effff6", "Green"], ["#6d3fc0", "#f8f1ff", "Purple"], ["#d8952b", "#2d1c04", "Gold"], ["#2d3144", "#e9bd62", "Black"]];
 /* scale: how big it is drawn; num: size of the numbers; tx, ty: seen a little from the front, so the value on top catches the light and you also see a side */
 const DIE_LOOK = {6: {scale: 1.1, num: 0, tx: -.5, ty: .34}, 8: {scale: 1.06, num: .56, tx: -.24, ty: .16}, 10: {scale: 1.06, num: .5, tx: -.2, ty: .14}, 12: {scale: 1.02, num: .56, tx: -.2, ty: .14}, 20: {scale: 1.05, num: .52, tx: -.13, ty: .08}};
 /* The die for a number: the smallest one that has it. */
@@ -59,6 +59,7 @@ function qFrom(m){
 }
 /* How a die lies when it shows a value: that side towards you, its number upright, tipped a little; spin: turned a bit by hand. */
 function dieRest(n, v, spin = 0){
+  v = Math.min(v, n);
   const f = dieGeo(n).by[v] || dieGeo(n).by[1], k = DIE_LOOK[n];
   return qMul(qMul(qAxis([0, 0, 1], spin), qMul(qAxis([1, 0, 0], k.tx), qAxis([0, 1, 0], k.ty))), qFrom([f.rt, f.up, f.n]));
 }
@@ -66,8 +67,8 @@ function dieRest(n, v, spin = 0){
 const dieRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const DIE_LIGHT = v3.unit([-.42, .72, .72]), DIE_SHINE = v3.unit([-.21, .36, .9]);
 const PIPS = {1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]]};
-/* r: the die's radius on screen, box: the canvas's size (both in css px). */
-function dieDraw(cv, n, q, color, r, box){
+/* v: above 20 the die keeps its shape, and the side marked 20 shows that number instead. r: the die's radius on screen, box: the canvas's size (both in css px). */
+function dieDraw(cv, n, q, color, r, box, v = 0){
   const px = Math.min(3, devicePixelRatio || 1), W = Math.round(box * px); if (cv.width !== W){ cv.width = cv.height = W; }
   const g = cv.getContext("2d"), geo = dieGeo(n), look = DIE_LOOK[n], R = r * look.scale * px, M = qRows(q), [base, ink] = DIE_COLORS[color % DIE_COLORS.length], rgb = dieRGB(base), dark = rgb[0] + rgb[1] + rgb[2] < 200;
   const turn = p => [v3.dot(M[0], p), v3.dot(M[1], p), v3.dot(M[2], p)], P = geo.pts.map(turn), C = W / 2;
@@ -84,7 +85,7 @@ function dieDraw(cv, n, q, color, r, box){
     const a = turn(f.rt), u = turn(f.up); g.save(); g.transform(a[0], -a[1], -u[0], u[1], x, y); g.fillStyle = ink; g.globalAlpha = Math.min(1, .35 + m[2]);
     if (n === 6) for (const [i, j] of PIPS[f.v]){ g.beginPath(); g.arc(i * R * .3, j * R * .3, R * .1, 0, 7); g.fill(); }
     else {
-      const s = R * look.num, dy = s * (n === 8 || n === 20 ? .1 : .05); g.font = `800 ${s}px Inter, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(f.v, 0, dy);
+      const big = n === 20 && f.v === 20 && v > 20, txt = big ? v : f.v, s = R * look.num * (txt > 99 ? .74 : 1), dy = s * (n === 8 || n === 20 ? .1 : .05); g.font = `800 ${s}px Inter, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 0, dy);
       if (n > 8 && (f.v === 6 || f.v === 9)) g.fillRect(-s * .24, dy + s * .42, s * .48, s * .08);
     }
     g.restore();

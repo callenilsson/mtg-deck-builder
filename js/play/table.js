@@ -13,6 +13,7 @@ const PL_ICO = {
   look: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>',
   dice: '<svg class="i" viewBox="0 0 24 24"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.400z"/><path d="M12 7.300l4.600 7.900H7.400zM12 2.800v4.500M20 16.600l-3.400-1.400M4 16.600l3.400-1.400"/></svg>',
   roll: '<svg class="i" viewBox="0 0 24 24"><rect x="4.500" y="8.500" width="11" height="11" rx="2.400" transform="rotate(-14 10 14)"/><path d="M8.300 12.200h.01M11.700 15.800h.01" style="stroke-width:2.600"/><path d="M14 4.300a7 7 0 0 1 6.300 6.400"/><path d="M18 8.700l2.300 2.200 2-2.400"/></svg>',
+  pick: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3.500 2.600"/><path d="M8.500 12.200l2.600 2.600 4.600-5.200"/></svg>',
   link: '<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3.200-3.200a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.200 3.200a4 4 0 0 0 5.700 5.700L12 17.700"/></svg>',
   unlink: '<svg class="i" viewBox="0 0 24 24"><path d="M15.500 14.200l3.400-3.400a4 4 0 0 0-5.700-5.700L11 7.300M8.500 9.800l-3.400 3.400a4 4 0 0 0 5.700 5.700L13 16.700M4 4l16 16"/></svg>',
   heart: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor"/></svg>',
@@ -52,10 +53,10 @@ function plBuild(){
       <button class="pl-b" data-pa="restart" title="Restart: gather every card, shuffle and deal a new hand" aria-label="Restart">${PL_ICO.restart}<span class="w2">Restart</span></button>
       <button class="pl-b" data-pa="more" title="More: card size, mulligan, untap everything…" aria-label="More">${PL_ICO.dots}</button>
     </div>
-    <div class="pl-keep" id="plKeep" hidden></div><div class="pl-snack" id="plSnack" hidden></div></div>
+    <div class="pl-keep" id="plKeep" hidden></div><div class="pl-snack" id="plSnack" hidden></div><div class="pl-pickbar" id="plPickBar" role="toolbar" hidden></div></div>
     <div class="pl-tools" id="plTools" role="toolbar" hidden></div><div class="pl-tools pl-dietools" id="plDieTools" role="toolbar" hidden></div><div class="pl-peek" id="plPeek" hidden></div>
     <div class="pl-shade" id="plShade" hidden></div><div class="pl-panel" id="plPanel" role="dialog" hidden></div><div class="pl-look" id="plLook" hidden></div>`;
-  document.querySelectorAll("#plDiceBtn canvas").forEach((cv, i) => dieDraw(cv, i ? 6 : 20, dieRest(i ? 6 : 20, i ? 5 : 20, i ? .12 : -.1), i ? 0 : 4, 24, 64));
+  plDiceBtnDraw();
 }
 /* ---------------- Places ---------------- */
 function plMeasure(){
@@ -89,7 +90,7 @@ function plMeasure(){
   g.up = Math.max(g.hw * 1.12, Math.min(W * .56, (H - top) * (land ? .74 : .4) / R, 270));
   plCamSet(); g.W0 = Math.ceil(Math.max(g.hw, g.bw, g.pw, wide ? 0 : g.up * .8)); g.H0 = g.W0 * R;           // elements are made at the biggest size used and scaled down: always sharp
   const s = $("#play").style;
-  s.setProperty("--w0", g.W0 + "px"); s.setProperty("--h0", g.H0 + "px"); s.setProperty("--ks", (g.W0 / g.bw).toFixed(4)); s.setProperty("--ku", (g.W0 / g.up).toFixed(4)); s.setProperty("--dr", g.dr + "px"); s.setProperty("--plz", z);
+  s.setProperty("--w0", g.W0 + "px"); s.setProperty("--h0", g.H0 + "px"); s.setProperty("--ks", (g.W0 / g.bw).toFixed(4)); s.setProperty("--ks3", (g.W0 / g.pw).toFixed(3)); s.setProperty("--ku", (g.W0 / g.up).toFixed(4)); s.setProperty("--dr", g.dr + "px"); s.setProperty("--plz", z);
   for (const k in g.pile){
     const el = $(`#plStage [data-pz="${k}"]`), p = g.pile[k];
     Object.assign(el.style, {left: p.x - g.pw / 2 + "px", top: p.y - g.pw * R / 2 + "px", width: g.pw + "px", height: g.pw * R + "px"});
@@ -189,7 +190,7 @@ function plFaceHTML(k){
 function plNewEl(k){
   const el = document.createElement("div"); el.className = "pc"; el.dataset.pc = k.id;
   el.innerHTML = `<div class="pc-in"><div class="pc-f"><div class="pc-face">${plFaceHTML(k)}</div><div class="pc-back"></div></div></div>`;
-  el._in = el.firstChild; el._f = el._in.firstChild; el._back = el._f.lastChild; el._src = plImg(k);
+  el._in = el.firstChild; el._f = el._in.firstChild; el._back = el._f.children[1]; el._src = plImg(k);
   PLE.set(k.id, el); $("#plStage").appendChild(el); return el;
 }
 function plPut(el, t){
@@ -244,7 +245,8 @@ function plLayout(o = {}){
     if (el._zone !== t.zone && !still){ el.style.zIndex = 900 + (t.z % 100); clearTimeout(el._zT); el._zT = setTimeout(() => { el.style.zIndex = el._t.z; }, 300 + delay); }
     else if (!el._zT || el._zone === t.zone){ clearTimeout(el._zT); el.style.zIndex = t.z; }
     el._zone = t.zone; el.className = `pc in-${t.zone}${still ? " still" : ""}${el._down ? " down" : ""}${id === plSel ? " sel" : ""}${k.tap && t.zone === "bf" ? " tapped" : ""}`;
-    plPut(el, t);
+    plPut(el, t); if (PLS && PLS.has(id)) el.classList.add("picked");
+    const tax = k.cast && t.zone === "cz" ? "+" + 2 * k.cast : ""; if ((el._f.dataset.tax || "") !== tax) el._f.dataset.tax = tax;
     if (el._down !== t.down || el._src !== plImg(k)) plFlip(el, t.down, k, delay);
   }
   plDiceLayout(still || o.drag);
@@ -257,7 +259,7 @@ function plDraw(o){
   if (!PL) return;
   if (plSel && !(PL.cards.has(plSel) && ["bf", "hand", "cz"].includes(plZoneOf(plSel)))) plSelect(0);
   if (plDieSel && !plDie(plDieSel)) plDieSelect(0);
-  plLayout(o); plMarks(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
+  plLayout(o); plMarks(); if (PLS) plPickDraw(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
 }
 function plMarks(){
   const z = PL.z, n = {lib: z.lib.length + (plHold ? z.hand.length : 0), gy: z.gy.length, ex: z.ex.length, cz: z.cz.length, tk: plTokPile().length};
@@ -274,7 +276,7 @@ function plMarks(){
 }
 /* Right after an opening hand is dealt: keep it, or shuffle it back for seven new cards. */
 function plKeepBar(){
-  const k = $("#plKeep"), on = !PL.kept && PL.turn === 1 && !plHold && PL.z.hand.length > 0;
+  const k = $("#plKeep"), on = !PLS && !PL.kept && PL.turn === 1 && !plHold && PL.z.hand.length > 0;
   if (!on){ k.hidden = true; return; }
   const lands = PL.z.hand.filter(id => plLand(plC(id))).length;
   k.innerHTML = `<span><b>${lands} land${lands === 1 ? "" : "s"}</b>${PL.mull ? `<small>Mulligan ${PL.mull}</small>` : "<small>Opening hand</small>"}</span><button class="btn" data-pa="mull" title="Shuffle this hand back and draw 7 new cards">Mulligan</button><button class="btn primary" data-pa="keep">Keep</button>`;
@@ -288,8 +290,9 @@ function plSnack(text, acts, stay){
 }
 function plHideSnack(){ clearTimeout(plSnackT); if (PLK) plLinkOff(); const s = $("#plSnack"); if (s){ s.hidden = true; $("#plKeep").classList.remove("away"); } }
 /* A new turn: its number passes over the table for a moment. */
-function plTurnFx(n){
-  $("#play .pl-turnfx")?.remove(); if (REDUCED.matches) return; const f = PG.bf, el = document.createElement("div"); el.className = "pl-turnfx"; el.innerHTML = `<i></i><b>Turn ${n}</b><i></i>`;
+const plTurnFx = n => plBanner(`Turn ${n}`);
+function plBanner(text){
+  $("#play .pl-turnfx")?.remove(); if (REDUCED.matches) return; const f = PG.bf, el = document.createElement("div"); el.className = "pl-turnfx"; el.innerHTML = `<i></i><b>${text}</b><i></i>`;
   Object.assign(el.style, {left: f.x + f.w / 2 + "px", top: f.y + f.h * .42 + "px"}); $("#play .pl-in").appendChild(el); const T = "translate(-50%,-50%)";
   el.animate([{opacity: 0, transform: T + " scale(.86)"}, {opacity: 1, transform: T, offset: .2, easing: "linear"}, {opacity: 1, transform: T + " scale(1.02)", offset: .68, easing: "ease-in"}, {opacity: 0, transform: T + " scale(1.06)"}], {duration: 1000, easing: "ease-out"}).onfinish = () => el.remove();
 }

@@ -8,8 +8,9 @@ const plC = id => PL.cards.get(id);
 const plZoneOf = id => Object.keys(PL.z).find(z => PL.z[z].includes(id)) || null;
 const plLand = k => /\bLand\b/.test(String(k.card.type || "").split("//")[0]);
 /* One card on the table. x, y: its middle on the battlefield, 0–1 across and down, so it keeps its place when the screen turns.
+   cast: times the commander was played from the command zone.
    Library: first = top. Graveyard, exile: last = on top. Battlefield: last = in front. on: the card it hangs on (links.js). */
-function plMake(card, o){ const k = {id: ++PL.seq, uid: null, card, tok: false, cmd: false, x: .5, y: .5, tap: false, down: false, alt: false, on: 0, ...o}; PL.cards.set(k.id, k); return k; }
+function plMake(card, o){ const k = {id: ++PL.seq, uid: null, card, tok: false, cmd: false, x: .5, y: .5, tap: false, down: false, alt: false, on: 0, cast: 0, ...o}; PL.cards.set(k.id, k); return k; }
 function plMix(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function plNewGame(d){
   PL = {deck: d.id, d, seq: 0, cards: new Map(), z: {lib: [], hand: [], bf: [], gy: [], ex: [], cz: []}, dice: [], turn: 1, life: 40, mull: 0, kept: false, undo: []};
@@ -46,7 +47,8 @@ function plTake(id){ for (const z in PL.z){ const i = PL.z[z].indexOf(id); if (i
 function plMoveTo(ids, zone, at){
   const list = PL.z[zone]; let from = null;
   ids.forEach((id, i) => {
-    const k = plC(id); if (k.on) Object.assign(k, plXY(k), {on: 0}); if (zone !== "bf") plLetGo(id); from = plTake(id);
+    const k = plC(id); if (k.on) Object.assign(k, plXY(k), {on: 0}); if (zone !== "bf") plLetGo(id); from = plTake(id); if (from === "cz" && zone === "bf") k.cast++;
+    if (k.tok && zone !== "bf"){ PL.cards.delete(id); PL.dice = PL.dice.filter(d => d.on !== id); return; }          // tokens and copies that leave the table are gone
     if (from === "hand" && zone !== "lib") PL.kept = true;           // started playing: the Keep / Mulligan choice goes away
     if (zone !== "bf"){ k.tap = false; if (zone !== "ex") k.down = false; if (zone === "lib" || zone === "hand" || zone === "gy") k.alt = false; }
     if (zone !== "bf") PL.dice = PL.dice.filter(d => d.on !== id);
@@ -87,6 +89,7 @@ function plAddToken(card){
 const plTokens = () => { const own = (PL.d.tokens || []).map(t => t.card), made = (PL.made || []).map(m => m.card).filter(c => !own.some(o => sameToken(o, c))); return {own, made}; };
 function plTokPile(){ const {own, made} = plTokens(), all = [...own, ...made], top = PL.tok || all[0]; return top ? [top, ...all.filter(c => c !== top && !sameToken(c, top))] : []; }
 function plRemove(id){ plAct(() => { plLetGo(id); plTake(id); PL.cards.delete(id); PL.dice = PL.dice.filter(d => d.on !== id); }); }        // tokens and copies only
+function plHandSort(){ plAct(() => PL.z.hand.sort((a, b) => { const x = plC(a).card, y = plC(b).card, l = c => plLand({card: c}) ? 0 : 1; return l(x) - l(y) || (x.cmc || 0) - (y.cmc || 0) || x.name.localeCompare(y.name); })); }
 /* ---------------- New hands ---------------- */
 function plMulligan(){
   if (!PL.z.hand.length && !PL.z.lib.length) return;
@@ -97,7 +100,7 @@ function plRestart(){
     const all = [...PL.cards.values()], lib = [], cz = [];
     for (const k of all){
       if (k.tok){ PL.cards.delete(k.id); continue; }
-      Object.assign(k, {tap: false, down: false, alt: false, on: 0}); (k.cmd ? cz : lib).push(k.id);
+      Object.assign(k, {tap: false, down: false, alt: false, on: 0, cast: 0}); (k.cmd ? cz : lib).push(k.id);
     }
     plMix(lib); PL.z = {hand: lib.splice(0, 7), lib, bf: [], gy: [], ex: [], cz}; PL.dice = [];
     Object.assign(PL, {turn: 1, life: 40, mull: 0, kept: false});

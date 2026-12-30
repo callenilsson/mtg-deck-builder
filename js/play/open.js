@@ -5,7 +5,7 @@ function openPlay(){
   if (!d.cards.some(c => c.zone === "deck")){ toast("Add cards to the deck first"); return; }
   closePanelMenu(); closeSizeMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
   const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
-  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; PLK = 0; plHold = true;
+  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; PLK = 0; plPickEnd(); plHold = true;
   $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
   root.hidden = false; root.classList.remove("nolib"); root.classList.add("opening", "nolib"); document.body.classList.add("playing");
   // the game is dealt once the places are known; the last one stays available
@@ -23,7 +23,7 @@ function openPlay(){
 function closePlay(){
   if (!PL || PL.closing) return; if (PLFX) PLFX.skip();
   const root = $("#play"), me = PL, played = PL.turn > 1 || PL.z.bf.length || PL.z.gy.length || PL.z.ex.length || PL.undo.length > 0;
-  PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
+  PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plPickEnd(); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
   document.body.classList.remove("play-full", "playing"); $("#app").inert = false;
   const end = layer => {
     hideSpot(PL_SPOTS, false); for (const k of ["commander", "partner"]) hideSpot(`#cmds [data-cmd="${k}"]`, false);
@@ -62,20 +62,26 @@ const PLA = {
   libact(k){ PP.act = k || ""; PP.n = 1; plPanelRefresh(); },
   libgo(){ const n = PP.n, a = PP.act; if (a === "look"){ plPanelOpen({kind: "look", n}); return; } plPanelClose(); a === "draw" ? plDrawCards(n) : plMill(n, a); },
   search: () => plPanelOpen({kind: "search"}), shuffle(){ plPanelClose(); plShuffle(); }, shuffleclose(){ plPanelClose(); plShuffle(); },
-  to(z){ const order = PP.kind === "look" ? PP.ids : [...PP.sel], ids = order.filter(id => PP.sel.has(id)); PP.sel.clear(); plSendTo(ids, z, true); if (z === "top" && PP && PP.kind === "look"){ PP.ids = [...ids, ...PP.ids.filter(i => !ids.includes(i))]; plPanelRefresh(); } else if (z === "bottom" && PP && PP.kind === "look"){ PP.ids = PP.ids.filter(i => !ids.includes(i)); plPanelRefresh(); } },
+  to(z){ const ids = [...PP.sel]; PP.sel.clear(); plSendTo(ids, z, true); if (z === "top" && PP && PP.kind === "look"){ PP.ids = [...ids, ...PP.ids.filter(i => !ids.includes(i))]; plPanelRefresh(); } else if (z === "bottom" && PP && PP.kind === "look"){ PP.ids = PP.ids.filter(i => !ids.includes(i)); plPanelRefresh(); } },
+  rest(z){ const ids = z === "bottom" ? plMix([...PP.ids]) : [...PP.ids]; plPanelClose(); plSendTo(ids, z); },
+  pickall(){ PL.z[PP.zone].forEach(id => PP.sel.add(id)); plPanelRefresh(); },
+  // several cards, the whole hand
+  pick: () => plPickStart(plSel), pickend: plPickEnd, pickkind: plPickKind, pickdo: plPickDo,
+  hand(w){ plPanelClose(); const h = [...PL.z.hand]; if (!h.length) return; if (w === "sort") plHandSort(); else plSendTo(h, w); },
   lookpick: () => plLookAt(plC([...PP.sel][0])),
   lookflip(){ const k = $("#plLook")._k; plLookAt({...k, alt: !k.alt}); },
   size(a){ UI.playSize = plClamp(60, (+UI.playSize || 100) + +a, 220); saveUI(); plMeasure(); plDraw(); },
   zoom: d => plZoomStep(+d),
   // dice
-  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = !plDiePad; plDieTools(); }, dieroll: () => plDieRoll(), diedrop: () => plDieDrop(),
+  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = plDiePad === "n" ? false : "n"; plDieTools(); }, dieroll: () => plDieRoll(), diecolors(){ plDiePad = plDiePad === "c" ? false : "c"; plDieTools(); }, diecolor: i => plDieColor(+i), diecolornew: () => plDieColorNew(), diedrop: () => plDieDrop(),
   snackbottom(){ plHideSnack(); const ids = plSnackIds.filter(id => PL.z.lib.includes(id)); PL.key = null; plAct(() => plMoveTo(ids, "lib", "bottom")); toast("On the bottom of the library"); },
   snackshuffle(){ plHideSnack(); plShuffle(false); toast("Shuffled into the library"); }
 };
+/* z: a zone, "top" / "bottom" of the library, "mix" = shuffled into it. */
 function plSendTo(ids, z, quiet){
-  if (!ids.length) return; const lib = z === "top" || z === "bottom";
-  plAct(() => plMoveTo(ids, lib ? "lib" : z, lib ? z : undefined));
-  if (lib && !quiet) toast(`${ids.length > 1 ? ids.length + " cards" : plName(plC(ids[0]))} on the ${z} of the library`);
+  if (!ids.length) return; const lib = z === "top" || z === "bottom", name = ids.length > 1 ? `${ids.length} cards` : plName(plC(ids[0]));
+  plAct(() => { plMoveTo(ids, lib || z === "mix" ? "lib" : z, lib ? z : undefined); if (z === "mix") plMix(PL.z.lib); });
+  if (z === "mix"){ plRiffleLib(); toast(`${name} shuffled into the library`); } else if (lib && !quiet) toast(`${name} on the ${z} of the library`);
 }
 $("#play").addEventListener("click", e => {
   if (!PL || PL.closing) return;
@@ -90,7 +96,7 @@ $("#play").addEventListener("submit", e => {
   const n = f.n.value.trim(); if (!n){ f.n.focus(); return; } const pt = f.pt.value.trim(); f.reset(); if (document.activeElement) document.activeElement.blur();
   plAddToken({id: "own", name: n, pt, type: "Token", text: "", img: "", large: ""});
 });
-$("#play").addEventListener("input", e => { if (e.target.dataset.pq != null){ PP.q = e.target.value; plPanelRefresh(); } });
+$("#play").addEventListener("input", e => { if (e.target.dataset.pq != null){ PP.q = e.target.value; plPanelRefresh(); if (PP.kind === "tokens") plTokenWeb(); } });
 /* While something flies, a tap anywhere finishes it. */
 window.addEventListener("pointerdown", e => { if (PL && PLFX){ e.preventDefault(); e.stopPropagation(); plSkipClick = performance.now() + 400; PLFX.skip(); } }, true);
 let plSkipClick = 0;
@@ -99,7 +105,7 @@ window.addEventListener("keydown", e => {
   if (!PL) return;
   if (e.key === "Escape"){
     e.preventDefault(); e.stopPropagation(); if (PLFX){ PLFX.skip(); return; }
-    if (!$("#plLook").hidden) $("#plLook").hidden = true; else if (PP) plPanelClose(); else if (PLK) PLA.linkoff(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
+    if (!$("#plLook").hidden) $("#plLook").hidden = true; else if (PP) plPanelClose(); else if (PLK) PLA.linkoff(); else if (PLS) plPickEnd(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
   }
   if (e.target.closest("input,textarea,select") || PLFX || PL.closing || e.altKey || (PD && PD.moved) || DD) return;
   const k = e.key.toLowerCase(); if (k === "z"){ e.preventDefault(); plUndo(); return; } if (e.ctrlKey || e.metaKey || PP) return;
@@ -110,7 +116,7 @@ let plSizeRaf = 0, plSizeLate = false;
 const plTyping = () => isCompact() && document.activeElement.tagName === "INPUT" && $("#play").contains(document.activeElement);
 function plResize(){
   plSizeRaf = 0; if (!PL || PL.closing) return; if (plTyping()){ plSizeLate = true; return; }
-  plSizeLate = false; if (PLFX) PLFX.skip(); plMeasure(); plLayout({still: true}); plMarks(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
+  plSizeLate = false; if (PLFX) PLFX.skip(); plMeasure(); plLayout({still: true}); plMarks(); plPlaceTools(); if (PLS) plPickDraw(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
 }
 addEventListener("resize", () => { if (PL && !plSizeRaf) plSizeRaf = requestAnimationFrame(plResize); });
 $("#play").addEventListener("focusout", () => { if (plSizeLate) setTimeout(plResize, 60); });

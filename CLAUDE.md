@@ -73,24 +73,27 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
-| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), open (open/close, buttons `PLA`, keys) |
+| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), pick (several cards at once), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), open (open/close, buttons `PLA`, keys) |
 
 Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
 - Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
-  preferences are kept: `UI.playSize`, `UI.playDice` (the hint about dice was shown).
+  preferences are kept: `UI.playSize`, `UI.playDice` (the hint about dice was shown), `UI.playDieC` (one color for all new dice; unset = mixed).
 - Change the game only through `plAct(() => …)`: it takes the undo picture, then `plDraw()` lets every card glide to its place.
   One element per visible card for all zones; positions on the battlefield are 0–1 so they survive turning the phone.
 - Mulligan and Restart (`plStaged`) change the game at once and only then show the animation, so undo is one step.
 - Flights (`plGather`, `plReturnFlight`): one WAAPI animation per card, transform only, capped by `plCap()`; a tap skips (`PLFX`).
   Never animate opacity on a `.pf` itself (it flattens the 3D and the backs disappear): fade its faces.
+- Purpose: trying out a deck before printing it, not a full online Magic. Add a feature only if it can't already be done well by hand (the owner's rule).
 - Few options on purpose: no counters, only dice (`PL.dice`). One kind of die for the user: its shape follows its number (`dieFor`: d6, d8, d10, d12, d20);
-  a rolled one stays a d20 (`d.s`). The player decides what a die means.
+  a rolled one stays a d20 (`d.s`). The player decides what a die means. Above 20 the d20 shows the number itself.
 - The table is endless: `PCAM` {z,u,v} is the camera, `PG.bf` the window on screen, `PG.vf` the start area as the camera shows it (positions 0–1 are
   in it and may go outside). Hand and piles never zoom. New cards that land out of view bring the camera (`plShowCard`).
 - Layout: top bar = leave, undo, zoom, restart (asks first), more. Life, Add dice and Next turn sit by the piles (`#plGame`, `plFitGame`); sideways in the top corner.
   Piles (`PL_PILES`): exile, graveyard, tokens, command, library, most used furthest right. No land pile (the owner removed it): lands lie on the table like any card.
 - Attached cards (links.js): `k.on` = the card it hangs on, always the front card (no chains). Use `plXY(k)` / `plBfPos(k)` for a card's place, never `k.x` alone.
 - Hand: each card lies over the next one, so the cost corner stays visible; the cost is drawn big (`.pc-cost`). A picked hand card or commander grows.
+- Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
+- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its tax is only shown).
 - Lists: a finger pulls a card out at once across the way the list slides (`plGrab.way`); along it, hold first. Real touches: test with `touchdragjs`.
 - The card back is Scryfall's picture, loaded when the app runs (`--card-back`). Never put a copy of official art in the repo.
 - Library: a tap asks what to do, then how many (starts at 1). Holding a finger on any card shows it big; tokens are dragged from their own pile.
