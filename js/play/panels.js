@@ -3,16 +3,19 @@
 let PP = null;            // the open panel: {kind, id, zone, sel: Set, q, n, ids}
 const plBtn = (pa, ico, word, tip, cls = "") => `<button data-pa="${pa}" class="${cls}" title="${tip || word}">${ico}<small>${word}</small></button>`;
 /* ---------------- Buttons by the picked card ---------------- */
-function plToolsShow(){
+/* What the commander costs on top: counted by itself, but yours to correct. */
+const plTax = k => `<button class="dt-s" data-pa="tax:-1" title="2 less" aria-label="2 less" ${k.cast ? "" : "disabled"}>−</button><span class="tax-v"><b>+${2 * k.cast}</b><small>Extra cost</small></span><button class="dt-s" data-pa="tax:1" title="2 more" aria-label="2 more">+</button>`;
+function plTaxSet(n){ const k = plC(PP ? PP.id : plSel); if (!k || k.cast + n < 0) return; plAct(() => { k.cast += n; }, "tax:" + k.id); if (!PP) plToolsShow(true); }
+function plToolsShow(quiet){
   const id = plSel, t = $("#plTools"); if (!PL || !id || PP || PD && PD.moved || !plC(id)) return;
   const k = plC(id), z = plZoneOf(id);
   const hung = z === "bf" && plHost(k);
   t.innerHTML = (z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)")
       + (hung ? plBtn("unlink", PL_ICO.unlink, "Detach", "Take it off the card it is attached to (or just pull it away)", "gold") + plBtn("link", PL_ICO.link, "Attach to", "Attach it to another card") : plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it, for whatever you want to count") + plBtn("link", PL_ICO.link, "Attach", "Attach it to another card, so they move together (or drag it onto that card and hold still)"))
       + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
-      : plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
+      : (z === "cz" && k.cmd ? `<span class="tax-row">${plTax(k)}<i></i></span>` : "") + plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
     + (z === "bf" ? plBtn("pick", PL_ICO.pick, "Select", "Pick more cards, to tap or move them together (or Shift + click)") : "") + (id < 0 ? "" : plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it"));
-  plShow(t); plPlaceTools(true);
+  plShow(t); plPlaceTools(quiet !== true);
 }
 function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) plHide(t, "scale(.95)", 90); }
 /* Above the card, or below it when there is no room; never over the card itself. */
@@ -83,12 +86,13 @@ const PLP = {
       on && plBtn("back", PL_ICO.behind, "To back"), on && plBtn("down", I.flip, k.down ? "Face up" : "Face down"),
       k.card.back && !k.down && plBtn("other", I.swap, "Transform", "Turn to its other side"), k.tok && plBtn("remove", I.trash, "Remove", "Take this token or copy off the table", "del")].filter(Boolean);
     return plHead(esc(plName(k)), PLZ_NAME[z]) + `<div class="pp-body"><div class="pp-acts" style="--n:${acts.length > 5 ? Math.min(5, Math.ceil(acts.length / 2)) : acts.length}">${acts.join("")}</div>
+      ${k.cmd ? `<div class="pl-tools pp-tax">${plTax(k)}</div>` : ""}
       <h3>Move to</h3><div class="pp-to">${to.map(([q, l]) => `<button class="btn sm" data-pa="send:${q}">${l}</button>`).join("")}</div></div>`;
   },
   help(){
     const m = HOVER.matches, w = [[m ? "Click" : "Tap", "any card, on the table or in your hand, and it grows so you can read it, with buttons for what it can do. " + (m ? "Or just rest the mouse on it." : "Hold it to see it even bigger.")], ["Double " + (m ? "click" : "tap"), "a card in your hand to play it, one on the table to tap or untap it."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
       ["Hold it still over a card", "and let go to attach it, like an equipment. Pull it off to detach."], ["Select", `on a card lets you pick several, to tap or move together.${m ? " Or Shift + drag a box around them." : ""}`],
-      ["Library", "draws a card with every tap. The three dots on it: look at the top (scry), mill, exile, search, shuffle. The dots on your hand: sort, discard, mulligan."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand."], ["Dice", "drag one onto the table or a card, to count anything. Pick its kind, then roll it."],
+      ["Library", "draws a card with every tap. The three dots on it: scry (look at the top), mill, exile, search, shuffle. The dots on your hand: sort, discard, shuffle in."], ["Commander", "costs 2 more each time you play it. Counted wrong? Tap it in the command zone and change it with − and +."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand."], ["Dice", "drag one onto the table or a card, to count anything. Pick its kind, then roll it."],
       [m ? "Mouse wheel" : "Two fingers", "zoom, and dragging the empty table moves it: it never ends. Double tap the empty table to see everything again."]];
     return plHead("How it works") + `<div class="pp-body"><dl class="pp-help">${w.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div>`;
   },
@@ -102,7 +106,7 @@ const PLP = {
     const l = [...PL.z[PP.zone]].reverse().map(plC);
     return plHead(PLZ_NAME[PP.zone], `${l.length} card${l.length === 1 ? "" : "s"} · newest first`) + plGrid(l, "Nothing here.") + plDestHTML(PP.zone);
   },
-  look(){ PP.ids = PP.ids.filter(id => PL.z.lib.includes(id)); return plHead("Top of the library", "", plStep()) + plGrid(PP.ids.map(plC), "Every card has found its place.") + plDestHTML("lib"); },
+  look(){ PP.ids = PP.ids.filter(id => PL.z.lib.includes(id)); return plHead("Scry", "", plStep()) + plGrid(PP.ids.map(plC), "Every card has found its place.") + plDestHTML("lib"); },
   search(){
     const l = PL.z.lib.map(plC).filter(k => plMatch(k.card)).sort((a, b) => TYPES.indexOf(bucketOf(a.card.type)) - TYPES.indexOf(bucketOf(b.card.type)) || a.card.name.localeCompare(b.card.name));
     return plHead("Search the library", `${l.length}`) + plSearchBox("Name or type") + plGrid(l, "No cards match.") + plDestHTML("lib");

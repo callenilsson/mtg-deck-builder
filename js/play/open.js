@@ -78,7 +78,7 @@ const PLA = {
   lookflip(){ const k = $("#plLook")._k; plLookAt({...k, alt: !k.alt}); },
   seeall(){ plPanelClose(); plSeeAll(); },
   // dice
-  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = plDiePad === "n" ? false : "n"; plDieTools(); }, dieroll: () => plDieRoll(), diekinds(){ plDiePad = plDiePad === "k" ? false : "k"; plDieTools(); }, diekind: n => plDieKindSet(+n), diecolors(){ plDiePad = plDiePad === "c" ? false : "c"; plDieTools(); }, diecolor: i => plDieColor(+i), diecolornew: () => plDieColorNew(), diedrop: () => plDieDrop(),
+  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = plDiePad === "n" ? false : "n"; plDieTools(); }, dieroll: () => plDieRoll(), tax: n => plTaxSet(+n), diekinds(){ plDiePad = plDiePad === "k" ? false : "k"; plDieTools(); }, diekind: n => plDieKindSet(+n), diecolors(){ plDiePad = plDiePad === "c" ? false : "c"; plDieTools(); }, diecolor: i => plDieColor(+i), diecolornew: () => plDieColorNew(), diedrop: () => plDieDrop(),
   snackbottom(){ plHideSnack(); const ids = plSnackIds.filter(id => PL.z.lib.includes(id)); PL.key = null; plAct(() => plMoveTo(ids, "lib", "bottom")); toast("On the bottom of the library"); },
   snackshuffle(){ plHideSnack(); plShuffle(false); toast("Shuffled into the library"); }
 };

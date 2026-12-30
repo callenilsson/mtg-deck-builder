@@ -89,7 +89,7 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - The table is endless: `PCAM` {z,u,v} is the camera, `PG.bf` the window on screen, `PG.vf` the start area as the camera shows it (positions 0–1 are
   in it and may go outside). Hand and piles never zoom. New cards that land out of view bring the camera (`plShowCard`).
 - Layout: top bar = leave | undo + redo, untap all, restart (asks first; also offers the last game) | "?" (how it works). No "…" menu (the owner found it confusing): everything lies where it belongs.
-  The dots on the hand (`plHandTools`): sort, discard all, shuffle in, mulligan. No zoom buttons and no card size: pinch, wheel, double tap the empty table; a small button (`#plFitBtn`) shows only while cards are out of view. Life, dice and Next turn sit by the piles (`#plGame`, `plFitGame`); sideways in the top corner.
+  The dots on the hand (`plHandTools`): sort, discard all, shuffle in (Mulligan is only offered with the opening hand). No zoom buttons and no card size: pinch, wheel, double tap the empty table; a small button (`#plFitBtn`) shows only while cards are out of view. Life, dice and Next turn sit by the piles (`#plGame`, `plFitGame`); sideways in the top corner.
   Piles (`PL_PILES`): exile, graveyard, tokens, command, library, most used furthest right. No land pile (the owner removed it): lands lie on the table like any card.
 - Attached cards (links.js): `k.on` = the card it hangs on, always the front card (no chains). Use `plXY(k)` / `plBfPos(k)` for a card's place, never `k.x` alone.
 - Hand: each card lies over the next one, so the printed cost in the corner stays visible (no extra cost icons: the owner removed them). 
@@ -98,15 +98,15 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - Undo and redo: `plAct` and born tokens clear `PL.redo`; `plStepTo` moves between the two.
 - Tokens: `plSameTok` = same token and same artwork (each artwork is its own); `sameToken` ignores the artwork.
 - Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
-- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its tax is only shown).
+- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its extra cost is shown, and corrected with − + by the picked commander or under More: `plTaxSet`).
 - Tapped cards are drawn at `PL_TAP` (78%) and dimmed so they cover no neighbor: use `plTapS(k)` wherever a card's size on the table matters.
 - "How it works" (More) explains the gestures: update `PLP.help` when a gesture changes.
 - Animations: a dragged card keeps one size (`plDragScale`); close things with `plHide` / open with `plShow` (never a bare `hidden = true` for something visible);
   several cards that turn or move at once follow each other (`late` in `plLayout`); tokens fly from and to their own pile; every button gives a little when pressed.
 - Lists: a finger pulls a card out at once across the way the list slides (`plGrab.way`); along it, hold first. Real touches: test with `touchdragjs`.
 - The card back is Scryfall's picture, loaded when the app runs (`--card-back`). Never put a copy of official art in the repo.
-- One tap = one card (the owner's rule): a tap on the library draws, again for the next. The dots on it (or holding it) open `plLibTools`: Look (scry), Mill, Exile, Search,
-  Shuffle; Mill and Exile take one card with every press. Look starts with the top card already picked. No "how many" dialogs.
+- One tap = one card (the owner's rule): a tap on the library draws, again for the next. The dots on it (or holding it) open `plLibTools`: Scry, Mill, Exile, Search,
+  Shuffle; Mill and Exile take one card with every press. Scry starts with the top card already picked. No "how many" dialogs.
 - Tokens (tokens.js): a tap on the pile spreads them out where the hand is, with the hand's own code: stand-ins with ids below zero (`PLT`, `plC` knows them), zone "fan".
 - Dice: the heap in the tray shows the dice you get next; made to be dragged (`nudge` until you did once), a tap also adds one. Holding a finger on any card shows it big.
 - Board places stay empty through `hideSpot` while playing. Buttons for actions use `data-pa="name:arg"`.
