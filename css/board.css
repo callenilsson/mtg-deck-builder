@@ -1,5 +1,5 @@
 /* ---------- Board ---------- */
-#board{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 10px minmax(0,1fr)}
+#board{flex:1;min-height:0;overflow:clip;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 10px minmax(0,1fr)}
 .panel{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
 .panel-scroll{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 60px;overscroll-behavior:contain}
 .panel{--ph-row:42px;--ph-tools:0px}

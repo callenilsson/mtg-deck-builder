@@ -93,8 +93,10 @@ function hitTest(){
   const {x, y} = drag;
   const marks = [];
   const under = document.elementFromPoint(x, y);
-  // one side showing: holding the card over the other side's button brings that side back, to drop the card there
-  if (drag.kind === "card" && viewNow() !== "both" && under && under.closest("#dock .seg, .ph-chip")){ setView("both"); return; }
+  // the Pool / Deck button: letting go on it sends the card there. While only one side shows, it also brings the other one back
+  const btn = drag.kind === "card" && under && under.closest("#dock .seg button, .ph-chip");
+  drag.btnZone = btn ? btn.dataset.showside || {pool: "options", deck: "deck"}[btn.dataset.setview] || null : null;
+  if (btn){ drag.ghost.classList.remove("denied"); setMarks([]); if (viewNow() !== "both") setView("both"); return; }
   const panel = under && under.closest(".panel");
   if (!panel){ if (drag.kind !== "card") drag.target = null; return setMarks([]); }   // outside: a card keeps its last place
   drag.panel = panel; drag.target = null;
@@ -226,6 +228,11 @@ function endDrag(commit){
   suppressClick = true; setTimeout(() => suppressClick = false, 80);
   if (DS.renderAfterDrag && !(commit && dr.target)){ DS.renderAfterDrag = false; render(); }
   if (commit && !dr.target && dr.ghost.classList.contains("denied")) toast("Locked cards stay in the deck. Unlock it first to move it.");
+  if (commit && dr.btnZone && findCard(dr.uid) && findCard(dr.uid).zone !== dr.btnZone){       // dropped on the other side's button
+    const d = cur(), c = findCard(dr.uid);
+    if (c.locked){ toast("Locked cards stay in the deck. Unlock it first to move it."); renderBoard(); return; }
+    c.zone = dr.btnZone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); limitWarn(c); return;
+  }
   if (!commit || !dr.target) return;
   const d = cur();
   if (dr.kind === "card"){

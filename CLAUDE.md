@@ -27,14 +27,19 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 | Small phone (iPhone 8 / SE) | 375×667 mobile | iOS Safari + Home Screen app; no Fullscreen API on iPhone |
 | Regular phone | 390×844, 412×915 mobile | Android Chrome, installable app (manifest.webmanifest) |
 | Pixel 10 Fold folded | ~412×915 mobile | same as regular phone |
-| Pixel 10 Fold unfolded | 884×916 mobile | "compact" mode: touch, both side menus start folded |
-| Phone sideways | 844×390 mobile | short landscape: card view puts art left, details right |
+| Pixel 10 Fold unfolded | 884×916 mobile | "compact" mode: touch, bar at the bottom, commander panel starts folded |
+| Phone sideways | 844×390 mobile | short landscape: slim icon rail on the left; card view puts art left, details right |
 | Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom |
 | Ultrawide | 2560×1440, 3440×1440 | nothing stretched or lost in the middle |
 
 Plus every **Interface size 40–200%** (Size button in the deck's heading). Rules that keep this working:
-- The deck list (left) and commander panel are always vertical columns; each folds into a thin rail and
-  can be dragged wider (mouse or finger). On phones opening one folds the other.
+- There is one side panel: the commander panel (left, vertical, can be dragged wider). Folded, it takes as little as possible:
+  phones and unfolded foldables (`body.dock`) get a bar at the bottom (the dock) and lose no width at all; computers and phones held
+  sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards.
+- Card pool and deck each fold away completely (`UI.view` "both" | "pool" | "deck", layout/view.js): Pool / Both / Deck in the dock,
+  « » and a "Card pool 52" button in the headings elsewhere, or drag the divider to an edge. One side alone and both sides each
+  remember their own card size. Code that measures or animates tiles must cope with a hidden side (no size): use `zoneHidden`.
+- All decks of all people are in the Decks window (Decks button in the panel, rail and dock), never in a side list.
 - Never a sideways page scroll. Controls that don't fit step aside by measuring (see
   board/panel-tools.js `fitPanelTools`), not by fixed breakpoints: the interface size changes everything.
 - Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
@@ -60,13 +65,13 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 |---|---|
 | core/ (no app state) | constants, icons (`I`), dom (`$`, esc, toast), cards (mana, qty helpers), prefs (`UI`), identity (who/owner, `guard`), screen (`isPhone`, compact), images (IndexedDB art, image loading) |
 | data/ | scryfall (`sf`, rate limit), prices, edhrec, game-changers, decks (`S`, merge, load/save, `cur`), deck-actions (lock, move, qty, remove), files (JSON backup/import) |
-| app/ | render (`render()`), deck-list (left menu + rail), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
+| app/ | render (`render()`), deck-list (the Decks window: everyone's decks), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
 | board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter / Move all; deck also Size), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
-| layout/ | panels (divider, menu widths), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
+| layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
 | modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, ask-ai (AI review prompt: copies deck + review request for any AI chat), pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
-| drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: cloud in the rail + status under your name, warning bar) |
+| drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
 
 Styles: css/ files named by area (board.css, card-view.css, commander-panel.css, display.css, …).
@@ -82,6 +87,8 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - `STEPS=dev/tests/sweep.json dev/test.sh /tmp/t W H [mobile]` — opens every window, checks it fits, and
   checks the headings and rails at every interface size. `dev/tests/anim.json` — card view open/close
   (no jumps, no blank or doubled frames, board spot empty while open).
+- `dev/tests/views.json`: hiding either side, the dock and rail at every interface size, the Decks window (all lines must be "ok:").
+- Several runs at once: give each its own `PORT=` and output folder.
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
 - Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"},{"jsfile":"dev/tests/drive-safety.js","log":"d"}]` must print only "ok:" lines (drive-safety fakes Google Drive).

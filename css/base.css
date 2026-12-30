@@ -1,6 +1,6 @@
 /* MTG Deck Builder v4 — forest theme.
-   Layout: deck list (left, collapsible) · header (commanders, combine cards, stats table, totals; shrinks to one line while you scroll)
-   · toolbar (card size, sort, filter, move all) · two resizable panels: card pool and deck. */
+   Layout: commander panel (left; folds into a slim rail, or into the bar at the bottom on phones) · two resizable sides,
+   card pool and deck, that can each be hidden · everyone's decks open in a window. */
 :root{
   --bg:#0d0e14; --surface:#151722; --surface-2:#1c1f2d; --surface-3:#252939;
   --line:#2b2f43; --line-soft:#212436;

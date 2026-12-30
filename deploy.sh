@@ -11,7 +11,7 @@ sed -i -E "s/<meta name=\"build\" content=\"[^\"]*\">/<meta name=\"build\" conte
 git add -A
 git commit -q -m "${1:-Update app}
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git push -q -u origin HEAD
 BR=$(git rev-parse --abbrev-ref HEAD)
 if [ "$BR" = main ]; then echo "published build $BUILD"; else echo "build $BUILD pushed to branch $BR: merge it into main (pull request) to publish"; fi
