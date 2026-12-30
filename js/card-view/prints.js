@@ -30,7 +30,7 @@ async function loadPrints(){
     // more pages load quietly afterwards (up to ~1,400 artworks)
     if (j && j.has_more) setTimeout(() => loadMorePrints(url, 2, tok, isTok), 0);
     // for tokens, only the same token (same stats and text), in every artwork
-    const list = (j ? j.data : []).map(toCard).filter(p => p.img && (!isTok || sameToken(p, V.card)));
+    const list = (j ? j.data : []).map(toCard).filter(p => p.img && !/^Card\b/.test(p.type) && (!isTok || sameToken(p, V.card)));      // (art series cards have no rules)
     savePrices();
     if (!list.length) throw "none";
     // keep the exact printings this card and its customization use (same art, other set: keep yours)
@@ -53,7 +53,7 @@ async function loadMorePrints(url, page, tok, isTok){
     const j = await sf(url + "&page=" + page);
     if (!V || V.token !== tok) return;
     const have = new Set(V.prints.map(p => p.id));
-    const add = (j ? j.data : []).map(toCard).filter(p => p.img && !have.has(p.id) && (!isTok || sameToken(p, V.card)));
+    const add = (j ? j.data : []).map(toCard).filter(p => p.img && !/^Card\b/.test(p.type) && !have.has(p.id) && (!isTok || sameToken(p, V.card)));
     savePrices();
     if (add.length){ V.prints = V.prints.concat(add); if (!flowDrag) renderFlow(); }
     if (j && j.has_more){ loadMorePrints(url, page + 1, tok, isTok); return; }

@@ -16,8 +16,9 @@ function pipsHTML(ci){
   if (!ci || !ci.length) return '<i class="ms ms-c ms-cost"></i>';
   return ci.map(c => `<i class="ms ms-${c.toLowerCase()} ms-cost"></i>`).join("");
 }
-/* Basic lands, and cards like Nazgûl or Relentless Rats, may appear more than once. */
-function canMulti(card){ return !!(card && (card.basic || /deck can have (any number|up to \w+) cards named/i.test(card.text || ""))); }
+/* Commander allows more than one of these: basic lands, and cards like Nazgûl or Relentless Rats. They get a count on their tile.
+   Other cards can be in a deck twice too when you want that (each its own tile), nothing stops you. */
+function canMulti(card){ return !!(card && (card.basic || /\bBasic\b/.test(card.type || "") || /deck can have (any number|up to \w+) cards named/i.test(card.text || ""))); }
 /* Stacks: basic lands (and cards like Relentless Rats) are one tile per artwork with a count. */
 const qOf = c => Math.max(1, c.qty || 1);
 const sumQ = list => list.reduce((a, c) => a + qOf(c), 0);

@@ -82,10 +82,11 @@ async function buildRecs(d, bucket, focus){
       }
     }
   }
+  const basics = bucket === "Land" ? basicLands(deckCI(d)).catch(() => []) : [];        // EDHREC's lists leave them out
   const ranked = [...map.values()].sort((a, b) => b.score - a.score).slice(0, 140);
   const cards = await sfCollection(ranked.map(e => e.id));
   const byId = new Map(cards.map(c => [c.id, c]));
   const ci = new Set(deckCI(d));
-  return ranked.map(e => ({...e, card: byId.get(e.id)}))
+  return [...(await basics).map(card => ({card, incl: null, syn: null, pairs: [], lists: []})), ...ranked.map(e => ({...e, card: byId.get(e.id)}))]
     .filter(e => e.card && e.card.ci.every(x => ci.has(x)) && (bucket === "Any" || bucketOf(e.card.type) === bucket));
 }

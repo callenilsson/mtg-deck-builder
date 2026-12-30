@@ -52,6 +52,7 @@ $("#addModal").addEventListener("input", e => {
 });
 $("#addModal").addEventListener("change", e => {
   if (e.target.id === "onlyColors"){ A.colors = e.target.checked; if (A.q.trim()) loadAdd(); }
+  if (e.target.id === "hideMine"){ UI.hideMine = e.target.checked; saveUI(); A.addedNow = new Set(); renderAddBody(); }
   if (e.target.id === "addSort"){ UI.addSort = e.target.value; saveUI(); renderAddBody(); }
 });
 $("#addModal").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "newName") $("#addQ").focus(); });
@@ -68,9 +69,14 @@ $("#addModal").addEventListener("click", e => {
   if (b.dataset.addtok != null){ const r = A.results[+b.dataset.addtok]; if (addToken(r.card, A.side)){ toast(`${r.card.name} token added`); renderAddBody(); } return; }
   if (b.dataset.addto){
     const r = A.results[+b.dataset.i];
-    if (addCard(r.card, b.dataset.addto)){ A.addedNow.add(r.card.name); toast(`${r.card.name} added to ${b.dataset.addto === "deck" ? "deck" : "card pool"}`); renderAddBody(); }
+    if (addCard(r.card, b.dataset.addto)){ A.addedNow.add(r.card.name); toast(addedText(r.card, b.dataset.addto)); refreshResults(); }
   }
 });
+/* "Swamp added to deck", and how many you have now when it's more than one (with a quiet note when Commander allows only one). */
+function addedText(card, zone, extra = ""){
+  const h = haveOf(card), n = h ? h.deck + h.pool : 1;
+  return `${card.name} added to ${zone === "deck" ? "deck" : "card pool"}${extra}${n < 2 ? "" : canMulti(card) ? ` · ${n} in all` : ` · you now have ${n} (Commander allows one)`}`;
+}
 function setCommander(card, keep){
   const d = cur(); if (!d || guard(d)) return;
   card = keep ? JSON.parse(JSON.stringify(card)) : plainPrint(card);

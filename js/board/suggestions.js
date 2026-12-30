@@ -90,7 +90,7 @@ function basicSplit(d, n){
 }
 async function addBasics(n){
   const d = cur(); if (guard(d)) return; const split = basicSplit(d, n);
-  confirmTwice([{title: `Add ${n} basic land${n > 1 ? "s" : ""}?`, text: `This adds ${split.map(s => `<b>${s.count} ${esc(s.name)}</b>`).join(" and ")} to the deck, split by the colored mana your spells need. Each land is one card with a count; use “Another artwork” in its card view to mix arts.`, yes: "Add lands", safe: true}], async () => {
+  confirmTwice([{title: `Add ${n} basic land${n > 1 ? "s" : ""}?`, text: `This adds ${split.map(s => `<b>${s.count} ${esc(s.name)}</b>`).join(" and ")} to the deck, split by the colored mana your spells need. Each land is one card with a count. For other artworks, open it, swipe to one you like and press “Add this one too”.`, yes: "Add lands", safe: true}], async () => {
     try {
       const added = [];
       for (const s of split){

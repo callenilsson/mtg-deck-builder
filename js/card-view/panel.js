@@ -62,14 +62,17 @@ function renderDetailParts(){
   } else if (V.kind === "partner"){
     acts = `<button class="btn" data-d="changePartner">Change partner</button><button class="btn danger" data-d="removePartner">${I.trash}Remove</button>`;
   } else if (item){
-    acts = canMulti(c) ? `<span class="qty-big" title="How many of this card"><button data-d="dec" title="One fewer">−</button><b>${qOf(item)}</b><button data-d="inc" title="One more">+</button></span>` : "";
+    // swiped to another artwork: add it next to the one you have, instead of changing that one
+    const many = canMulti(c) || item.bucket === "Land";
+    acts = (canMulti(c) ? `<span class="qty-big" title="How many of this artwork"><button data-d="dec" title="One fewer">−</button><b>${qOf(item)}</b><button data-d="inc" title="One more">+</button></span>` : "")
+      + (V.rebase || !many ? "" : V.selKey !== V.startKey ? `<button class="btn primary" data-d="addArt" title="Keeps the one you have and adds this artwork as another card">+ Add this one too</button>`
+      : `<span class="note add-hint">Swipe to another artwork to add it too</span>`);
   } else if (V.kind === "add"){
     if (A.mode === "token") acts = `<button class="btn primary" data-d="addTok" title="Adds it with the artwork and edits shown above">+ Add to ${A.side === "options" ? "pool" : "deck"}</button>`;
     else if (A.mode === "commander" || A.mode === "partner") acts = `<button class="btn primary" data-d="pick">${A.mode === "partner" ? "Choose as partner" : "Choose as commander"}</button>`;
     else {
-      const have = d.cards.find(k => k.card.name === c.name);
-      acts = have && !canMulti(c) ? `<span class="btn" style="color:var(--ok);border-color:transparent;background:none">✓ In ${have.zone === "deck" ? "deck" : "card pool"}</span>`
-        : `<button class="btn ${A.side === "deck" ? "" : "primary"}" data-d="addPool" title="Adds it with the artwork shown above">+ Card pool</button><button class="btn ${A.side === "deck" ? "primary" : ""}" data-d="addDeck" title="Adds it with the artwork shown above">+ Deck</button>`;
+      const h = haveOf(c);
+      acts = h && h.cmd ? `<span class="note">Your commander</span>` : `<button class="btn ${A.side === "deck" ? "" : "primary"}" data-d="addPool" title="Adds it with the artwork shown above">+ Card pool</button><button class="btn ${A.side === "deck" ? "primary" : ""}" data-d="addDeck" title="Adds it with the artwork shown above">+ Deck</button>${h ? `<span class="note have-note">✓ You have ${h.deck ? `${h.deck} in the deck` : ""}${h.deck && h.pool ? " and " : ""}${h.pool ? `${h.pool} in the card pool` : ""}</span>` : ""}`;
     }
   }
   let edit = "";

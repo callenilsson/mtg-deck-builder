@@ -94,13 +94,12 @@ $("#detailModal").addEventListener("click", async e => {
   else if (a === "lock"){ toggleLock(u); renderDetailParts(); }
   else if (a === "focus"){ toggleFocus(u); renderDetailParts(); }
   else if (a === "inc" || a === "dec"){ changeQty(u, a === "inc" ? 1 : -1); if (V) renderDetailParts(); }
-  else if (a === "copy"){
-    const it = findCard(u); if (!it) return;
-    if (qOf(it) > 1) it.qty = qOf(it) - 1;
-    const copy = {uid: uid(), card: plainPrint(it.card), bucket: it.bucket, zone: it.zone, locked: false, focus: false, qty: 1};
-    d.cards.splice(d.cards.indexOf(it) + 1, 0, copy); touch(d); renderAll();
-    requestClose(() => { const el = document.querySelector(`#board .cw[data-uid="${copy.uid}"] .ct`); openDetail({kind: "item", uid: copy.uid}, el); }, {anim: false});
-    toast(`A separate ${it.card.name} for another artwork: swipe to pick its art`);
+  else if (a === "addArt"){          // the artwork (or your version) in the middle becomes another card; the one you opened stays as it was
+    const v = V, it = findCard(u); if (!it) return; b.disabled = true;
+    const built = await buildViewCard(v); b.disabled = false;
+    if (!built || V !== v) return;
+    const card = built.chosen ? {...built.card, custs: [built.chosen]} : plainPrint(built.card), zone = it.zone, added = addCard(card, zone, true); if (!added) return;
+    revealAfterAdd = null; toast(addedText(card, zone)); await closeDetail(true); revealCard(added);
   }
   else if (a === "remove"){ const it = findCard(u); if (!it) return; confirmTwice([{title: `Remove ${esc(it.card.name)}?`, text: `It leaves the ${it.zone === "deck" ? "deck" : "card pool"}.`, yes: "Remove card"}], () => { closeDetail(true, {anim: false}); removeCard(u, false); }); }
   else if (a === "changeCmd"){ requestClose(() => openCommanderPicker(), {anim: false}); }
@@ -114,8 +113,8 @@ $("#detailModal").addEventListener("click", async e => {
     if (a === "pick"){ setCommander(card, true); return; }
     if (a === "addTok"){ if (addToken(card, A.side, true)){ toast(`${nm} token added`); closeDetail(true); renderAddBody(); } return; }
     if (addCard(card, a === "addDeck" ? "deck" : "options", true)){
-      A.addedNow.add(nm); toast(`${nm} added to ${a === "addDeck" ? "deck" : "card pool"}${card.custs ? " with your edits" : ""}`);
-      closeDetail(true); renderAddBody();
+      A.addedNow.add(nm); toast(addedText(card, a === "addDeck" ? "deck" : "options", card.custs ? " with your edits" : ""));
+      closeDetail(true); refreshResults();
     }
   }
 });

@@ -90,7 +90,9 @@
 .dv-links a{color:var(--gold);font-size:13px;text-decoration:none}
 .dv-links a:hover{text-decoration:underline}
 .dv-side{display:flex;flex-direction:column;gap:14px;min-width:0}
-.dv-acts{display:flex;flex-wrap:wrap;gap:8px}
+.dv-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dv-acts:empty{display:none}
+.have-note{flex-basis:100%;color:var(--ok)}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .chip-st{display:inline-flex;align-items:baseline;gap:5px;padding:5px 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;color:var(--muted);cursor:help;font-variant-numeric:tabular-nums}
 .chip-st b{color:var(--fg)}

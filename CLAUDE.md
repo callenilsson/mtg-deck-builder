@@ -98,6 +98,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - `STEPS=dev/tests/sweep.json dev/test.sh /tmp/t W H [mobile]` — opens every window, checks it fits, and
   checks the headings and rails at every interface size. `dev/tests/anim.json` — card view open/close
   (no jumps, no blank or doubled frames, board spot empty while open).
+- `dev/tests/duplicates.json`: adding cards you already have (`fake-scryfall.js` stands in for Scryfall and EDHREC: load it first in any test that needs them).
 - `dev/tests/no-scroll.json`: moving, locking, dragging or removing cards never scrolls either side (board.js `HOLD`; only adding a card scrolls to it).
 - `dev/tests/views.json`: hiding either side, the dock and rail at every interface size, the Decks window (all lines must be "ok:").
 - Several runs at once: give each its own `PORT=` and output folder.
@@ -122,6 +123,8 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
   of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them.
 - Data must never be lost or overwritten by an older copy: decks merge by version history (data/decks.js mergeDecks);
   the same deck changed on two devices is combined card by card (merge3). Tests: dev/tests/merge.js, dev/tests/outbox.js.
+- Nothing stops you from having a card twice: basics (`canMulti`) count up per artwork, any other artwork or card gets its own tile.
+  Cards you have stay visible in Add cards, darkened with a check ("Hide cards I have" leaves them out).
 - Access is managed only through Drive sharing.
 - No backups; git is the history. Never commit real decks of other people or any secrets.
 - Must work on every screen above, at Interface 40–200%.

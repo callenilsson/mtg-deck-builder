@@ -50,6 +50,16 @@ async function sfCollection(ids){
   savePrices();
   return ids.map(id => cardCache.get(id)).filter(Boolean);
 }
+/* The basic lands of these colors (Wastes for none). */
+async function basicLands(ci){
+  const names = (ci.length ? ci : ["C"]).map(x => BASIC_OF[x]), need = names.filter(n => !cardCache.has("basic:" + n));
+  if (need.length){
+    const j = await sf("/cards/collection", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({identifiers: need.map(name => ({name}))})});
+    for (const c of (j && j.data) || []) cardCache.set("basic:" + c.name, toCard(c));
+    savePrices();
+  }
+  return names.map(n => cardCache.get("basic:" + n)).filter(Boolean);
+}
 async function sfSearch(q, page = 1, extras = false){
   const j = await sf(`/cards/search?q=${encodeURIComponent(q)}&order=${extras ? "name" : "edhrec"}&unique=cards&page=${page}${extras ? "&include_extras=true" : ""}`);
   if (!j) return {cards: [], more: false};

@@ -36,7 +36,8 @@ function renderAddShell(){
       + `<span class="chip-break" aria-hidden="true"></span><span class="chip-lbl">EDHREC lists</span>` + HIGHLIGHTS.map(h => `<button class="chip hl-chip hl-${h.k} ${A.hl === h.k ? "on" : ""}" data-hl="${h.k}" title="${esc(h.tip)}">${h.icon} ${h.chip}</button>`).join("");
     loadGameChangers();
     top = `<div class="searchrow"><div class="search">${I.search}<input id="addQ" type="search" placeholder="Search name or rules text. Creature types: t:squirrel" autocomplete="off"><button class="clear" id="clearQ" title="Clear search, back to EDHREC picks" hidden>${I.close}</button></div>
-      <label class="toggle" title="Only show cards your commander allows when searching"><input type="checkbox" id="onlyColors" ${A.colors ? "checked" : ""}>Only ${pipsHTML(deckCI(d))}</label></div>
+      <label class="toggle" title="Only show cards your commander allows when searching"><input type="checkbox" id="onlyColors" ${A.colors ? "checked" : ""}>Only ${pipsHTML(deckCI(d))}</label>
+      <label class="toggle" title="Leave out the cards that are already in your deck or card pool"><input type="checkbox" id="hideMine" ${UI.hideMine ? "checked" : ""}>Hide cards I have</label></div>
       <div class="chips" id="chips">${chips}</div>
       <div class="basis" id="basis"></div>`;
   }
@@ -64,7 +65,10 @@ function renderAddBody(){
   }
   $("#clearQ").hidden = !A.q;
   const hl = A.mode === "cards" && !A.q.trim() && A.hl ? HIGHLIGHTS.find(h => h.k === A.hl) : null;
-  const visible = sortedResults().filter(r => A.mode !== "cards" || canMulti(r.card) || A.addedNow.has(r.card.name) || !d.cards.some(k => k.card.name === r.card.name)).filter(r => !hl || hl.test(r));
+  // cards you have stay in the list, darkened (or left out when you ask for that; one you just added stays until the list changes)
+  const have = r => A.mode === "cards" && !!haveOf(r.card);
+  let visible = sortedResults().filter(r => !UI.hideMine || canMulti(r.card) || A.addedNow.has(r.card.name) || !have(r)).filter(r => !hl || hl.test(r));
+  if (A.mode === "cards" && !A.q.trim()){ let fresh = 0; visible = visible.filter(r => have(r) || fresh++ < 60); }      // 60 new ones, plus yours among them
   let body;
   if (A.error) body = `<div class="notice">${esc(A.error)}</div>`;
   else if (A.loading && !A.results.length) body = `<div class="results">${'<div class="skel"></div>'.repeat(12)}</div>`;
@@ -73,8 +77,28 @@ function renderAddBody(){
     body = `<div class="notice">${all ? `You already have all ${all} of EDHREC’s ${hl.chip.toLowerCase()} for this deck in your deck or pool.` : hl.k === "gc" ? "None of the EDHREC picks for this deck are Game Changers. Nice for a casual table." : `EDHREC has no ${hl.chip.toLowerCase()} for this deck right now.`}</div>`;
   }
   else if (!visible.length) body = `<div class="notice">${A.q.trim() || A.mode !== "cards" ? "No cards match that search." : `EDHREC has no more ${PLURAL[A.bucket].toLowerCase()} to suggest for this deck. Try searching above.`}</div>`;
-  else body = `<div class="results">${visible.slice(0, A.q.trim() || A.mode !== "cards" ? 999 : 60).map(r => resultHTML(r)).join("")}</div>` + (A.more ? `<div class="more"><button class="btn" id="moreBtn">${A.loading ? "Loading…" : "Show more"}</button></div>` : "");
+  else body = `<div class="results">${visible.map(r => resultHTML(r)).join("")}</div>` + (A.more ? `<div class="more"><button class="btn" id="moreBtn">${A.loading ? "Loading…" : "Show more"}</button></div>` : "");
   $("#addBody").innerHTML = body;
+}
+/* How many of a card you have: {deck, pool, cmd}, or null. */
+function haveOf(c){
+  const d = cur(), n = z => sumQ(d.cards.filter(k => k.zone === z && k.card.name === c.name));
+  const h = {deck: n("deck"), pool: n("options"), cmd: cmdrs(d).some(k => k.name === c.name)};
+  return h.deck || h.pool || h.cmd ? h : null;
+}
+function haveHTML(h){
+  if (!h) return "";
+  const parts = h.cmd ? ["Commander"] : [h.deck && `${h.deck > 1 || h.pool ? h.deck + " in" : "In"} deck`, h.pool && `${h.pool > 1 || h.deck ? h.pool + " in" : "In"} pool`].filter(Boolean);
+  return `<span class="rt-have"><b>✓</b>${parts.map(p => `<span>${p}</span>`).join("")}</span>`;
+}
+/* After adding a card: only the tiles that changed are redrawn, everything else stays exactly where it is. */
+function refreshResults(){
+  if ($("#addScrim").hidden || A.mode !== "cards") return;
+  document.querySelectorAll("#addBody .rt[data-r]").forEach(el => {
+    const r = A.results[+el.dataset.r]; if (!r) return;
+    const now = JSON.stringify(haveOf(r.card)); if (el.dataset.have === now) return;
+    const t = document.createElement("template"); t.innerHTML = resultHTML(r).trim(); const n = t.content.firstChild; n.classList.add("now"); el.replaceWith(n);
+  });
 }
 /* EDHREC's special lists (and the official Game Changers list) shown as labels on the picks, with filter chips.
    They are not card types, so they don't become sections in the pool or deck. */
@@ -92,7 +116,7 @@ function hlBadges(r){
   return hs.length ? `<span class="hl-tags">${hs.map(h => `<span class="hl hl-${h.k}" title="${esc(h.tip)}">${h.icon} ${h.label}</span>`).join("")}</span>` : "";
 }
 function resultHTML(r){
-  const d = cur(), c = r.card, i = A.results.indexOf(r);
+  const d = cur(), c = r.card, i = A.results.indexOf(r), have = A.mode === "cards" ? haveOf(c) : null;
   let meta = "", tag = "";
   if (r.incl != null){
     const pct = Math.round(r.incl * 100), syn = r.syn != null ? Math.round(r.syn * 100) : null;
@@ -103,15 +127,16 @@ function resultHTML(r){
   if (!meta) meta = esc(c.type);
   let acts;
   if (A.mode === "token"){
-    const have = (d.tokens || []).filter(k => k.card.name === c.name).reduce((a, k) => a + qOf(k), 0);
-    acts = `<button class="btn ${have ? "" : "primary"}" style="grid-column:1/-1;justify-content:center" data-addtok="${i}" title="Adds it as its own card, so it can have its own art">${have ? `+ Add another (${have} in deck)` : `+ Add to ${A.side === "options" ? "pool" : "deck"}`}</button>`;
+    const got = (d.tokens || []).filter(k => k.card.name === c.name).reduce((a, k) => a + qOf(k), 0);
+    acts = `<button class="btn ${got ? "" : "primary"}" style="grid-column:1/-1;justify-content:center" data-addtok="${i}" title="Adds it as its own card, so it can got its own art">${got ? `+ Add another (${got} in deck)` : `+ Add to ${A.side === "options" ? "pool" : "deck"}`}</button>`;
   } else if (A.mode !== "cards") acts = `<button class="btn primary" style="grid-column:1/-1;justify-content:center" data-pick="${i}">${A.mode === "partner" ? "Choose as partner" : "Choose"}</button>`;
   else {
-    const have = d.cards.find(k => k.card.name === c.name);
-    const deckFirst = A.side === "deck";
-    if (have && !canMulti(c)) acts = `<button class="btn done" disabled>✓ In ${have.zone === "deck" ? "deck" : "pool"}</button>`;
-    else acts = `<button class="btn ${deckFirst ? "" : "primary"}" data-addto="options" data-i="${i}">+ Pool</button><button class="btn ${deckFirst ? "primary" : ""}" data-addto="deck" data-i="${i}">+ Deck</button>`;
+    // a card you have: the gold button steps back, you can still add another
+    const main = z => (A.side === "deck") === (z === "deck") && (!have || canMulti(c)) ? "primary" : "", more = have && !canMulti(c) ? "Add another to the " : "Add to the ";
+    acts = have && have.cmd ? `<button class="btn done" disabled>Your commander</button>`
+      : `<button class="btn ${main("options")}" data-addto="options" data-i="${i}" title="${more}card pool">+ Pool</button><button class="btn ${main("deck")}" data-addto="deck" data-i="${i}" title="${more}deck">+ Deck</button>`;
+    if (canMulti(c)) meta = "Tap the picture for other artworks";
   }
-  return `<div class="rt"><button class="rt-img" data-zoom="${i}" data-img="${esc(c.large)}" title="${HOVER.matches ? "" : "Open " + esc(c.name)}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${hlBadges(r)}${tag}</button>
+  return `<div class="rt${have ? " have" : ""}" data-r="${i}" data-have="${esc(JSON.stringify(have))}"><button class="rt-img" data-zoom="${i}" data-img="${esc(c.large)}" title="${HOVER.matches ? "" : "Open " + esc(c.name)}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${hlBadges(r)}${tag}${haveHTML(have)}</button>
     <div class="rt-meta"><b>${esc(c.name)}</b><span class="price${isPricey(c) ? " pricey" : ""}">${priceText(c)}</span>${meta}</div><div class="rt-acts">${acts}</div></div>`;
 }

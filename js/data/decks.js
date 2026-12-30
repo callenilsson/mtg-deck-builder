@@ -146,10 +146,13 @@ function newDeck(){
   openCommanderPicker(true);
 }
 function inDeckCount(d){ return sumQ(d.cards.filter(c => c.zone === "deck")) + cmdrs(d).length; }
+/* Adds a card. Having it already is fine: lands and favorites can be in a deck several times, also with other artworks. */
 function addCard(card, zone, keep){
   const d = cur(); if (!d || guard(d)) return null;
   if (cmdrs(d).some(k => k.name === card.name)){ toast(`${card.name} is your commander`); return null; }
-  if (!canMulti(card) && d.cards.some(c => c.card.name === card.name)){ toast(`${card.name} is already in this deck`); return null; }
+  // another one of the same artwork: its tile counts up (basic lands and cards you may have many of); any other artwork gets its own tile
+  const same = canMulti(card) && !hasCustoms(card) && d.cards.find(c => c.zone === zone && c.card.id === card.id && !c.locked && !hasCustoms(c.card));
+  if (same){ same.qty = qOf(same) + 1; revealAfterAdd = same.uid; touch(d); renderAll(); return same.uid; }
   const item = {uid: uid(), card: keep ? JSON.parse(JSON.stringify(card)) : plainPrint(card), bucket: bucketOf(card.type), zone, locked: false, focus: false};
   revealAfterAdd = item.uid;
   d.cards.push(item);

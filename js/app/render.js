@@ -1,17 +1,6 @@
 "use strict";
 /* render(): draws everything for the active deck. */
 function renderAll(moved){ renderBoard(moved); renderHeader(); renderDecks(); }
-function normalizeStacks(d){
-  if (!d || !isMine(d)) return false;
-  const seen = new Map(); let merged = false;
-  d.cards = d.cards.filter(c => {
-    if (!canMulti(c.card) || hasCustoms(c.card)) return true;
-    const k = `${c.zone}|${c.card.id}|${c.locked ? 1 : 0}`, st = seen.get(k);
-    if (!st){ seen.set(k, c); return true; }
-    st.qty = qOf(st) + qOf(c); merged = true; return false;
-  });
-  return merged;
-}
 function render(){
   const d = cur(), ready = !!(d && d.commander);
   $("#board").hidden = !ready;
