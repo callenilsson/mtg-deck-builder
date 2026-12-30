@@ -49,7 +49,7 @@ function plLastGame(){
 const PLA = {
   close: closePlay, next: plNextTurn, untap: plUntapAll, undo: plUndo, mull: plMulligan, restart: () => plPanelOpen({kind: "ask"}), restartgo(){ plPanelClose(); plRestart(); }, lastgame: plLastGame,
   keep(){ PL.kept = true; plKeepBar(); setTimeout(() => { if (PL && !PL.closing && !PP && !PD && !DD) plDiceHint(); }, 350); },
-  life(a){ plLife(+a); plLifeFx(+a); }, player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), more: () => PP && PP.kind === "more" ? plPanelClose() : plPanelOpen({kind: "more"}), tokens: plTokensOpen,
+  life(a){ plLife(+a); plLifeFx(+a); }, player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), help: () => plPanelOpen({kind: "help"}), more: () => PP && PP.kind === "more" ? plPanelClose() : plPanelOpen({kind: "more"}), tokens: plTokensOpen,
   pile(z){ if (z === "lib") plPanelOpen({kind: "lib"}); else if (z === "tk") plTokensOpen(); else if (z !== "cz") plPanelOpen({kind: "browse", zone: z}); else if (PL.z.cz.length) plPanelOpen({kind: "card", id: PL.z.cz[PL.z.cz.length - 1]}); },
   panelclose: plPanelClose,
   // the picked card

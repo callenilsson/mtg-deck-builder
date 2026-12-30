@@ -9,6 +9,7 @@ const PL_ICO = {
   mull: '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="3.5" width="11" height="15" rx="2" transform="rotate(8 13.5 11)"/><path d="M4 9.5v9A2.5 2.5 0 0 0 6.5 21H14"/></svg>',
   tk: '<svg class="i" viewBox="0 0 24 24"><rect x="4.500" y="3" width="15" height="18" rx="2.400"/><path d="M12 8.500v7M8.500 12h7"/></svg>',
   fit: '<svg class="i" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
+  help: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.700c-.900.450-1.300 1-1.300 1.900M12 17h.01"/></svg>',
   dots: '<svg class="i" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
   look: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>',
   dice: '<svg class="i" viewBox="0 0 24 24"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.400z"/><path d="M12 7.300l4.600 7.900H7.400zM12 2.800v4.500M20 16.600l-3.400-1.400M4 16.600l3.400-1.400"/></svg>',
@@ -32,6 +33,8 @@ let plSel = 0;            // the card you tapped
 const PLE = new Map();    // card id -> its element
 const PLAT = new Map();   // card id -> the zone it was last drawn in (so a new element starts from there)
 const plUiz = () => Math.max(.7, Math.min(1.4, (+UI.uiz || 100) / 100));
+/* Tapped cards get a little smaller, so a turned card fits its own place in the row and covers no other. */
+const PL_TAP = .78, plTapS = k => k && k.tap ? PL_TAP : 1;
 const plClamp = (a, v, b) => Math.max(a, Math.min(b, v));
 
 function plBuild(){
@@ -112,7 +115,7 @@ const plCamHome = () => Math.abs(PCAM.z - 1) < .01 && Math.abs(PCAM.u) < .004 &&
 function plCamAll(){
   const g = PG, b = {x0: 0, y0: 0, x1: 1, y1: 1}, w = g.bw1 / g.bf.w / 2, h = g.bw1 * 88 / 63 / g.bf.h / 2, m = Math.max(w, h);
   const add = (x, y, dx, dy) => { b.x0 = Math.min(b.x0, x - dx); b.y0 = Math.min(b.y0, y - dy); b.x1 = Math.max(b.x1, x + dx); b.y1 = Math.max(b.y1, y + dy); };
-  for (const id of PL.z.bf){ const k = plC(id), p = plXY(k); add(p.x, p.y, k.tap ? w * 1.4 : w, k.tap ? h / 1.4 : h); } for (const d of PL.dice) if (!d.on) add(d.x, d.y, w * .5, h * .4);
+  for (const id of PL.z.bf){ const k = plC(id), p = plXY(k); add(p.x, p.y, k.tap ? w * 1.1 : w, k.tap ? h * .56 : h); } for (const d of PL.dice) if (!d.on) add(d.x, d.y, w * .5, h * .4);
   return b;
 }
 function plCamSet(){
@@ -124,7 +127,7 @@ function plCamSet(){
   const l = $("#play .pl-line"); if (l){ const st = 46 * c.z * (c.z < .6 ? 2 : c.z > 2 ? .5 : 1); l.style.setProperty("--gs", st.toFixed(2) + "px"); l.style.setProperty("--gx", ((g.vf.x - g.bf.x) % st).toFixed(1) + "px"); l.style.setProperty("--gy", ((g.vf.y - g.bf.y) % st).toFixed(1) + "px"); }
 }
 /* The whole table: everything that lies on it. */
-function plCamFit(){ const b = plCamAll(), z = Math.min(1, 1 / (b.x1 - b.x0), 1 / (b.y1 - b.y0)); PCAM.z = z; PCAM.u = (b.x0 + b.x1 - 1 / z) / 2; PCAM.v = (b.y0 + b.y1 - 1 / z) / 2; }
+function plCamFit(){ const b = plCamAll(); if (plCamOut()){ b.x0 -= .02; b.x1 += .02; b.y0 -= .02; b.y1 += .02; } const z = Math.min(1, 1 / (b.x1 - b.x0), 1 / (b.y1 - b.y0)); PCAM.z = z; PCAM.u = (b.x0 + b.x1 - 1 / z) / 2; PCAM.v = (b.y0 + b.y1 - 1 / z) / 2; }
 /* Zoom so that the point under the fingers (or mouse) stays under them. */
 function plCamAt(z, p, from = PCAM, q = p){
   const g = PG, u = from.u + (p.x - g.bf.x) / (g.bf.w * from.z), v = from.v + (p.y - g.bf.y) / (g.bf.h * from.z); z = plClamp(PL_ZMIN, z, PL_ZMAX);
@@ -167,7 +170,7 @@ const plTilt = id => ((id * 37) % 7 - 3) * .9;      // piles look put down by ha
 /* Where every visible card belongs right now. */
 function plWant(){
   const g = PG, w = new Map(), z = PL.z, dragging = PD && PD.moved ? PD.id : 0;
-  z.bf.forEach((id, i) => { const k = plC(id), p = plBfPos(k); w.set(id, {...p, r: k.tap ? 90 : 0, s: g.bw / g.W0, z: 20 + i, down: k.down, zone: "bf"}); });
+  z.bf.forEach((id, i) => { const k = plC(id), p = plBfPos(k); w.set(id, {...p, r: k.tap ? 90 : 0, s: g.bw * plTapS(k) / g.W0, z: 20 + i, down: k.down, zone: "bf"}); });
   if (!plHold){
     const list = z.hand.filter(id => id !== dragging), gap = PD && PD.moved && PD.over === "hand" ? PD.slot : -1, pos = plHandPos(list.length + (gap >= 0 ? 1 : 0));
     list.forEach((id, i) => { const p = pos[gap >= 0 && i >= gap ? i + 1 : i], up = id === plSel; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, z: up ? 698 : 690 - Math.min(i, 80), down: false, zone: "hand"}); });          // each card lies over the next one, so you see what they all cost

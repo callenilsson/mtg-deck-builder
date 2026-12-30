@@ -69,7 +69,7 @@ function plFollow(e){
   let relay = false;
   if (over !== PD.over){
     relay = over === "hand" || PD.over === "hand"; PD.over = over;
-    PD.s = plZoneScale(over) * 1.06; PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
+    PD.s = plZoneScale(over) * 1.06 * (over === "bf" && PD.r ? PL_TAP : 1); PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
     document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over"));
     const mark = over === "hand" ? $("#play .pl-handzone") : over === "bf" ? null : $(`#plStage [data-pz="${over}"]`); if (mark) mark.classList.add("over");
   }
@@ -99,7 +99,7 @@ function plUp(e, cancel){
   const el = h.el, link = cancel ? 0 : h.link, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), over = cancel ? null : h.over, m = plMid();
   // the card's middle, with the held point still under the finger
   const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, over === "bf" ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
-  const s1 = plZoneScale(h.over) , now = mid(s1 * 1.06), at = mid(plZoneScale("bf"));
+  const f1 = h.r ? PL_TAP : 1, s1 = plZoneScale(h.over) * (h.over === "bf" ? f1 : 1), now = mid(s1 * 1.06), at = mid(plZoneScale("bf") * f1);
   el.classList.add("still"); el._in.style.transformOrigin = ""; plPut(el, {x: now.x, y: now.y, r: h.over === "bf" ? h.r : 0, s: s1 * 1.06}); el._zone = null; el.offsetWidth; el.classList.remove("still", "drag");
   $("#play").classList.remove("dragging"); document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over")); if (h.link) plLinkMark(0);
   PD = null; plTapped.id = 0;

@@ -10,7 +10,7 @@ const plDieNew = o => ({id: ++PL.seq, v: 1, c: DIE_COLORS[UI.playDieC] ? UI.play
 const plDieBox = () => PG.dr * 2.7;
 const plDieSpin = id => (((id * 53) % 9) - 4) * .035;
 /* A card's middle on the stage and the turn of an offset on it. */
-function plOnCard(k, dx, dy){ const p = plBfPos(k), q = plRot({x: dx * PG.bw, y: dy * PG.bw}, k.tap ? 90 : 0); return {x: p.x + q.x, y: p.y + q.y}; }
+function plOnCard(k, dx, dy){ const p = plBfPos(k), w = PG.bw * plTapS(k), q = plRot({x: dx * w, y: dy * w}, k.tap ? 90 : 0); return {x: p.x + q.x, y: p.y + q.y}; }
 function plDiePos(d){
   const g = PG, k = d.on && plC(d.on); if (k) return plOnCard(k, d.dx, d.dy);
   return {x: g.vf.x + d.x * g.vf.w, y: g.vf.y + d.y * g.vf.h};
@@ -115,7 +115,7 @@ function plDieTools(anim){
 /* ---------------- Fingers and mouse ---------------- */
 /* The card on the battlefield under a point (the front one). */
 function plCardAt(p, not = 0){
-  for (const id of [...PL.z.bf].reverse()){ const k = plC(id); if (id === not || (not && k.on === not)) continue; const c = plBfPos(k), w = (k.tap ? PG.bh : PG.bw) / 2, h = (k.tap ? PG.bw : PG.bh) / 2; if (Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h) return id; }
+  for (const id of [...PL.z.bf].reverse()){ const k = plC(id); if (id === not || (not && k.on === not)) continue; const c = plBfPos(k), f = plTapS(k) / 2, w = (k.tap ? PG.bh : PG.bw) * f, h = (k.tap ? PG.bw : PG.bh) * f; if (Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h) return id; }
   return 0;
 }
 /* Returns true when the press is on a die, or on the Dice button (a tap adds one, dragging puts it where you want). */
@@ -155,7 +155,7 @@ function plDieUp(e, cancel){
   }
   const put = () => {
     PL.dice.push(PL.dice.splice(PL.dice.indexOf(d), 1)[0]);
-    if (h.over){ const k = plC(h.over), c = plBfPos(k), q = plRot({x: h.at.x - c.x, y: h.at.y - c.y}, k.tap ? -90 : 0); Object.assign(d, {on: h.over, dx: q.x / PG.bw, dy: q.y / PG.bw}); }
+    if (h.over){ const k = plC(h.over), c = plBfPos(k), q = plRot({x: h.at.x - c.x, y: h.at.y - c.y}, k.tap ? -90 : 0); Object.assign(d, {on: h.over, dx: q.x / PG.bw / plTapS(k), dy: q.y / PG.bw / plTapS(k)}); }
     else Object.assign(d, {on: 0, x: (h.at.x - PG.vf.x) / PG.vf.w, y: (h.at.y - PG.vf.y) / PG.vf.h});
   };
   if (h.born){ put(); plDraw(); plDieSelect(d.id); } else plAct(put);

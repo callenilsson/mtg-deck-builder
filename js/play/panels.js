@@ -18,7 +18,7 @@ function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) 
 /* Above the card, or below it when there is no room; never over the card itself. */
 function plPlaceTools(anim){
   const t = $("#plTools"), el = PLE.get(plSel); if (t.hidden) return; if (!el || !el._t){ t.hidden = true; return; }
-  const c = el._t, R = 88 / 63, w = c.s * PG.W0, side = c.r === 90, hh = (side ? w : w * R) / 2, n = plZoneOf(plSel) === "bf" && plHangs(plSel).length, over = n ? n * Math.min(.2, .9 / n) * PG.bh + (side ? (PG.bh - PG.bw) / 2 : 0) : 0, r = t.getBoundingClientRect(), x = PG.ox + c.x, y = PG.oy + c.y, up = y - hh - over - r.height - 8, min = PG.oy + PG.bf.y - 2;
+  const c = el._t, R = 88 / 63, w = c.s * PG.W0, side = c.r === 90, hh = (side ? w : w * R) / 2, n = plZoneOf(plSel) === "bf" && plHangs(plSel).length, over = n ? n * Math.min(.2, .9 / n) * PG.bh + (side ? (PG.bh - PG.bw * PL_TAP) / 2 : 0) : 0, r = t.getBoundingClientRect(), x = PG.ox + c.x, y = PG.oy + c.y, up = y - hh - over - r.height - 8, min = PG.oy + PG.bf.y - 2;
   t.style.left = plClamp(PG.ox + 6, x - r.width / 2, PG.ox + PG.W - r.width - 6) + "px"; t.style.top = (up >= min ? up : Math.min(y + hh + 8, PG.oy + PG.H - r.height - 4)) + "px";
   if (anim === true && !REDUCED.matches) t.animate([{opacity: 0, transform: "scale(.94)"}, {opacity: 1, transform: "none"}], {duration: 120, easing: "ease-out"});
 }
@@ -68,7 +68,7 @@ function plDestHTML(from){
   const all = [["bf", "Table"], ["hand", "Hand"], ["top", "Top"], ["bottom", "Bottom"], ...(from === "lib" ? [] : [["mix", "Shuffle in"]]), ["gy", "Graveyard"], ["ex", "Exile"]].filter(([z]) => z !== from);
   if (n) return `<div class="pp-foot"><span class="pp-n">${n} picked</span>${all.map(([z, l]) => bt("to:" + z, l, z === "top" || z === "bottom" ? `${l} of the library${n > 1 ? ", in the order you picked them" : ""}` : "")).join("")}${n === 1 ? bt("lookpick", "Look") : ""}</div>`;
   const some = look ? PP.ids.length : PP.kind === "browse" && PL.z[from].length;
-  return `<div class="pp-foot"><span class="pp-hint">${look ? "The first card is on top. Pick them in the order you want them back. " : "Tap cards to pick them, then choose where they go. "}Or drag one ${HOVER.matches ? "" : "sideways "}onto the table.</span>
+  return `<div class="pp-foot"><span class="pp-hint">${look ? "The first card is on top. Pick them in the order you want them back. " : "Tap cards to pick them, then choose where they go. "}${HOVER.matches ? "Or drag" : "Or hold and drag"} one onto the table.</span>
     ${!some ? "" : look ? bt("rest:bottom", "Rest to the bottom", "In a random order") + bt("rest:gy", "Rest to the graveyard") : bt("pickall", "Pick all")}${PP.kind === "browse" ? "" : bt("shuffleclose", "Shuffle &amp; close")}</div>`;
 }
 const plMatch = c => { const q = PP.q.trim().toLowerCase(); return !q || `${c.name} ${c.type}`.toLowerCase().includes(q); };
@@ -87,6 +87,12 @@ const PLP = {
       k.card.back && !k.down && plBtn("other", I.swap, "Transform", "Turn to its other side"), k.tok && plBtn("remove", I.trash, "Remove", "Take this token or copy off the table", "del")].filter(Boolean);
     return plHead(esc(plName(k)), PLZ_NAME[z]) + `<div class="pp-body"><div class="pp-acts" style="--n:${acts.length > 5 ? Math.min(5, Math.ceil(acts.length / 2)) : acts.length}">${acts.join("")}</div>
       <h3>Move to</h3><div class="pp-to">${to.map(([q, l]) => `<button class="btn sm" data-pa="send:${q}">${l}</button>`).join("")}</div></div>`;
+  },
+  help(){
+    const m = HOVER.matches, w = [["Double tap", "a card in your hand plays it. On the table it taps or untaps it."], [m ? "Rest the mouse" : "Hold", "on any card to see it big."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
+      ["Hold it still over a card", "and let go to attach it, like an equipment. Pull it off to detach."], ["Select", `on a card lets you pick several, to tap or move together.${m ? " Or Shift + drag a box around them." : ""}`],
+      ["Library", "tap it to draw, look at the top, or search. Or drag the top card off."], ["Dice", "count anything: counters, loyalty, life of an opponent. Tap to add one, or drag it onto a card."], [m ? "Mouse wheel" : "Two fingers", "zoom. Drag the empty table to move around. It never ends."]];
+    return plHead("How it works") + `<div class="pp-body"><dl class="pp-help">${w.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div>`;
   },
   ask(){
     return `<div class="pp-ask"><h2>Restart the game?</h2><p>Every card is shuffled back and you get a new hand.</p><div><button class="btn" data-pa="panelclose">Cancel</button><button class="btn primary" data-pa="restartgo">${PL_ICO.restart}Restart</button></div></div>`;
@@ -129,7 +135,7 @@ const PLP = {
     return plHead("Table") + `<div class="pp-body"><div class="pp-row"><span>Card size (without zooming)</span><span class="pp-step"><button data-pa="size:-10" ${s <= 60 ? "disabled" : ""} aria-label="Smaller cards">−</button><b>${s}%</b><button data-pa="size:10" ${s >= 220 ? "disabled" : ""} aria-label="Bigger cards">+</button></span></div>
       <div class="pp-list"><button data-pa="untap">${PL_ICO.untap}Untap everything</button></div>
       ${PL.z.hand.length ? `<h3>Your hand</h3><div class="pp-to"><button class="btn sm" data-pa="hand:gy">Discard all</button><button class="btn sm" data-pa="hand:mix">Shuffle in</button><button class="btn sm" data-pa="hand:sort">Sort by cost</button></div><h3>Game</h3>` : ""}
-      <div class="pp-list">${PL.turn === 1 ? `<button data-pa="mull">${PL_ICO.mull}Mulligan: 7 new cards</button>` : ""}<button data-pa="restart">${PL_ICO.restart}Restart with a new hand</button>${last ? `<button data-pa="lastgame">${I.undo}Continue your last game</button>` : ""}</div></div>`;
+      <div class="pp-list">${PL.turn === 1 ? `<button data-pa="mull">${PL_ICO.mull}Mulligan: 7 new cards</button>` : ""}<button data-pa="restart">${PL_ICO.restart}Restart with a new hand</button><button data-pa="help">${PL_ICO.help}How it works</button>${last ? `<button data-pa="lastgame">${I.undo}Continue your last game</button>` : ""}</div></div>`;
   }
 };
 /* Everything else in Magic, while you type: tokens, emblems and markers first, then cards. */

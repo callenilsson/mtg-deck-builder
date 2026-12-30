@@ -55,7 +55,7 @@
   check("the last one is in front", PL.z.bf[PL.z.bf.length - 1] === b);
   await tap(mid(a).x + PG.bw * .46, mid(a).y); check("a tap brings the other one to the front", PL.z.bf[PL.z.bf.length - 1] === a && +PLE.get(a).style.zIndex > +PLE.get(b).style.zIndex && plSel === a); await wait(400); check("and shows its buttons", !$("#plTools").hidden); inside("buttons by a card");
   { const t = $("#plTools").getBoundingClientRect(), c = PLE.get(a)._in.getBoundingClientRect(); check("next to it, not over it", t.bottom <= c.top + 1 || t.top >= c.bottom - 1, [t.top, t.bottom, c.top, c.bottom]); }
-  plSelect(0); await tap(mid(a).x + PG.bw * .46, mid(a).y, 2); await wait(420); { const r = PLE.get(a)._in.getBoundingClientRect(); check("double tap turns it sideways", plC(a).tap && r.width > r.height, [r.width, r.height]); }
+  plSelect(0); await tap(mid(a).x + PG.bw * .46, mid(a).y, 2); await wait(420); { const r = PLE.get(a)._in.getBoundingClientRect(); check("double tap turns it sideways, within its own place", plC(a).tap && r.width > r.height && r.width < PG.bw * 1.12, [r.width, r.height, PG.bw]); }
   await tap(mid(a).x + PG.bw * .46, mid(a).y, 2); await wait(400); check("and back", !plC(a).tap);
   for (const z of ["gy", "ex", "cz"]){ const id = PL.z.hand[0]; await drag(grip(id), pile(z)); check(`drag to ${PLZ_NAME[z].toLowerCase()}`, plZoneOf(id) === z && PL.z[z][PL.z[z].length - 1] === id, plZoneOf(id)); }
   { const id = PL.z.hand[0]; await drag(grip(id), pile("lib")); check("drag onto the library: on top", PL.z.lib[0] === id && !$("#plSnack").hidden); inside("library message"); press("snackbottom"); await wait(350); check("or to the bottom with one tap", PL.z.lib[PL.z.lib.length - 1] === id); }

@@ -94,6 +94,8 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - Hand: each card lies over the next one, so the cost corner stays visible; the cost is drawn big (`.pc-cost`). A picked hand card or commander grows.
 - Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
 - Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its tax is only shown).
+- Tapped cards are drawn at `PL_TAP` (78%) and dimmed so they cover no neighbor: use `plTapS(k)` wherever a card's size on the table matters.
+- "How it works" (More) explains the gestures: update `PLP.help` when a gesture changes.
 - Lists: a finger pulls a card out at once across the way the list slides (`plGrab.way`); along it, hold first. Real touches: test with `touchdragjs`.
 - The card back is Scryfall's picture, loaded when the app runs (`--card-back`). Never put a copy of official art in the repo.
 - Library: a tap asks what to do, then how many (starts at 1). Holding a finger on any card shows it big; tokens are dragged from their own pile.

@@ -21,6 +21,8 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pc-face img,.pf-f>img,.lk-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 /* the back: Scryfall's picture of the real one once it is loaded (--card-back, play/open.js), else our own: midnight blue with a gold star */
 .pc-back,.pf-b,.pl-stack{background:#141b33 var(--card-back,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 126 176'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.5' cy='.5' r='.75'%3E%3Cstop offset='0' stop-color='%23344a86'/%3E%3Cstop offset='.55' stop-color='%231c2749'/%3E%3Cstop offset='1' stop-color='%230f1529'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='126' height='176' fill='%23161e3a'/%3E%3Crect x='5' y='5' width='116' height='166' rx='5' fill='url(%23g)' stroke='%23b48b3c' stroke-width='1.6'/%3E%3Crect x='10' y='10' width='106' height='156' rx='3' fill='none' stroke='%23b48b3c' stroke-opacity='.4'/%3E%3Cg fill='none' stroke='%23d9ab4f'%3E%3Ccircle cx='63' cy='88' r='34' stroke-opacity='.75' stroke-width='1.3'/%3E%3Ccircle cx='63' cy='88' r='40' stroke-opacity='.3'/%3E%3C/g%3E%3Cpath d='M63 46l7 35 35 7-35 7-7 35-7-35-35-7 35-7z' fill='%23d9ab4f'/%3E%3Cpath d='M63 46l7 35-7 7zM105 88l-35 7-7-7zM63 130l-7-35 7-7zM21 88l35-7 7 7z' fill='%23f3d795' fill-opacity='.6'/%3E%3Cpath d='M63 68l4.500 15.500L83 88l-15.500 4.500L63 108l-4.500-15.500L43 88l15.500-4.500z' transform='rotate(45 63 88)' fill='%231c2749' stroke='%23d9ab4f' stroke-width='.8'/%3E%3Ccircle cx='63' cy='88' r='4' fill='%23f3d795'/%3E%3Cg fill='%23d9ab4f' fill-opacity='.75'%3E%3Cpath d='M63 18l3 7-3 7-3-7zM63 144l3 7-3 7-3-7z'/%3E%3Cpath d='M16 16h12L16 28zM110 16v12L98 16zM16 160v-12l12 12zM110 160H98l12-12z'/%3E%3C/g%3E%3C/svg%3E")) center/100% 100%}
+.pc-face::after{content:"";position:absolute;inset:0;background:#070912;opacity:0;transition:opacity .25s;pointer-events:none}
+.pc.tapped .pc-face::after{opacity:.36}
 .pc-back{opacity:0}.pc.down .pc-back{opacity:1}
 .pc:is(.in-hand,.in-cz){--ks:var(--ku)}
 .pc.sel .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold),0 8px 20px rgba(0,0,0,.55)}
@@ -229,6 +231,10 @@ body.playing #toast.show{transform:translateX(-50%)}
 .pp-list button:hover{background:var(--surface-3)}
 .pp-list svg.i{color:var(--muted)}
 .pp-list button svg.i:last-child:not(:first-child){margin-left:auto;width:15px;height:15px;color:var(--faint)}
+.pp-help{margin:2px 0;line-height:1.42}
+.pp-help dt{display:inline;font-weight:700;color:var(--gold)}
+.pp-help dd{display:inline;margin:0 0 0 4px;color:var(--fg)}
+.pp-help dd::after{content:"";display:block;height:.75em}
 /* the library: how many cards */
 .k-lib .pp-head>.icon-btn:first-child{margin-left:-8px}
 .pp-many .pp-row{margin:4px 0 12px}

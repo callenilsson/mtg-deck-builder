@@ -3,7 +3,7 @@
 let PL = null;            // the game on the table: {d: the deck it came from, cards: id -> card, z: zone -> ids, dice, turn, life, mull, kept, undo}
 let PL_LAST = null;       // the game you left, so the same deck can go on where it was
 const PLZ_NAME = {lib: "Library", hand: "Hand", bf: "Table", gy: "Graveyard", ex: "Exile", cz: "Command zone", tk: "Tokens"};
-const PLZ_SHORT = {lib: "Library", gy: "Graveyard", ex: "Exile", cz: "Command", tk: "Tokens"};
+const PLZ_SHORT = {lib: "Library", gy: "Graveyard", ex: "Exile", cz: "Commander", tk: "Tokens"};
 const plC = id => PL.cards.get(id);
 const plZoneOf = id => Object.keys(PL.z).find(z => PL.z[z].includes(id)) || null;
 const plLand = k => /\bLand\b/.test(String(k.card.type || "").split("//")[0]);
