@@ -1,6 +1,6 @@
 "use strict";
 /* Play: fingers and mouse on the table. Tap = pick and bring to the front, double tap = tap / untap (or play from the hand),
-   hold or right-click = everything you can do with it, drag = put it anywhere. Dice and the land pile: dice.js, lands.js. */
+   hold or right-click = everything you can do with it, drag = put it anywhere. Dice: dice.js, cards on cards: links.js. */
 let PD = null;            // the press or drag going on: {id, pile, x0, y0, moved, over, slot, o (the point of the card under the finger)}
 let plTapped = {id: 0, t: 0}, plHoldT = 0, plPeekT = 0;
 const plMid = () => ({x: PG.W0 / 2, y: PG.H0 / 2});
@@ -17,19 +17,18 @@ function plPick(e){
 function plOver(p){
   const g = PG, R = 88 / 63, m = g.mode === "port" ? 10 : 8;
   for (const k in g.pile){ const q = g.pile[k]; if (Math.abs(p.x - q.x) < g.pw / 2 + m && Math.abs(p.y - q.y) < g.pw * R / 2 + m) return k; }
-  if (PD && plLand(plC(PD.id))){ const b = plLandBox(); if (p.x > b.x - 8 && p.x < b.x + (PL.z.ld.some(id => id !== PD.id) ? b.w * .8 : g.lw + 14) && p.y > b.y - 8 && p.y < b.y + b.h + 8) return "ld"; }      // a land over the lands
   const h = g.hand; if (p.y > h.y + 4 && p.x > h.x - 4 && p.x < h.x + h.w + 4) return "hand";
   return "bf";
 }
-const plZoneScale = z => (z === "bf" ? PG.bw : z === "ld" ? PG.lw : z === "hand" ? PG.hw : PG.pw) / PG.W0;
+const plZoneScale = z => (z === "bf" ? PG.bw : z === "hand" ? PG.hw : PG.pw) / PG.W0;
 function plDown(e){
   if (!PL) return;
-  if (plDieDown(e) || plLandDown(e)){ plPeekOff(); return; }
+  if (plDieDown(e)){ plPeekOff(); return; }
   if (e.target.closest("button,input,.pl-panel,.pl-look,.pl-tools")) return;
   plPeekOff(); plDieSelect(0);
   if (e.pointerType === "mouse" && e.button !== 0){ if (e.button === 1 && !PD && !DD && !PZ){ e.preventDefault(); plPan(e); } return; }        // the wheel pressed down moves the table, also over cards
   if (e.pointerType === "touch" && plPinchStart()) return;
-  if (PD || DD || LD || PZ || !e.isPrimary) return;                       // one finger at a time
+  if (PD || DD || PZ || !e.isPrimary) return;                       // one finger at a time
   if (e.target.closest("#plShade")){ plPanelClose(); return; }
   const hit = plPick(e);
   if (!hit){ plSelect(0); plPanStart(e); return; }
@@ -40,7 +39,7 @@ function plDown(e){
   clearTimeout(plHoldT); if (k && !k.down) plHoldT = setTimeout(() => { if (PD && !PD.moved){ PD.peek = true; PD.slop = 12; plTapped.id = 0; plBig(k); navigator.vibrate?.(8); } }, 330);
 }
 function plMenuFor(h){
-  if (h.zone === "lib") plPanelOpen({kind: "lib"}); else if (h.zone === "ld") plPanelOpen({kind: "lands"}); else if (h.zone === "tk") plTokensOpen();
+  if (h.zone === "lib") plPanelOpen({kind: "lib"}); else if (h.zone === "tk") plTokensOpen();
   else if (h.id){ if (h.zone === "gy" || h.zone === "ex") plSelect(0); else plSelect(h.id, false); plPanelOpen({kind: "card", id: h.id}); }
 }
 /* The card lifts and hangs from the exact point you hold, whatever size it takes over the hand, table or piles. */
@@ -58,9 +57,9 @@ function plLift(e){
   const r = el._in.getBoundingClientRect(), t = el._t, c = {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height / 2 - PG.oy}, m = plMid(), p = {x: PD.x0 - PG.ox, y: PD.y0 - PG.oy};
   const v = plRot({x: p.x - c.x, y: p.y - c.y}, -t.r);
   PD.o = {x: plClamp(0, m.x + v.x / t.s, PG.W0), y: plClamp(0, m.y + v.y / t.s, PG.H0)};
-  PD.r = plUsed(PD.zone) ? k.tap ? 90 : 0 : 0; PD.over = null; PD.el = el;
+  PD.r = PD.zone === "bf" && k.tap ? 90 : 0; PD.over = null; PD.el = el; PD.host = PD.zone === "bf" ? k.on : 0;
   el.style.transitionDelay = el._in.style.transitionDelay = ""; el._in.style.transformOrigin = `${PD.o.x}px ${PD.o.y}px`;
-  el.className = "pc drag" + (el._down ? " down" : "") + (k.tap && plUsed(PD.zone) ? " tapped" : ""); el.style.zIndex = 3000;
+  el.className = "pc drag" + (el._down ? " down" : "") + (PD.r ? " tapped" : ""); el.style.zIndex = 3000;
   $("#play").classList.add("dragging");
   plFollow(e); plLayout(); plMarks();
 }
@@ -70,7 +69,7 @@ function plFollow(e){
   let relay = false;
   if (over !== PD.over){
     relay = over === "hand" || PD.over === "hand"; PD.over = over;
-    PD.s = plZoneScale(over) * 1.06; PD.now = plUsed(over) ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
+    PD.s = plZoneScale(over) * 1.06; PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
     document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over"));
     const mark = over === "hand" ? $("#play .pl-handzone") : over === "bf" ? null : $(`#plStage [data-pz="${over}"]`); if (mark) mark.classList.add("over");
   }
@@ -78,8 +77,10 @@ function plFollow(e){
     const n = PL.z.hand.filter(id => id !== PD.id).length, pos = plHandPos(n + 1); let s = 0; while (s < n && p.x > (pos[s].x + pos[s + 1].x) / 2) s++;
     if (s !== PD.slot || relay){ PD.slot = s; relay = true; }
   }
-  if (PL.dice.some(d => d.on === PD.id)){ const m = plMid(), q = plRot({x: (m.x - PD.o.x) * PD.s, y: (m.y - PD.o.y) * PD.s}, PD.now); plDiceFollow(PD.id, {x: p.x + q.x, y: p.y + q.y}, PD.s * PG.W0 / PG.bw, PD.now); }
-  if (relay) plLayout();
+  const m = plMid(), q = plRot({x: (m.x - PD.o.x) * PD.s, y: (m.y - PD.o.y) * PD.s}, PD.now); PD.c = {x: p.x + q.x, y: p.y + q.y};
+  if (PL.dice.some(d => d.on === PD.id)) plDiceFollow(PD.id, PD.c, PD.s * PG.W0 / PG.bw, PD.now);
+  plLinkFollow(); plLinkSeek(p);
+  if (relay){ plLayout(); plLinkFollow(); }
 }
 function plMove(e){
   if (!PD || e.pointerId !== PD.pid) return;
@@ -93,22 +94,24 @@ function plMove(e){
 }
 function plUp(e, cancel){
   if (!PD || (e && e.pointerId !== PD.pid)) return;
-  clearTimeout(plHoldT); const h = PD;
+  clearTimeout(plHoldT); clearTimeout(plLinkT); const h = PD;
   if (!h.moved){ PD = null; if (h.peek) plPeekOff(); else if (!cancel) plTapOn(h); return; }
-  const el = h.el, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), over = cancel ? null : h.over, m = plMid();
+  const el = h.el, link = cancel ? 0 : h.link, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), over = cancel ? null : h.over, m = plMid();
   // the card's middle, with the held point still under the finger
-  const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, plUsed(over) ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
+  const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, over === "bf" ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
   const s1 = plZoneScale(h.over) , now = mid(s1 * 1.06), at = mid(plZoneScale("bf"));
-  el.classList.add("still"); el._in.style.transformOrigin = ""; plPut(el, {x: now.x, y: now.y, r: plUsed(h.over) ? h.r : 0, s: s1 * 1.06}); el._zone = null; el.offsetWidth; el.classList.remove("still", "drag");
-  $("#play").classList.remove("dragging"); document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over"));
+  el.classList.add("still"); el._in.style.transformOrigin = ""; plPut(el, {x: now.x, y: now.y, r: h.over === "bf" ? h.r : 0, s: s1 * 1.06}); el._zone = null; el.offsetWidth; el.classList.remove("still", "drag");
+  $("#play").classList.remove("dragging"); document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over")); if (h.link) plLinkMark(0);
   PD = null; plTapped.id = 0;
   if (h.panel){ if (h.born) plPanelClose(); else plPanelShow(true); }
-  const act = h.born ? fn => { fn(); plDraw(); } : plAct;
+  const act = h.born ? fn => { fn(); plLinkFix(); plDraw(); } : plAct;
   if (h.born && (!over || over === "tk")){ PL.undo.pop(); PL.cards.delete(h.id); plDraw(); return; }
   if (over === "tk" && k.tok){ plRemove(h.id); return; }                 // back on the pile: gone
   if (!over || over === "tk" || (over === h.zone && over !== "bf" && over !== "hand")){ el._zone = h.zone; plDraw(); return; }
-  const spot = {x: (at.x - PG.vf.x) / PG.vf.w, y: (at.y - PG.vf.y) / PG.vf.h};
-  if (over === "bf" && h.zone === "bf"){ plAct(() => { k.x = spot.x; k.y = spot.y; plFront(h.id); }); return; }
+  // never under the piles or the bar
+  const f = PG.bf, spot = {x: (plClamp(f.x, at.x, f.x + f.w) - PG.vf.x) / PG.vf.w, y: (plClamp(f.y, at.y, f.y + f.h) - PG.vf.y) / PG.vf.h};
+  if (over === "bf" && link && PL.z.bf.includes(link)){ act(() => { if (h.zone !== "bf") plMoveTo([h.id], "bf", spot); plLink(h.id, link); plFront(link); }); return; }
+  if (over === "bf" && h.zone === "bf"){ plAct(() => { k.x = spot.x; k.y = spot.y; k.on = 0; plFront(h.id); }); return; }
   if (over === "hand" && h.zone === "hand"){ PL.z.hand.splice(PL.z.hand.indexOf(h.id), 1); PL.z.hand.splice(h.slot, 0, h.id); plDraw(); return; }       // only tidying the hand
   act(() => plMoveTo([h.id], over, over === "bf" ? spot : over === "hand" ? h.slot : "top"));
   if (over === "lib") plLibSnack([h.id]);
@@ -118,8 +121,8 @@ let plSnackIds = [];
 function plLibSnack(ids){ plSnackIds = ids; plSnack(ids.length > 1 ? `${ids.length} cards on top` : "On top of the library", [["To the bottom", "snackbottom"], ["Shuffle in", "snackshuffle"]]); }
 function plTapOn(h){
   const now = performance.now(), twice = h.id && plTapped.id === h.id && now - plTapped.t < 340;
+  if (PLK){ const a = PLK; plHideSnack(); if (h.id === a) return; if (h.id && h.zone === "bf"){ plLinkTo(a, h.id); return; } }
   if (h.zone === "lib"){ plPanelOpen({kind: "lib"}); return; }
-  if (h.zone === "ld"){ plPanelOpen({kind: "lands"}); return; }
   if (h.zone === "tk"){ plTokensOpen(); return; }
   if (h.zone === "gy" || h.zone === "ex"){ if (PL.z[h.zone].length) plPanelOpen({kind: "browse", zone: h.zone}); return; }
   if (!h.id){ plSelect(0); return; }
@@ -132,7 +135,7 @@ function plTapOn(h){
   if (plSel === h.id && h.zone !== "bf"){ plSelect(0); plTapped = {id: h.id, t: now}; return; }
   plSelect(h.id);
 }
-const plPlay = id => { plSelect(0); if (plLand(plC(id))){ plLandPlay(id); return; } plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
+const plPlay = id => { plSelect(0); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
 /* Picked: a gold edge at once; its buttons a moment later, so a double tap never makes them flash. */
 let plToolsT = 0;
 function plSelect(id, tools = true){
@@ -142,7 +145,7 @@ function plSelect(id, tools = true){
   const was = plSel; plSel = id; plToolsHide();
   if (PLE.get(was)) PLE.get(was).classList.remove("sel");
   const el = PLE.get(id); if (el) el.classList.add("sel");
-  if ((was && plZoneOf(was) === "hand") || (id && plZoneOf(id) === "hand")) plLayout();
+  if ([was, id].some(x => x && ["hand", "cz"].includes(plZoneOf(x)))) plLayout();
   if (id && tools) plToolsT = setTimeout(plToolsShow, 260);
 }
 /* ---------------- Reading a card ---------------- */
@@ -157,7 +160,7 @@ function plBig(k){
 /* Mouse: rest on a card and it shows big on the other side of the screen. */
 function plPeekOn(e){
   if (e.pointerType !== "mouse" || PD || DD || !PL) return;
-  const el = e.target.closest(".pc, .pb, .ld, [data-pz=tk] .pl-slot"); if (!el || PZ){ return; }
+  const el = e.target.closest(".pc, .pb, [data-pz=tk] .pl-slot"); if (!el || PZ){ return; }
   const id = +(el.dataset.pc || el.dataset.pick || 0), tok = el.dataset.tokadd != null ? PP && PP.list && PP.list[+el.dataset.tokadd] : el.classList.contains("pl-slot") ? plTokPile()[0] : null, k = tok ? {card: tok} : id && plC(id); plPeekOff(); if (!k || (el._down && el._zone === "lib")) return;
   plPeekT = setTimeout(() => {
     const p = $("#plPeek"); if (PD || DD || !PL) return;
@@ -171,7 +174,7 @@ const plPts = new Map();  // the fingers on the screen
 const plTwo = () => { const [a, b] = [...plPts.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: {x: (a.x + b.x) / 2 - PG.ox, y: (a.y + b.y) / 2 - PG.oy}}; };
 function plPinchStart(){
   if (plPts.size !== 2 || PP || (PD && PD.moved) || (DD && DD.moved)) return false;
-  clearTimeout(plHoldT); plPeekOff(); PD = null; DD = null; LD = null; plSelect(0); PZ = {...plTwo(), cam: {...PCAM}}; return true;
+  clearTimeout(plHoldT); plPeekOff(); PD = null; DD = null; plSelect(0); PZ = {...plTwo(), cam: {...PCAM}}; return true;
 }
 function plPanStart(e){
   const now = performance.now(), again = plEmpty && now - plEmpty.t < 320 && Math.hypot(e.clientX - plEmpty.x, e.clientY - plEmpty.y) < 30; plEmpty = {t: now, x: e.clientX, y: e.clientY};
@@ -193,7 +196,7 @@ function plZoomWire(){
   const up = e => { plPts.delete(e.pointerId); if (PZ && (PZ.pan ? e.pointerId === PZ.pid : plPts.size < 2)){ const moved = !PZ.pan || PZ.on; PZ = null; plTapped.id = 0; $("#play").classList.remove("dragging"); if (moved && PL && !PL.closing) plCamDraw(true); } };
   addEventListener("pointerup", up); addEventListener("pointercancel", up);
   root.addEventListener("wheel", e => {
-    if (!PL || PP || PLFX || (PD && PD.moved) || e.target.closest(".die,.pl-panel,.pl-look,.pl-bar")) return; e.preventDefault(); plPeekOff();
+    if (!PL || PP || PLFX || (PD && PD.moved) || e.target.closest(".die,.pl-panel,.pl-look,.pl-bar,.pl-game")) return; e.preventDefault(); plPeekOff();
     const p = plAt(e), g = PG;
     // two fingers on a trackpad move the table, pinching them or a mouse wheel zooms
     if (!e.ctrlKey && !e.deltaMode && (e.deltaX || Math.abs(e.deltaY) < 40)){ PCAM.u += e.deltaX / (g.bf.w * PCAM.z); PCAM.v += e.deltaY / (g.bf.h * PCAM.z); }
@@ -201,14 +204,14 @@ function plZoomWire(){
   }, {passive: false});
 }
 function plWire(){
-  const root = $("#play"); plZoomWire(); plDiceWire(); plLandsWire();
+  const root = $("#play"); plZoomWire(); plDiceWire();
   root.addEventListener("pointerdown", plDown);
-  root.addEventListener("pointerover", plPeekOn); root.addEventListener("pointerout", e => { if (e.target.closest(".pc, .pb, .ld, .pl-slot")) plPeekOff(); });
+  root.addEventListener("pointerover", plPeekOn); root.addEventListener("pointerout", e => { if (e.target.closest(".pc, .pb, .pl-slot")) plPeekOff(); });
   root.addEventListener("contextmenu", e => {
-    if (e.target.closest("input")) return; e.preventDefault(); if (!PL || PLFX || e.target.closest(".pl-panel,.pl-look,.pl-tools,.pl-bar") || (PD && PD.moved)) return;
+    if (e.target.closest("input")) return; e.preventDefault(); if (!PL || PLFX || e.target.closest(".pl-panel,.pl-look,.pl-tools,.pl-bar,.pl-game") || (PD && PD.moved)) return;
     const hit = plPick(e); clearTimeout(plHoldT); if (hit && HOVER.matches && !(PD && PD.peek) && !DD && !e.target.closest(".die")){ PD = null; plTapped.id = 0; plMenuFor(hit); }
   });
   addEventListener("pointermove", plMove);
   addEventListener("pointerup", e => plUp(e)); addEventListener("pointercancel", e => plUp(e, true));
-  addEventListener("touchmove", e => { if (((PD && (PD.moved || PD.peek)) || DD || LD || PZ || (plGrab && plGrab.held)) && e.cancelable) e.preventDefault(); }, {passive: false});
+  addEventListener("touchmove", e => { if (((PD && (PD.moved || PD.peek)) || DD || PZ || (plGrab && plGrab.held)) && e.cancelable) e.preventDefault(); }, {passive: false});
 }

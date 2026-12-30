@@ -21,7 +21,7 @@
   const res = document.querySelector("#addModal [data-open], #addModal .rt img, #addModal .result img"); if (res){ res.click(); await wait(1500); check("card view from add cards", "#detailModal"); await closeAll(); } else await closeAll();
   openHand(); await wait(700); check("test hand", "#handModal"); await closeAll();
   openPlay(); for (let i = 0; i < 60 && (PLFX || plHold); i++) await wait(50); await wait(600); check("play", "#play");
-  for (const k of ["lib", "more", "player", "tokens", "lands", "search", "look"]){ plPanelOpen({kind: k}); await wait(220); check("play: " + k, "#plPanel"); plPanelClose(); }
+  for (const k of ["lib", "more", "player", "tokens", "ask", "search", "look"]){ plPanelOpen({kind: k}); await wait(220); check("play: " + k, "#plPanel"); plPanelClose(); }
   plPanelOpen({kind: "card", id: PL.z.cz[0]}); await wait(220); check("play: card menu", "#plPanel"); plPanelClose(); plSelect(PL.z.hand[0]); await wait(400); check("play: card buttons", "#plTools"); closePlay(); for (let i = 0; i < 60 && PL; i++) await wait(50); PL_LAST = null; out.push("play closes: " + ($("#play").hidden ? "ok" : "STILL OPEN"));
   openStats(); await wait(400); if (vis($("#statsModal"))) check("stats window", "#statsModal"); await closeAll();
   const q = document.querySelector(".info-q"); if (q){ q.click(); await wait(300); const b = document.querySelector("#infoPop"); out.push("info bubble: " + (b && vis(b) ? "ok" : "not found")); document.body.click(); await wait(200); }

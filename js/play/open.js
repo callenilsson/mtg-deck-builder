@@ -5,11 +5,11 @@ function openPlay(){
   if (!d.cards.some(c => c.zone === "deck")){ toast("Add cards to the deck first"); return; }
   closePanelMenu(); closeSizeMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
   const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
-  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; plHold = true;
+  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; PLK = 0; plHold = true;
   $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
   root.hidden = false; root.classList.remove("nolib"); root.classList.add("opening", "nolib"); document.body.classList.add("playing");
   // the game is dealt once the places are known; the last one stays available
-  Object.assign(PCAM, {z: 1, u: 0, v: 0}); if (UI.playLands) UI.playLands = {x: plClamp(0, UI.playLands.x, 1), y: plClamp(0, UI.playLands.y, 1)}; plNewGame(d); plMeasure(); plZoomMark(); plLayout({still: true}); plMarks();
+  Object.assign(PCAM, {z: 1, u: 0, v: 0}); plNewGame(d); plMeasure(); plZoomMark(); plLayout({still: true}); plMarks();
   const last = PL_LAST && PL_LAST.deck === d.id ? PL_LAST : null; if (!last) PL_LAST = null;
   const me = PL, a = REDUCED.matches ? null : root.animate([{opacity: 0}, {opacity: 1}], {duration: 620, easing: "ease-out"});
   const flight = REDUCED.matches ? (hideSpot(PL_SPOTS), Promise.resolve()) : plOpenFlight();
@@ -22,7 +22,7 @@ function openPlay(){
 }
 function closePlay(){
   if (!PL || PL.closing) return; if (PLFX) PLFX.skip();
-  const root = $("#play"), me = PL, played = PL.turn > 1 || plInPlay().length || PL.z.gy.length || PL.z.ex.length || PL.undo.length > 0;
+  const root = $("#play"), me = PL, played = PL.turn > 1 || PL.z.bf.length || PL.z.gy.length || PL.z.ex.length || PL.undo.length > 0;
   PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
   document.body.classList.remove("play-full", "playing"); $("#app").inert = false;
   const end = layer => {
@@ -47,13 +47,13 @@ function plLastGame(){
 }
 /* ---------------- Buttons ---------------- */
 const PLA = {
-  close: closePlay, next: plNextTurn, untap: plUntapAll, undo: plUndo, mull: plMulligan, restart: plRestart, lastgame: plLastGame,
-  keep(){ PL.kept = true; plKeepBar(); },
-  life: a => plLife(+a), player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), more: () => PP && PP.kind === "more" ? plPanelClose() : plPanelOpen({kind: "more"}), tokens: plTokensOpen,
+  close: closePlay, next: plNextTurn, untap: plUntapAll, undo: plUndo, mull: plMulligan, restart: () => plPanelOpen({kind: "ask"}), restartgo(){ plPanelClose(); plRestart(); }, lastgame: plLastGame,
+  keep(){ PL.kept = true; plKeepBar(); setTimeout(() => { if (PL && !PL.closing && !PP && !PD && !DD) plDiceHint(); }, 350); },
+  life(a){ plLife(+a); plLifeFx(+a); }, player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), more: () => PP && PP.kind === "more" ? plPanelClose() : plPanelOpen({kind: "more"}), tokens: plTokensOpen,
   pile(z){ if (z === "lib") plPanelOpen({kind: "lib"}); else if (z === "tk") plTokensOpen(); else if (z !== "cz") plPanelOpen({kind: "browse", zone: z}); else if (PL.z.cz.length) plPanelOpen({kind: "card", id: PL.z.cz[PL.z.cz.length - 1]}); },
   panelclose: plPanelClose,
   // the picked card
-  tap: () => plTap(PP ? PP.id : plSel), play: () => plPlay(plSel), diceon: () => plDieGive(plSel), menu: () => plPanelOpen({kind: "card", id: plSel}),
+  tap: () => plTap(PP ? PP.id : plSel), play: () => plPlay(plSel), diceon: () => plDieGive(PP ? PP.id : plSel), link: () => plLinkStart(PP ? PP.id : plSel), unlink(){ const id = PP ? PP.id : plSel; plPanelClose(); plUnlink(id); plSelect(0); }, unlinkall(){ const id = PP.id; plPanelClose(); plUnlinkAll(id); }, linkoff: () => { plHideSnack(); plSelect(0); }, menu: () => plPanelOpen({kind: "card", id: plSel}),
   other: () => plOther(PP ? PP.id : plSel), down: () => plTurnDown(PP.id), copy: () => plDuplicate(PP.id), look: () => plLookAt(plC(PP ? PP.id : plSel)),
   back(){ const id = PP.id; plPanelClose(); plBack(id); }, remove(){ const id = PP.id; plPanelClose(); plRemove(id); },
   send(z){ const id = PP.id; plPanelClose(); plSendTo([id], z); },
@@ -69,9 +69,6 @@ const PLA = {
   zoom: d => plZoomStep(+d),
   // dice
   dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = !plDiePad; plDieTools(); }, dieroll: () => plDieRoll(), diedrop: () => plDieDrop(),
-  // lands
-  ldall(on){ const ids = PL.z.ld.filter(id => plC(id).tap !== (on === "1")); if (ids.length) plAct(() => ids.forEach(id => { plC(id).tap = on === "1"; })); },
-  ldgather: plLandCollect, ldspread: plLandSpread,
   snackbottom(){ plHideSnack(); const ids = plSnackIds.filter(id => PL.z.lib.includes(id)); PL.key = null; plAct(() => plMoveTo(ids, "lib", "bottom")); toast("On the bottom of the library"); },
   snackshuffle(){ plHideSnack(); plShuffle(false); toast("Shuffled into the library"); }
 };
@@ -85,8 +82,7 @@ $("#play").addEventListener("click", e => {
   if (performance.now() < plNoClick && !PD){ plNoClick = 0; if (e.target.closest(".pl-panel")) return; }
   const b = e.target.closest("[data-pa]"); if (b && !b.disabled){ const s = b.dataset.pa, i = s.indexOf(":"), k = i < 0 ? s : s.slice(0, i); PLA[k](i < 0 ? undefined : s.slice(i + 1), b.dataset.n); return; }
   if (e.target.closest("#plLook")){ $("#plLook").hidden = true; return; }
-  const p = e.target.closest("[data-pick]"); if (p){ const id = +p.dataset.pick; if (PP.kind === "lands"){ plTap(id); return; } PP.sel.has(id) ? PP.sel.delete(id) : PP.sel.add(id); plPanelRefresh(); return; }
-  if (e.detail === 0 && e.target.closest(".ld-chip")){ plPanelOpen({kind: "lands"}); return; }        // keyboard
+  const p = e.target.closest("[data-pick]"); if (p){ const id = +p.dataset.pick; PP.sel.has(id) ? PP.sel.delete(id) : PP.sel.add(id); plPanelRefresh(); return; }
   const t = e.target.closest("[data-tokadd]"); if (t) plAddToken(PP.list[+t.dataset.tokadd]);
 });
 $("#play").addEventListener("submit", e => {
@@ -103,7 +99,7 @@ window.addEventListener("keydown", e => {
   if (!PL) return;
   if (e.key === "Escape"){
     e.preventDefault(); e.stopPropagation(); if (PLFX){ PLFX.skip(); return; }
-    if (!$("#plLook").hidden) $("#plLook").hidden = true; else if (PP) plPanelClose(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
+    if (!$("#plLook").hidden) $("#plLook").hidden = true; else if (PP) plPanelClose(); else if (PLK) PLA.linkoff(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
   }
   if (e.target.closest("input,textarea,select") || PLFX || PL.closing || e.altKey || (PD && PD.moved) || DD) return;
   const k = e.key.toLowerCase(); if (k === "z"){ e.preventDefault(); plUndo(); return; } if (e.ctrlKey || e.metaKey || PP) return;
@@ -121,3 +117,6 @@ $("#play").addEventListener("focusout", () => { if (plSizeLate) setTimeout(plRes
 /* Phones: panels sit above the on-screen keyboard. */
 if (window.visualViewport) visualViewport.addEventListener("resize", () => { if (PL) $("#play").style.setProperty("--kb", Math.max(0, Math.round(innerHeight - visualViewport.height * visualViewport.scale)) + "px"); });
 document.addEventListener("click", e => { if (e.target.closest("[data-play]")) openPlay(); });
+/* The back of the cards comes from Scryfall like every other card picture (never a copy in the repo); fetched quietly after the start, our own back until then. */
+const PL_BACK_PIC = "https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg";
+setTimeout(() => { const im = new Image(); im.onload = () => document.documentElement.style.setProperty("--card-back", `url("${PL_BACK_PIC}")`); im.src = PL_BACK_PIC; }, 2500);

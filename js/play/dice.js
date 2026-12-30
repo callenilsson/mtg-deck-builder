@@ -81,9 +81,9 @@ function plDieGive(card = 0){
   const d = plDieNew(o); plRollNext = {id: d.id, from: {x: b.left + b.width / 2 - PG.ox, y: b.top + b.height / 2 - PG.oy}}; plAct(() => { PL.dice.push(d); }); plDieSelect(d.id, 760);
 }
 function plDieFree(){
-  const g = PG, st = g.dr * 2.5, boxes = PL.z.bf.map(id => { const k = plC(id), p = plBfPos(k), w = k.tap ? g.bh : g.bw, h = k.tap ? g.bw : g.bh; return {x: p.x, y: p.y, w, h}; }), dice = PL.dice.map(plDiePos), l = plLandBox();
-  for (let y = g.bf.y + g.bf.h - st * .7 - g.dr * 2.4; y > g.bf.y + g.dr; y -= st) for (let x = g.bf.x + g.bf.w - st * .6; x > g.bf.x + g.bf.w * .3; x -= st)
-    if (!boxes.some(b => Math.abs(b.x - x) < b.w / 2 + g.dr && Math.abs(b.y - y) < b.h / 2 + g.dr) && !dice.some(p => Math.hypot(p.x - x, p.y - y) < g.dr * 2.2) && !(x < l.x + l.w + g.dr && y > l.y - g.dr && y < l.y + l.h + g.dr) && !(x > g.bf.x + g.bf.w - 160 * plUiz() - g.dr && y < g.bf.y + 48 * plUiz() + g.dr)) return {x, y};
+  const g = PG, st = g.dr * 2.5, boxes = PL.z.bf.map(id => { const k = plC(id), p = plBfPos(k), w = k.tap ? g.bh : g.bw, h = k.tap ? g.bw : g.bh; return {x: p.x, y: p.y, w, h}; }), dice = PL.dice.map(plDiePos);
+  for (let y = g.bf.y + g.bf.h - st * .6; y > g.bf.y + g.dr; y -= st) for (let x = g.bf.x + g.bf.w - st * .6; x > g.bf.x + g.bf.w * .3; x -= st)
+    if (!boxes.some(b => Math.abs(b.x - x) < b.w / 2 + g.dr && Math.abs(b.y - y) < b.h / 2 + g.dr) && !dice.some(p => Math.hypot(p.x - x, p.y - y) < g.dr * 2.2)) return {x, y};
   return {x: g.bf.x + g.bf.w * plRnd(.4, .85), y: g.bf.y + g.bf.h * plRnd(.3, .7)};
 }
 function plDieSet(v){ const d = plDie(plDieSel); if (!d) return; v = v < 1 ? 20 : v > 20 ? 1 : v; if (v !== d.v) plAct(() => { d.v = v; delete d.s; }, "die:" + d.id); }
@@ -107,8 +107,8 @@ function plDieTools(anim){
 }
 /* ---------------- Fingers and mouse ---------------- */
 /* The card on the battlefield under a point (the front one). */
-function plCardAt(p){
-  for (const id of [...PL.z.bf].reverse()){ const k = plC(id), c = plBfPos(k), w = (k.tap ? PG.bh : PG.bw) / 2, h = (k.tap ? PG.bw : PG.bh) / 2; if (Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h) return id; }
+function plCardAt(p, not = 0){
+  for (const id of [...PL.z.bf].reverse()){ const k = plC(id); if (id === not || (not && k.on === not)) continue; const c = plBfPos(k), w = (k.tap ? PG.bh : PG.bw) / 2, h = (k.tap ? PG.bw : PG.bh) / 2; if (Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h) return id; }
   return 0;
 }
 /* Returns true when the press is on a die, or on the Dice button (a tap adds one, dragging puts it where you want). */
