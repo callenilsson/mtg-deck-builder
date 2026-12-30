@@ -121,6 +121,10 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Test decks: `dev/fixtures/decks.json` (embedded into a copy of the page; background price refresh off).
 - Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
 
+## Pictures
+- Scryfall changed its picture addresses on 1 January 2027 (big ones and artworks are WebP, `normal` JPEG stays). Saved decks can hold old ones:
+  show `.large` / `.art` only through `sfPic` (or `largeOf`), load data with `picFetch` / `picJpeg` (core/images.js). Test: dev/tests/pictures.js.
+
 ## Publishing
 - `./deploy.sh "message"`: runs the load-order check, stamps the build number (+ `?v=` on every css/js so
   browsers fetch new files), commits and pushes the current branch. On `main` that publishes (Pages

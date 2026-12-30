@@ -4,7 +4,7 @@
 function tilePx(){ return Math.round(parseFloat($("#board").style.getPropertyValue("--tile")) || 180); }
 function srcsetAttr(c){
   if ((c.custom && IMG.get(c.custom.key)) || !c.img || !c.large || c.img === c.large) return "";
-  return `srcset="${esc(c.img)} 488w, ${esc(c.large)} 672w" sizes="(max-width:820px) 46vw, ${tilePx()}px"`;
+  return `srcset="${esc(c.img)} 488w, ${esc(sfPic(c.large))} 672w" sizes="(max-width:820px) 46vw, ${tilePx()}px"`;
 }
 function lateHTML(c, d){
   if (c.zone !== "deck" || !CAST || !CAST.ready) return "";

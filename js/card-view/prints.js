@@ -8,9 +8,8 @@ async function loadBase(){
   const key = useLegacy ? "legacy:" + V.legacyKey : target.id;
   if (V.baseFor === key && V.base) return;
   const src = useLegacy ? IMG.get(V.legacyKey) : (target.large || target.img);
-  const hi = !useLegacy && /cards\.scryfall\.io\/large\//.test(src) ? pngOf(src) : null;
   try {
-    let im; try { im = await corsImage(hi || src); } catch (err){ if (!hi) throw err; im = await corsImage(src); }
+    const im = await corsImage(src);
     const now = V && V.token === tok && V.cid === cid && V.custBase && (V.rebase ? V.card : V.custBase).id === target.id;
     if (now){ V.base = im; V.baseFor = key; drawArt(); updateOverlay(); }
   } catch (e){ if (V && V.token === tok) toast(e.message); }

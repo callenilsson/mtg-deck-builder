@@ -59,7 +59,7 @@ const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="
 function renderDock(d){
   const {n} = deckTotals(d), seg = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
   $("#dock").innerHTML = `<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
-      <img src="${esc(d.commander.art || imgOf(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
+      <img src="${esc(sfPic(d.commander.art) || imgOf(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
     <div class="seg" role="group" aria-label="Show">${seg.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("")}</div>
     <div class="dk-acts">${["play", "hand", "stats", "print", "ai"].map(quickAct).join("")}</div>
     <div class="dk-end"><button class="rail-sync" data-syncpop hidden></button>${decksBtnHTML("dk-decks")}${quickAct("add")}</div>`;

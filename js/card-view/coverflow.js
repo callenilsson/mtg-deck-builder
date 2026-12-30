@@ -6,7 +6,7 @@
    then slides out from behind the card in the middle into its place ("dealt"), one after another. */
 function flSrc(e, i){
   if (e.t === "c"){ const s = slotOf(e.cid), live = V.cid === e.cid; return (live ? V.snap : s.snap) || (live ? V.custBase : s.custBase).img; }
-  return V.back && e.p.back && i === V.fi ? e.p.back.large : e.p.img;
+  return V.back && e.p.back && i === V.fi ? sfPic(e.p.back.large) : e.p.img;
 }
 function flMake(e, i, src){
   const el = document.createElement("button");
@@ -92,10 +92,9 @@ function renderFlow(popCustom){
 function upgradeCenter(){
   if (!V || V.flying || V.back) return;
   const e = entries()[V.fi]; if (!e || e.t !== "p" || !e.p.large) return;
-  const p = e.p, tok = V.token, fi = V.fi, im = new Image(), hi = /cards\.scryfall\.io\/large\//.test(p.large) ? pngOf(p.large) : p.large;
+  const p = e.p, tok = V.token, fi = V.fi, im = new Image();
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { if (!V || V.token !== tok || V.fi !== fi) return; setFlImg($("#flowStage") && $("#flowStage").children[fi], im.src); }); };
-  im.onerror = () => { if (hi !== p.large){ im.onerror = null; im.src = p.large; } };
-  im.src = hi;
+  im.src = sfPic(p.large);
 }
 function flowSize(){
   // same width as the cards on the board (measured, so it also matches stretched cards on phones)
@@ -105,7 +104,6 @@ function flowSize(){
   const maxH = LAND_Q.matches ? Math.max(120, (innerHeight - 70) / 1.397 / 1.2) : (innerHeight * .66) / 1.397, maxW = Math.min(innerWidth * .8, 600);
   return Math.round(Math.max(90, Math.min(want, maxH, maxW)));
 }
-const pngOf = u => String(u || "").replace("/large/", "/png/").replace(/\.jpg(\?|$)/, ".png$1");
 /* Only moves the cards (cheap: each card is its own ready-made layer the graphics chip slides around).
    Sizes are measured once per layout, not on every finger move. */
 function placeCards(measure){

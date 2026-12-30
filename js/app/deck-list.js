@@ -30,7 +30,7 @@ addEventListener("resize", closeDeckMenu);
 document.addEventListener("scroll", e => { if (e.target && e.target.id === "deckList") closeDeckMenu(); }, true);
 /* One deck: its commander's art, name, colors and count. */
 function deckItemHTML(d, mine){
-  const n = inDeckCount(d), c = d.commander, art = c && (c.art || imgOf(c));
+  const n = inDeckCount(d), c = d.commander, art = c && (sfPic(c.art) || imgOf(c));
   return `<div class="deck-item ${d.id === S.active ? "active" : ""}" data-deck="${d.id}" role="button" tabindex="0" title="${esc(displayName(d))}">
       <span class="deck-art">${art ? `<img src="${esc(art)}" alt="" loading="lazy">` : '<i class="ms ms-commander"></i>'}</span>
       <span class="deck-meta"><b>${esc(displayName(d))}</b>

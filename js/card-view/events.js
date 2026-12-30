@@ -79,7 +79,7 @@ $("#detailModal").addEventListener("click", async e => {
   }
   if (b.id === "artOrig"){
     try {
-      const r = await fetch(V.card.art || V.card.large); const blob = await r.blob();
+      const blob = await picJpeg(V.card.art || V.card.large);
       const url = URL.createObjectURL(blob); const a = document.createElement("a");
       a.href = url; a.download = `${slugify(V.card.name)}-art.jpg`; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000); toast("Art downloaded");

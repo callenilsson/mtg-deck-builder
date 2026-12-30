@@ -2,14 +2,13 @@
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Couldn’t load the PDF tools. Check your connection.")); document.head.appendChild(s); }); }
 async function toDataURL(url){
   if (url.startsWith("data:")) return url;
-  const r = await fetch(url); if (!r.ok) throw new Error("image " + r.status);
-  const b = await r.blob();
+  const b = await picJpeg(url);
   return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
 }
 function pdfFaces(d){
   const list = [...cmdrs(d), ...cardsQ(d.cards.filter(c => c.zone === "deck")), ...cardsQ((d.tokens || []).filter(k => tokZone(k) === "deck"))];
   const faces = [];
-  for (const c of list){ faces.push({name: c.name, url: largeOf(c), thumb: imgOf(c)}); if (c.back) faces.push({name: c.name + " (back)", url: c.back.large || c.back.img, thumb: c.back.img}); }
+  for (const c of list){ faces.push({name: c.name, url: largeOf(c), thumb: imgOf(c)}); if (c.back) faces.push({name: c.name + " (back)", url: sfPic(c.back.large) || c.back.img, thumb: c.back.img}); }
   return faces;
 }
 let pdfBusy = false;

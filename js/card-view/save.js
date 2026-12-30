@@ -47,7 +47,7 @@ async function buildCust(v, s){
     let base = v.cid === s.cid && v.base && v.baseFor === (s.legacy && s.legacyKey ? "legacy:" + s.legacyKey : s.custBase.id) ? v.base : null;
     if (!base){
       const src = s.legacy && s.legacyKey && IMG.get(s.legacyKey) ? IMG.get(s.legacyKey) : (s.custBase.large || s.custBase.img);
-      try { base = await corsImage(/cards\.scryfall\.io\/large\//.test(src) ? pngOf(src) : src); } catch { base = await corsImage(src); }
+      base = await corsImage(src);
     }
     let user = s.user;
     if (!user && s.userKey && IMG.get(s.userKey)) user = await loadImage(IMG.get(s.userKey));

@@ -1,5 +1,7 @@
 "use strict";
 /* Scryfall: card data, rate-limited requests with retries, search and batch lookups. */
+/* The normal picture: "normal", called "jpeg" from 2027. */
+const picOf = u => u.normal || u.jpeg || u.grid || "";
 function toCard(sc){
   const f = sc.card_faces || [];
   const front = sc.image_uris || (f[0] && f[0].image_uris) || {};
@@ -13,8 +15,8 @@ function toCard(sc){
     cmc: sc.cmc || 0, type: sc.type_line || (f[0] && f[0].type_line) || "", text,
     ci: sc.color_identity || [], colors: sc.colors || (f[0] && f[0].colors) || [],
     pt: sc.power != null ? `${sc.power}/${sc.toughness}` : (sc.loyalty ? `Loyalty ${sc.loyalty}` : ""),
-    img: front.normal || "", large: front.large || front.normal || "", art: front.art_crop || "",
-    back: back ? {img: back.normal, large: back.large || back.normal} : null,
+    img: picOf(front), large: front.display || sfPic(front.large) || picOf(front), art: front.art || sfPic(front.art_crop),
+    back: back ? {img: picOf(back), large: back.display || sfPic(back.large) || picOf(back)} : null,
     basic: /Basic/.test(sc.type_line || ""),
     frame: sc.frame || "2015", fullArt: !!(sc.full_art || sc.border_color === "borderless" || (sc.frame_effects || []).includes("extendedart")),
     set: sc.set_name || "", setCode: sc.set || "", year: String(sc.released_at || "").slice(0, 4), artist: sc.artist || "", ill: sc.illustration_id || (f[0] && f[0].illustration_id) || ""
