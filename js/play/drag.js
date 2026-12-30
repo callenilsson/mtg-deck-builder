@@ -121,14 +121,14 @@ function plUp(e, cancel){
   const f = PG.bf, spot = {x: (plClamp(f.x, at.x, f.x + f.w) - PG.vf.x) / PG.vf.w, y: (plClamp(f.y, at.y, f.y + f.h) - PG.vf.y) / PG.vf.h};
   if (h.mates.length){                                 // all the picked cards
     const all = [h.id, ...h.mates.map(m => m.id)], on = plXY(k), dx = spot.x - on.x, dy = spot.y - on.y;
-    if (over !== "bf"){ plPickEnd(); if (over === "tk"){ plAct(() => all.filter(id => plC(id).tok).forEach(id => plMoveTo([id], "gy"))); return; } plAct(() => plMoveTo(all, over)); if (over === "lib") plLibSnack(all); return; }
+    if (over !== "bf"){ plPickEnd(); if (over === "tk"){ plAct(() => all.filter(id => plC(id).tok).forEach(id => plMoveTo([id], "gy"))); return; } plAct(() => plMoveTo(all, over)); if (over === "lib" && all.every(id => PL.z.lib.includes(id))) plLibSnack(all); return; }
     plAct(() => { for (const id of all){ const q = plC(id), p = plXY(q); Object.assign(q, {x: p.x + dx, y: p.y + dy, on: 0}); } }); return;
   }
   if (over === "bf" && link && PL.z.bf.includes(link)){ act(() => { if (h.zone !== "bf") plMoveTo([h.id], "bf", spot); plLink(h.id, link); plFront(link); }); return; }
   if (over === "bf" && h.zone === "bf"){ plAct(() => { k.x = spot.x; k.y = spot.y; k.on = 0; plFront(h.id); }); return; }
   if (over === "hand" && h.zone === "hand"){ PL.z.hand.splice(PL.z.hand.indexOf(h.id), 1); PL.z.hand.splice(h.slot, 0, h.id); plDraw(); return; }       // only tidying the hand
   act(() => plMoveTo([h.id], over, over === "bf" ? spot : over === "hand" ? h.slot : "top"));
-  if (over === "lib" && PL.cards.has(h.id)) plLibSnack([h.id]);
+  if (over === "lib" && PL.z.lib.includes(h.id)) plLibSnack([h.id]);
 }
 /* On the library: it goes on top, with one tap to put it on the bottom or shuffle it in instead. */
 let plSnackIds = [];

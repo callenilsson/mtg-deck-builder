@@ -8,12 +8,13 @@ function plPickEnd(){ if (!PLS) return; PLS = null; $("#play").classList.remove(
 function plPickTap(id){ PLS.has(id) ? PLS.delete(id) : PLS.add(id); navigator.vibrate?.(5); plPickDraw(); }
 const PL_KINDS = {lands: ["Lands", k => plLand(k)], creatures: ["Creatures", k => /Creature/.test(k.card.type || "")], tokens: ["Tokens", k => k.tok], all: ["All", () => true]};
 /* All of a kind; again: none of them. */
-function plPickKind(w){ const ids = PL.z.bf.filter(id => PL_KINDS[w][1](plC(id))), on = ids.every(id => PLS.has(id)); ids.forEach(id => on ? PLS.delete(id) : PLS.add(id)); plPickDraw(); }
+const plPickable = () => PL.o ? PL.z.bf.filter(id => plHalf(plC(id)) === PL.p) : PL.z.bf;
+function plPickKind(w){ const ids = plPickable().filter(id => PL_KINDS[w][1](plC(id))), on = ids.every(id => PLS.has(id)); ids.forEach(id => on ? PLS.delete(id) : PLS.add(id)); plPickDraw(); }
 function plPickDraw(){
   if (!PLS) return; for (const id of [...PLS]) if (!PL.z.bf.includes(id)) PLS.delete(id);
   PLE.forEach((el, id) => el.classList.toggle("picked", PLS.has(id))); $("#plKeep").hidden = true;
   const b = $("#plPickBar"), n = PLS.size, g = PG, bt = (w, ico, t) => plBtn("pickdo:" + w, ico, t);
-  b.innerHTML = `<div class="pk-top"><b>${n ? `${n} card${n > 1 ? "s" : ""}` : "Tap cards"}</b><span>${Object.entries(PL_KINDS).filter(([, [, f]]) => PL.z.bf.some(id => f(plC(id)))).map(([w, [t]]) => `<button data-pa="pickkind:${w}">${t}</button>`).join("")}</span><button class="pk-done" data-pa="pickend">Done</button></div>
+  b.innerHTML = `<div class="pk-top"><b>${n ? `${n} card${n > 1 ? "s" : ""}` : "Tap cards"}</b><span>${Object.entries(PL_KINDS).filter(([, [, f]]) => plPickable().some(id => f(plC(id)))).map(([w, [t]]) => `<button data-pa="pickkind:${w}">${t}</button>`).join("")}</span><button class="pk-done" data-pa="pickend">Done</button></div>
     <div class="pk-do ${n ? "" : "off"}">${bt("tap", PL_ICO.tap, "Tap")}${bt("untap", PL_ICO.untap, "Untap")}${bt("hand", PL_ICO.hand, "Hand")}${bt("gy", PL_ICO.gy, "Graveyard")}${bt("ex", PL_ICO.ex, "Exile")}${bt("mix", PL_ICO.lib, "Shuffle in")}</div>`;
   const y = g.mode === "port" ? g.hand.y : g.hand.y - 7; Object.assign(b.style, {left: g.hand.x + "px", width: g.hand.w + "px", top: y + "px", height: g.H - y + "px"}); if (b.hidden){ plShow(b); if (!REDUCED.matches) b.animate([{opacity: 0, transform: "translateY(36px)"}, {opacity: 1, transform: "none"}], {duration: 190, easing: EASE}); }
 }

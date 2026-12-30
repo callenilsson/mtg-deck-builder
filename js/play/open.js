@@ -49,11 +49,12 @@ function closePlay(){
 }
 function plLastGame(){
   const l = PL_LAST; if (!l || l.deck !== PL.deck) return; const now = PL; plPanelClose(); plHideSnack(); plTokClose(); plSelect(0);
-  PLAT.clear(); PLE.forEach(el => el.remove()); PLE.clear(); plDiceClear(); PL = l; PL_LAST = now; PL.key = null; for (const id of PL.cards.keys()) PLAT.set(id, "lib"); plDraw();
+  PLAT.clear(); PLE.forEach(el => el.remove()); PLE.clear(); plDiceClear(); PL = l; PL_LAST = now; PL.key = null; for (const id of PL.cards.keys()) PLAT.set(id, "lib"); plDraw(); if (PL.o) plViewFit();
 }
 /* ---------------- Buttons ---------------- */
 const PLA = {
-  close: closePlay, next: plNextTurn, untap: plUntapAll, undo: () => plUndo(), redo: () => plRedo(), mull(){ plLibToolsHide(); plMulligan(); }, restart: () => plPanelOpen({kind: "ask"}), restartgo(){ plPanelClose(); plRestart(); }, lastgame: plLastGame,
+  close: closePlay, next: plNextTurn, untap: plUntapAll, undo: () => plUndo(), redo: () => plRedo(), mull(){ plLibToolsHide(); plMulligan(); }, restart: () => plPanelOpen({kind: "ask"}), restartgo(p){ plPanelClose(); plRestart(+p || 0); }, foes: () => PP && PP.kind === "foe" ? plPanelClose() : plPanelOpen({kind: "foe"}), foe: id => plFoe(id), view: v => plViewTo(v), seat: p => plSeatTo(+p),
+  vlife(a){ const [p, n] = a.split(":"); plVsLife(+p, +n); }, vnum: p => PP && PP.kind === "player" && PP.p === +p ? plPanelClose() : plPanelOpen({kind: "player", p: +p}), lastgame: plLastGame,
   keep(){ PL.kept = true; plKeepBar(); setTimeout(() => { if (PL && !PL.closing && !PP && !PD && !DD) plDiceHint(); }, 350); },
   life(a){ plLife(+a); plLifeFx(+a); }, player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), help: () => PP && PP.kind === "help" ? plPanelClose() : plPanelOpen({kind: "help"}), handmenu: () => plHandTools(), tokens: () => plTokToggle(),
   libmenu: () => plLibTools(), liblook(){ plLibToolsHide(); if (PL.z.lib.length) plPanelOpen({kind: "look"}); else toast("The library is empty"); }, libtop: z => plLibTop(z), tokclose: () => plTokClose(), tokfind: () => plTokFind(),
@@ -85,7 +86,8 @@ const PLA = {
 /* z: a zone, "top" / "bottom" of the library, "mix" = shuffled into it. */
 function plSendTo(ids, z, quiet){
   if (!ids.length) return; const lib = z === "top" || z === "bottom", name = ids.length > 1 ? `${ids.length} cards` : plName(plC(ids[0]));
-  plAct(() => { plMoveTo(ids, lib || z === "mix" ? "lib" : z, lib ? z : undefined); if (z === "mix") plMix(PL.z.lib); });
+  const libs = new Set(ids.map(id => plHome(plC(id), "lib")));
+  plAct(() => { plMoveTo(ids, lib || z === "mix" ? "lib" : z, lib ? z : undefined); if (z === "mix") libs.forEach(plMix); });
   if (z === "mix"){ plRiffleLib(); toast(`${name} shuffled into the library`); } else if (lib && !quiet) toast(`${name} on the ${z} of the library`);
 }
 $("#play").addEventListener("click", e => {
@@ -121,7 +123,7 @@ let plSizeRaf = 0, plSizeLate = false;
 const plTyping = () => isCompact() && document.activeElement.tagName === "INPUT" && $("#play").contains(document.activeElement);
 function plResize(){
   plSizeRaf = 0; if (!PL || PL.closing) return; if (plTyping()){ plSizeLate = true; return; }
-  plSizeLate = false; if (PLFX) PLFX.skip(); plMeasure(); plLayout({still: true}); plMarks(); plPlaceTools(); plLibToolsHide(); if (PLS) plPickDraw(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
+  plSizeLate = false; if (PLFX) PLFX.skip(); plMeasure(); if (PL.o){ plCamFit(); plMeasure(); } plLayout({still: true}); plMarks(); plPlaceTools(); plLibToolsHide(); if (PLS) plPickDraw(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
 }
 addEventListener("resize", () => { if (PL && !plSizeRaf) plSizeRaf = requestAnimationFrame(plResize); });
 $("#play").addEventListener("focusout", () => { if (plSizeLate) setTimeout(plResize, 60); });

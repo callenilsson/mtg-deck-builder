@@ -114,7 +114,7 @@ function plCmdFlight(){
 function plReturnFlight(){
   const tiles = plBoardTiles(), cap = plCap(), byUid = new Map(), layer = plLayer(), anims = [], libAt = PG.pile.lib;
   const pose = (id) => { const el = PLE.get(id), t = el && !el._gone && el._t; return t ? {x: PG.ox + t.x, y: PG.oy + t.y, w: t.s * PG.W0, rz: t.r, down: !!el._down, z: el.style.zIndex | 0} : null; };
-  for (const k of PL.cards.values()) if (k.uid && !k.tok){ const p = pose(k.id); if (!byUid.has(k.uid)) byUid.set(k.uid, []); byUid.get(k.uid).push({k, p}); }
+  for (const k of PL.cards.values()) if (k.uid && !k.tok && !k.p){ const p = pose(k.id); if (!byUid.has(k.uid)) byUid.set(k.uid, []); byUid.get(k.uid).push({k, p}); }
   const total = 780, FLY = 500, spread = 190, list = plMix([...tiles]).slice(0, cap), used = new Set(), left = new Set();
   const add = (w, front, a, b, d, fadeOut) => {
     const el = plFlier(layer, w, front), side = Math.random() < .5 ? -1 : 1, steps = [[0, a]]; if (d > 1) steps.push([d, a]);
@@ -129,11 +129,11 @@ function plReturnFlight(){
   // cards whose place isn't in view leave towards it
   const door = plDeckDoor(); let extra = 0;
   for (const el of PLE.values()){
-    const id = +el.dataset.pc, k = plC(id); if (!k || !k.uid || k.tok || used.has(id) || !el._t || el._gone || k.cmd) continue;
+    const id = +el.dataset.pc, k = plC(id); if (!k || !k.uid || k.tok || k.p || used.has(id) || !el._t || el._gone || k.cmd) continue;
     if (extra++ > 16) break; const p = pose(id), w = p.w;
     add(w, plImg(k), {x: p.x, y: p.y, rz: p.rz, ry: p.down ? 180 : 0, s: 1}, {x: door.x(), y: door.y, ry: p.down ? 180 : 360, s: door.s < 1 ? .3 : .9}, Math.random() * spread, true);
   }
-  for (const k of [...PL.cards.values()].filter(k => k.cmd)){
+  for (const k of [...PL.cards.values()].filter(k => k.cmd && !k.p)){
     const to = plCmdSpot(k.uid), p = pose(k.id) || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0}; if (!to) continue;
     const r = to.getBoundingClientRect(), w = Math.min(r.width, 260), slot = to.matches("[data-cmd]") && to.closest("#cmds");
     add(w, plImg(k), {x: p.x, y: p.y, rz: p.rz, s: p.w / w}, {x: r.left + r.width / 2, y: r.top + r.height / 2, ry: 360, s: 1}, 40, !slot);
@@ -152,7 +152,7 @@ function plRiffleLib(){
 }
 /* Mulligan and Restart: the change happens at once (and is one step to undo); on screen the cards gather, get shuffled, then the new hand is dealt. */
 function plStaged(kind, change){
-  plPanelClose(); plTokClose(); plSelect(0); plHideSnack(); if (kind === "restart" && !plCamHome()){ Object.assign(PCAM, {z: 1, u: 0, v: 0}); plCamDraw(true); }
+  plPanelClose(); plTokClose(); plSelect(0); plHideSnack(); if (kind === "restart" && !plCamHome()){ if (PL.o) plCamFit(); else Object.assign(PCAM, {z: 1, u: 0, v: 0}); plCamDraw(true); }
   const src = [], ids = kind === "mull" ? PL.z.hand : [...PLE.keys()];
   for (const id of ids){
     const el = PLE.get(id), k = plC(id); if (!el || !el._t || el._gone || !k || (kind === "restart" && k.cmd && plZoneOf(id) === "cz")) continue;
@@ -161,7 +161,7 @@ function plStaged(kind, change){
   const lib = {x: PG.ox + PG.pile.lib.x, y: PG.oy + PG.pile.lib.y, w: PG.pw}, had = PL.z.lib.length, quick = REDUCED.matches;
   plHold = !quick;
   if (!quick) for (const [id, el] of [...PLE]){ const k = plC(id); if (ids.includes(id) && !(k && (k.cmd || k.tok))){ clearTimeout(el._gone); el.remove(); PLE.delete(id); } }
-  plAct(change, null, quick ? {deal: 7} : {}); if (quick) return;
+  plAct(change, null, quick ? {deal: plHandSize()} : {}); if (quick) return;
   // hand and table are empty now; the library joins in with some of its own cards
   const at = kind === "mull" ? lib : {x: PG.ox + PG.W / 2, y: PG.oy + PG.bf.y + PG.bf.h * .52}, pileW = kind === "mull" ? PG.pw : Math.min(Math.max(PG.bw * 1.2, PG.hw), PG.bf.h * .5);
   const add = Math.max(0, Math.min(had, (kind === "mull" ? 16 : 24) - src.length));

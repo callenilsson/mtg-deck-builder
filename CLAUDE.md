@@ -73,7 +73,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
-| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), tokens (the tokens spread out like a hand), pick (several cards at once), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
+| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), tokens (the tokens spread out like a hand), pick (several cards at once), versus (against another deck), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
 
 Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
 - Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
@@ -88,7 +88,7 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
   Roll always rolls the die you see. The player decides what a die means. Above 20 the d20 shows the number itself.
 - The table is endless: `PCAM` {z,u,v} is the camera, `PG.bf` the window on screen, `PG.vf` the start area as the camera shows it (positions 0–1 are
   in it and may go outside). Hand and piles never zoom. New cards that land out of view bring the camera (`plShowCard`).
-- Layout: top bar = leave | undo + redo, untap all, restart (asks first; also offers the last game) | "?" (how it works). No "…" menu (the owner found it confusing): everything lies where it belongs.
+- Layout: top bar = leave | undo + redo, untap all, restart (asks first; also offers the last game), versus | "?" (how it works). No "…" menu (the owner found it confusing): everything lies where it belongs.
   The dots on the hand (`plHandTools`): sort, discard all, shuffle in (Mulligan is only offered with the opening hand). No zoom buttons and no card size: pinch, wheel, double tap the empty table; a small button (`#plFitBtn`) shows only while cards are out of view. Life, dice and Next turn sit by the piles (`#plGame`, `plFitGame`); sideways in the top corner.
   Piles (`PL_PILES`): exile, graveyard, tokens, command, library, most used furthest right. No land pile (the owner removed it): lands lie on the table like any card.
 - Attached cards (links.js): `k.on` = the card it hangs on, always the front card (no chains). Use `plXY(k)` / `plBfPos(k)` for a card's place, never `k.x` alone.
@@ -109,6 +109,10 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
   Shuffle; Mill and Exile take one card with every press. Scry starts with the top card already picked. No "how many" dialogs.
 - Tokens (tokens.js): a tap on the pile spreads them out where the hand is, with the hand's own code: stand-ins with ids below zero (`PLT`, `plC` knows them), zone "fan".
 - Dice: the heap in the tray shows the dice you get next; made to be dragged (`nudge` until you did once), a tap also adds one. Holding a finger on any card shows it big.
+- Against another deck (versus.js; the crossed swords, "Versus"): both decks on ONE battlefield (`PL.z.bf`), the line between them is y = 0, yours below, theirs above and mirrored.
+  Whose side a card is on = where it lies (`plHalf`); `k.p` = its owner, and `plMoveTo` always puts it in its owner's piles. Hand, piles, life, tokens are per player: `PL` holds those of
+  the one shown at the bottom (`PL.p`), `PL.o` the other's (null = no opponent, then everything is as without it); `plSwap` trades them, `plSide(p)` finds them. `PL.who` = whose turn (gold side,
+  the other one shaded), Next turn hands over (`plPassTurn`). View Mine / Both / Theirs = `PL.view` + `plVsCam`. Same device, you play both sides: hands are not hidden from each other. Test: dev/tests/versus.json.
 - Board places stay empty through `hideSpot` while playing. Buttons for actions use `data-pa="name:arg"`.
 
 Styles: css/ files named by area (board.css, card-view.css, commander-panel.css, display.css, …).

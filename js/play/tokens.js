@@ -31,4 +31,4 @@ function plTokFind(){
   plTokClose(); plPanelOpen({kind: "tokens", madeT: !PL.made}); const mine = PP; if (PL.made) return;
   plTokensFind().catch(() => {}).then(() => { mine.madeT = false; if (PP === mine) plPanelRefresh(); });
 }
-function plTokensFind(){ const g = PL; return deckTokens(g.d).then(l => { g.made = l; if (PL === g && !g.closing){ plMarks(); plTokFresh(); } }); }
+function plTokensFind(){ const g = PL, d = g.d; return deckTokens(d).then(l => { for (const q of [g, g.o]) if (q && q.d === d) q.made = l; if (PL === g && !g.closing){ plMarks(); plTokFresh(); } }); }
