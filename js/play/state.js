@@ -4,8 +4,8 @@ let PL = null;            // the game on the table: {d: the deck it came from, c
 let PL_LAST = null;       // the game you left, so the same deck can go on where it was
 const PLZ_NAME = {lib: "Library", hand: "Hand", bf: "Table", gy: "Graveyard", ex: "Exile", cz: "Command zone", tk: "Tokens"};
 const PLZ_SHORT = {lib: "Library", gy: "Graveyard", ex: "Exile", cz: "Commander", tk: "Tokens"};
-const plC = id => PL.cards.get(id);
-const plZoneOf = id => Object.keys(PL.z).find(z => PL.z[z].includes(id)) || null;
+const plC = id => id < 0 ? PLT && PLT.cards.get(id) : PL.cards.get(id);          // below zero: a token spread out to choose from (tokens.js)
+const plZoneOf = id => id < 0 ? "tk" : Object.keys(PL.z).find(z => PL.z[z].includes(id)) || null;
 const plLand = k => /\bLand\b/.test(String(k.card.type || "").split("//")[0]);
 /* One card on the table. x, y: its middle on the battlefield, 0–1 across and down, so it keeps its place when the screen turns.
    cast: times the commander was played from the command zone.
@@ -68,13 +68,14 @@ function plMoveTo(ids, zone, at){
 }
 function plDrawCards(n){
   n = Math.min(n, PL.z.lib.length); if (!n){ toast("The library is empty"); return; }
-  plAct(() => { PL.kept = true; plMoveTo(PL.z.lib.slice(0, n), "hand"); }, null, {deal: n});
+  plTokClose(); plAct(() => { PL.kept = true; plMoveTo(PL.z.lib.slice(0, n), "hand"); }, null, {deal: n});
 }
 function plShuffle(say = true){ plAct(() => plMix(PL.z.lib)); plRiffleLib(); if (say) toast("Library shuffled"); }
-function plMill(n, zone){ const ids = PL.z.lib.slice(0, n); if (!ids.length){ toast("The library is empty"); return; } plAct(() => plMoveTo(ids, zone)); toast(`${ids.length} card${ids.length > 1 ? "s" : ""} ${zone === "ex" ? "exiled" : `to the ${PLZ_NAME[zone].toLowerCase()}`}`); }
+/* The top card somewhere else: one card with every press. */
+function plLibTop(zone){ const id = PL.z.lib[0]; if (!id){ toast("The library is empty"); return; } plAct(() => plMoveTo([id], zone)); }
 function plUntapAll(){ if (!PL.z.bf.some(id => plC(id).tap)){ toast("Nothing is tapped"); return; } plAct(() => PL.z.bf.forEach(id => { plC(id).tap = false; })); }
 function plNextTurn(){
-  plTurnFx(PL.turn + 1); plAct(() => { PL.kept = true; PL.turn++; PL.z.bf.forEach(id => { plC(id).tap = false; }); if (PL.z.lib.length) plMoveTo([PL.z.lib[0]], "hand"); }, null, {deal: 1});
+  plTokClose(); plTurnFx(PL.turn + 1); plAct(() => { PL.kept = true; PL.turn++; PL.z.bf.forEach(id => { plC(id).tap = false; }); if (PL.z.lib.length) plMoveTo([PL.z.lib[0]], "hand"); }, null, {deal: 1});
 }
 const plTap = id => plAct(() => { const k = plC(id); k.tap = !k.tap; });
 const plTurnDown = id => plAct(() => { const k = plC(id); k.down = !k.down; });
@@ -88,13 +89,13 @@ function plDuplicate(id){
     Object.assign(c, on ? {x: p.x + .35 * PG.bw1 / PG.bf.w, y: p.y + .16 * PG.bw1 * 88 / 63 / PG.bf.h} : plFreeSpot(c)); PL.z.bf.push(c.id); });
   toast(`Copy of ${plName(plC(id))} on the table`);
 }
-/* A token you tap goes next to the last one of its kind, or else close to the token pile. */
-function plAddToken(card){
-  PL.tok = card; let k; const same = PL.z.bf.map(plC).filter(q => q.tok && sameToken(q.card, card)).pop(), near = same ? plXY(same) : {x: plClamp(0, (PG.pile.tk.x - PG.vf.x) / PG.vf.w, 1), y: 1};
-  plAct(() => { k = plMake(card, {tok: true}); Object.assign(k, plFreeSpot(k, near)); PL.z.bf.push(k.id); PLAT.set(k.id, "tk"); }); plShowCard(k.id);
+/* A token you play goes next to the last one of its kind, or else where any other card would go. from: where it starts on the screen. */
+function plAddToken(card, from){
+  PL.tok = card; let k; const same = PL.z.bf.map(plC).filter(q => q.tok && sameToken(q.card, card)).pop(), near = same ? plXY(same) : null;
+  plAct(() => { k = plMake(card, {tok: true}); Object.assign(k, plFreeSpot(k, near)); PL.z.bf.push(k.id); PLAT.set(k.id, "tk"); if (from) plFrom = {id: k.id, ...from}; }); plShowCard(k.id);
 }
 /* The token pile never runs out: every drag takes a new one. On top: the kind you used last. */
-const plTokens = () => { const own = (PL.d.tokens || []).map(t => t.card), made = (PL.made || []).map(m => m.card).filter(c => !own.some(o => sameToken(o, c))); return {own, made}; };
+const plTokens = () => { const own = [...(PL.xt || []), ...(PL.d.tokens || []).map(t => t.card)], made = (PL.made || []).map(m => m.card).filter(c => !own.some(o => sameToken(o, c))); return {own, made}; };
 function plTokPile(){ const {own, made} = plTokens(), all = [...own, ...made], top = PL.tok || all[0]; return top ? [top, ...all.filter(c => c !== top && !sameToken(c, top))] : []; }
 function plRemove(id){ plAct(() => { plLetGo(id); plTake(id); PL.cards.delete(id); PL.dice = PL.dice.filter(d => d.on !== id); }); }        // tokens and copies only
 function plHandSort(){ plAct(() => PL.z.hand.sort((a, b) => { const x = plC(a).card, y = plC(b).card, l = c => plLand({card: c}) ? 0 : 1; return l(x) - l(y) || (x.cmc || 0) - (y.cmc || 0) || x.name.localeCompare(y.name); })); }

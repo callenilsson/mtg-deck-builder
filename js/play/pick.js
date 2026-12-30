@@ -3,7 +3,7 @@
    Then tap cards, or draw a box around them on the empty table; the row over the hand says what happens to all of them. Dragging one takes them all. */
 let PLS = null;           // the picked cards while selecting: a Set of ids, or null
 const plPicked = () => PLS ? PL.z.bf.filter(id => PLS.has(id)) : [];
-function plPickStart(id){ const was = PLS; plPanelClose(); plSelect(0); plDieSelect(0); plHideSnack(); PLS = was || new Set(); if (id) PLS.add(id); $("#play").classList.add("picking"); plPickDraw(); }
+function plPickStart(id){ const was = PLS; plPanelClose(); plTokClose(); plSelect(0); plDieSelect(0); plHideSnack(); PLS = was || new Set(); if (id) PLS.add(id); $("#play").classList.add("picking"); plPickDraw(); }
 function plPickEnd(){ if (!PLS) return; PLS = null; $("#play").classList.remove("picking"); plHide($("#plPickBar"), "translateY(30px)", 150); PLE.forEach(el => el.classList.remove("picked")); plKeepBar(); }
 function plPickTap(id){ PLS.has(id) ? PLS.delete(id) : PLS.add(id); navigator.vibrate?.(5); plPickDraw(); }
 const PL_KINDS = {lands: ["Lands", k => plLand(k)], creatures: ["Creatures", k => /Creature/.test(k.card.type || "")], tokens: ["Tokens", k => k.tok], all: ["All", () => true]};

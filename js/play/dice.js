@@ -78,7 +78,7 @@ function plDieGive(card = 0){
   if (on){ const used = PL.dice.filter(d => d.on === on), at = [[.24, .4], [-.24, .4], [.24, -.02], [-.24, -.02], [0, .2]]; const [dx, dy] = at.find(([x, y]) => !used.some(d => Math.hypot(d.dx - x, d.dy - y) < .25)) || [plRnd(-.3, .3), plRnd(-.4, .4)]; o = {on, dx, dy}; }
   else { const p = plDieFree(); o = {x: (p.x - PG.vf.x) / PG.vf.w, y: (p.y - PG.vf.y) / PG.vf.h}; }
   plPeekOff(); plHideSnack(); plPanelClose(); plSelect(0); plDieSelect(0);
-  const d = plDieNew(o); plRollNext = {id: d.id, from: {x: b.left + b.width / 2 - PG.ox, y: b.top + b.height / 2 - PG.oy}}; plAct(() => { PL.dice.push(d); }); plDieSelect(d.id, 760);
+  const d = plDieNew(o); plRollNext = {id: d.id, from: {x: b.left + b.width / 2 - PG.ox, y: b.top + b.height / 2 - PG.oy}}; plAct(() => { PL.dice.push(d); }); plDiceBtnDraw(true); plDieSelect(d.id, 760);
 }
 function plDieFree(){
   const g = PG, st = g.dr * 2.5, boxes = PL.z.bf.map(id => { const k = plC(id), p = plBfPos(k), w = k.tap ? g.bh : g.bw, h = k.tap ? g.bw : g.bh; return {x: p.x, y: p.y, w, h}; }), dice = PL.dice.map(plDiePos);
@@ -91,8 +91,12 @@ function plDieRoll(id = plDieSel){ const d = plDie(id); if (!d) return; plDiePad
 function plDieColor(i){ const d = plDie(plDieSel); if (!d || !DIE_COLORS[i]) return; const all = UI.playDieC === d.c; if (d.c !== i) plAct(() => { d.c = i; }, "color:" + d.id); if (all){ UI.playDieC = i; saveUI(); plDiceBtnDraw(); } plDieTools(); }
 /* One color for every new die, or a different one each time again. */
 function plDieColorNew(){ const d = plDie(plDieSel); if (!d) return; if (UI.playDieC === d.c) delete UI.playDieC; else UI.playDieC = d.c; saveUI(); plDiceBtnDraw(); plDieTools(); }
-/* The dice on the button wear the chosen color. */
-function plDiceBtnDraw(){ const c = DIE_COLORS[UI.playDieC] ? UI.playDieC : -1; document.querySelectorAll("#plDiceBtn canvas").forEach((cv, i) => dieDraw(cv, i ? 6 : 20, dieRest(i ? 6 : 20, i ? 5 : 20, i ? .12 : -.1), c >= 0 ? c : i ? 0 : 4, 24, 64)); }
+/* The heap you take dice from: in front lies the die you get, in its color, then the ones after it. pop: a new one takes the place of the one you took. */
+function plDiceBtnDraw(pop){
+  const b = $("#plDiceBtn"), next = k => DIE_COLORS[UI.playDieC] ? UI.playDieC : ((PL && PL.dieC != null ? PL.dieC : -1) + 1 + k) % DIE_COLORS.length;
+  b.querySelectorAll("canvas").forEach((cv, i) => { const k = 2 - i; dieDraw(cv, 6, dieRest(6, [1, 5, 3][k], [.06, -.5, .55][k]), next(k), 24, 64); });
+  if (pop && !REDUCED.matches) b.querySelector("canvas:last-of-type").animate([{scale: .3, opacity: 0}, {scale: 1.12, opacity: 1, offset: .7}, {scale: 1}], {duration: 260, easing: "ease-out"});
+}
 function plDieDrop(id = plDieSel){ plDieSelect(0); plAct(() => { PL.dice = PL.dice.filter(d => d.id !== id); }); }
 /* ---------------- The picked die and its buttons ---------------- */
 let plDieT = 0;
@@ -123,7 +127,7 @@ function plDieDown(e){
   const el = e.target.closest(".die"), b = e.target.closest("#plDiceBtn"); if (!el && !b) return false;
   if (PD || DD || !e.isPrimary || (e.pointerType === "mouse" && e.button)) return true;
   DD = {pid: e.pointerId, id: el ? +el.dataset.die : 0, born: !!b, x0: e.clientX, y0: e.clientY, moved: false, slop: e.pointerType === "mouse" ? 4 : 7};
-  if (el){ const p = el._p, a = plAt(e); DD.o = {x: a.x - p.x, y: a.y - p.y}; } else DD.o = {x: 0, y: 0};
+  if (el){ const p = el._p, a = plAt(e); DD.o = {x: a.x - p.x, y: a.y - p.y}; } else { const q = b.querySelector("canvas:last-of-type").getBoundingClientRect(); DD.o = {x: plClamp(-PG.dr, e.clientX - q.left - q.width / 2, PG.dr), y: plClamp(-PG.dr, e.clientY - q.top - q.height / 2, PG.dr)}; }
   return true;
 }
 function plDieMove(e){
@@ -131,8 +135,8 @@ function plDieMove(e){
   if (!DD.moved){
     if (Math.hypot(e.clientX - DD.x0, e.clientY - DD.y0) < DD.slop) return;
     plHideSnack(); plDieSelect(0); plSelect(0); DD.moved = true;
-    if (DD.born){ const d = plDieNew(); DD.id = d.id; plAct(() => { PL.dice.push(d); }); }
-    if (DD.born && !REDUCED.matches) PLD.get(DD.id)._cv.animate([{opacity: 0, scale: .4}, {opacity: 1, scale: 1}], {duration: 160, easing: EASE});
+    if (DD.born){ const d = plDieNew(); DD.id = d.id; $("#plDiceBtn").classList.add("taken"); $("#plDiceBtn").classList.remove("nudge"); if (!UI.playDieDrag){ UI.playDieDrag = true; saveUI(); } plAct(() => { PL.dice.push(d); }); }
+    if (DD.born && !REDUCED.matches) PLD.get(DD.id)._cv.animate([{scale: .85}, {scale: 1.14, offset: .5}, {scale: 1}], {duration: 160, easing: EASE});
     PLD.get(DD.id).classList.add("still", "drag"); PLD.get(DD.id).style.zIndex = 3050; $("#play").classList.add("dragging");
   }
   const el = PLD.get(DD.id), at = DD.at = {x: p.x - DD.o.x, y: p.y - DD.o.y}; if (!el) return;
@@ -147,7 +151,7 @@ function plDieUp(e, cancel){
     const now = performance.now(); if (plTapped.id === "die" + h.id && now - plTapped.t < 340){ plTapped.id = 0; plDieRoll(h.id); return; }
     plTapped = {id: "die" + h.id, t: now}; plSelect(0); if (plDieSel === h.id) plDieSelect(0); else plDieSelect(h.id); return;
   }
-  const el = PLD.get(h.id), d = plDie(h.id); $("#play").classList.remove("dragging"); PLE.get(h.over)?.classList.remove("die-over"); if (!d || !el){ plLayout(); return; }
+  const el = PLD.get(h.id), d = plDie(h.id); if (h.born){ $("#plDiceBtn").classList.remove("taken"); if (cancel) PL.dieC--; plDiceBtnDraw(true); } $("#play").classList.remove("dragging"); PLE.get(h.over)?.classList.remove("die-over"); if (!d || !el){ plLayout(); return; }
   el.classList.remove("drag"); plDieLift(el, 0, 0, 0);
   const btn = $("#plDiceBtn").getBoundingClientRect(), away = !plInBf(h.at) || (Math.abs(h.at.x + PG.ox - btn.left - btn.width / 2) < btn.width / 2 && Math.abs(h.at.y + PG.oy - btn.top - btn.height / 2) < btn.height / 2);
   if (cancel || away){

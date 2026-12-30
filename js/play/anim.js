@@ -152,7 +152,7 @@ function plRiffleLib(){
 }
 /* Mulligan and Restart: the change happens at once (and is one step to undo); on screen the cards gather, get shuffled, then the new hand is dealt. */
 function plStaged(kind, change){
-  plPanelClose(); plSelect(0); plHideSnack(); if (kind === "restart" && !plCamHome()){ Object.assign(PCAM, {z: 1, u: 0, v: 0}); plCamDraw(true); }
+  plPanelClose(); plTokClose(); plSelect(0); plHideSnack(); if (kind === "restart" && !plCamHome()){ Object.assign(PCAM, {z: 1, u: 0, v: 0}); plCamDraw(true); }
   const src = [], ids = kind === "mull" ? PL.z.hand : [...PLE.keys()];
   for (const id of ids){
     const el = PLE.get(id), k = plC(id); if (!el || !el._t || el._gone || !k || (kind === "restart" && k.cmd && plZoneOf(id) === "cz")) continue;
