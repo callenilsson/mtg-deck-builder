@@ -20,6 +20,8 @@ function plOver(p){
   const h = g.hand; if (p.y > h.y + 4 && p.x > h.x - 4 && p.x < h.x + h.w + 4) return "hand";
   return "bf";
 }
+/* While dragging: the size it will have on the table or in the hand; over a pile a little smaller than in the hand, never tiny, so nothing jumps under your finger. */
+const plDragScale = z => (z === "bf" ? PG.bw : z === "hand" ? PG.hw : Math.min(PG.hw, Math.max(PG.bw, PG.pw * 1.25)) * .92) / PG.W0;
 const plZoneScale = z => (z === "bf" ? PG.bw : z === "hand" ? PG.hw : PG.pw) / PG.W0;
 function plDown(e){
   if (!PL) return;
@@ -69,7 +71,7 @@ function plFollow(e){
   let relay = false;
   if (over !== PD.over){
     relay = over === "hand" || PD.over === "hand"; PD.over = over;
-    PD.s = plZoneScale(over) * 1.06 * (over === "bf" && PD.r ? PL_TAP : 1); PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
+    PD.s = plDragScale(over) * 1.06 * (over === "bf" && PD.r ? PL_TAP : 1); PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
     document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over"));
     const mark = over === "hand" ? $("#play .pl-handzone") : over === "bf" ? null : $(`#plStage [data-pz="${over}"]`); if (mark) mark.classList.add("over");
   }
@@ -99,7 +101,7 @@ function plUp(e, cancel){
   const el = h.el, link = cancel ? 0 : h.link, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), over = cancel ? null : h.over, m = plMid();
   // the card's middle, with the held point still under the finger
   const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, over === "bf" ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
-  const f1 = h.r ? PL_TAP : 1, s1 = plZoneScale(h.over) * (h.over === "bf" ? f1 : 1), now = mid(s1 * 1.06), at = mid(plZoneScale("bf") * f1);
+  const f1 = h.r ? PL_TAP : 1, s1 = plDragScale(h.over) * (h.over === "bf" ? f1 : 1), now = mid(s1 * 1.06), at = mid(plZoneScale("bf") * f1);
   el.classList.add("still"); el._in.style.transformOrigin = ""; plPut(el, {x: now.x, y: now.y, r: h.over === "bf" ? h.r : 0, s: s1 * 1.06}); el._zone = null; el.offsetWidth; el.classList.remove("still", "drag");
   $("#play").classList.remove("dragging"); document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over")); if (h.link) plLinkMark(0);
   PD = null; plTapped.id = 0;
@@ -156,13 +158,13 @@ function plSelect(id, tools = true){
   if (id && tools) plToolsT = setTimeout(plToolsShow, 260);
 }
 /* ---------------- Reading a card ---------------- */
-function plPeekOff(){ clearTimeout(plPeekT); const p = $("#plPeek"); if (p) p.hidden = true; }
+function plPeekOff(){ clearTimeout(plPeekT); plHide($("#plPeek"), "scale(.94)", 100); }
 /* Big, for as long as a finger rests on the card (away from the finger as far as possible). */
 function plBig(k){
   const p = $("#plPeek"), W = innerWidth, H = innerHeight, w = Math.min(W * .86, (H - 32) * 63 / 88, 420), y = PD ? PD.y0 : plGrab ? plGrab.y : H, x = PD ? PD.x0 : plGrab ? plGrab.x : W / 2, h = w * 88 / 63;
   p.innerHTML = plCardBig(k); p.style.setProperty("--w0", w + "px");
   Object.assign(p.style, {left: (W > H ? (x > W / 2 ? 24 : W - w - 24) : (W - w) / 2) + "px", top: (W > H ? (H - h) / 2 : y > H / 2 ? Math.max(12, Math.min((H - h) / 2, y - h - 40)) : Math.min(H - h - 12, Math.max((H - h) / 2, y + 60))) + "px"});
-  p.hidden = false; if (!REDUCED.matches) p.animate([{opacity: 0, transform: "scale(.86)"}, {opacity: 1, transform: "none"}], {duration: 130, easing: EASE});
+  plShow(p); if (!REDUCED.matches) p.animate([{opacity: 0, transform: "scale(.86)"}, {opacity: 1, transform: "none"}], {duration: 130, easing: EASE});
 }
 /* Mouse: rest on a card and it shows big on the other side of the screen. */
 function plPeekOn(e){
@@ -172,7 +174,7 @@ function plPeekOn(e){
   plPeekT = setTimeout(() => {
     const p = $("#plPeek"); if (PD || DD || !PL) return;
     const w = Math.min(360, innerWidth * .3, (innerHeight - 40) * 63 / 88), right = e.clientX < innerWidth / 2;
-    p.innerHTML = plCardBig(k); p.style.setProperty("--w0", w + "px"); Object.assign(p.style, {left: right ? innerWidth - w - 24 + "px" : "24px", top: Math.max(16, (innerHeight - w * 88 / 63) / 2) + "px"}); p.hidden = false;
+    p.innerHTML = plCardBig(k); p.style.setProperty("--w0", w + "px"); Object.assign(p.style, {left: right ? innerWidth - w - 24 + "px" : "24px", top: Math.max(16, (innerHeight - w * 88 / 63) / 2) + "px"}); plShow(p); if (!REDUCED.matches) p.animate([{opacity: 0, transform: "scale(.94)"}, {opacity: 1, transform: "none"}], {duration: 130, easing: EASE});
   }, 380);
 }
 /* ---------------- Zooming and moving the table ---------------- */

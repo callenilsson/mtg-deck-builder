@@ -12,9 +12,9 @@ function plToolsShow(){
       + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
       : plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
     + (z === "bf" ? plBtn("pick", PL_ICO.pick, "Select", "Pick more cards, to tap or move them together (or Shift + click)") : "") + plBtn("look", PL_ICO.look, "Look", "Show the card big") + plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it");
-  t.hidden = false; plPlaceTools(true);
+  plShow(t); plPlaceTools(true);
 }
-function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) t.hidden = true; }
+function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) plHide(t, "scale(.95)", 90); }
 /* Above the card, or below it when there is no room; never over the card itself. */
 function plPlaceTools(anim){
   const t = $("#plTools"), el = PLE.get(plSel); if (t.hidden) return; if (!el || !el._t){ t.hidden = true; return; }
@@ -26,10 +26,10 @@ function plPlaceTools(anim){
 function plPanelOpen(o){
   plPeekOff(); plToolsHide(); plHideSnack(); plDieSelect(0); PP = {sel: new Set(), q: "", n: 1, ...o};
   if (PP.kind === "look") PP.ids = PL.z.lib.slice(0, PP.n);
-  const p = $("#plPanel"), was = !p.hidden; p.hidden = false; $("#plShade").hidden = false; $("#plShade").classList.toggle("dim", PP.kind === "ask"); p.classList.remove("away"); plPanelDraw();
+  const p = $("#plPanel"), was = !p.hidden; plShow(p); { const s = $("#plShade"), new_ = s.hidden; plShow(s); if (new_ && PP.kind === "ask" && !REDUCED.matches) s.animate([{opacity: 0}, {opacity: 1}], {duration: 160}); } $("#plShade").classList.toggle("dim", PP.kind === "ask"); p.classList.remove("away"); plPanelDraw();
   if (!was && !REDUCED.matches) p.animate([{opacity: 0, transform: p.dataset.at === "sheet" ? "translateY(40px)" : p.dataset.at === "side" ? "translateX(40px)" : "translateY(8px) scale(.985)"}, {opacity: 1, transform: "none"}], {duration: 190, easing: EASE});
 }
-function plPanelClose(){ if (!PP) return; PP = null; $("#plPanel").hidden = true; $("#plShade").hidden = true; if (document.activeElement) document.activeElement.blur(); }
+function plPanelClose(){ if (!PP) return; PP = null; { const p = $("#plPanel"); if (p.classList.contains("away")) p.hidden = true; else plHide(p, {sheet: "translateY(48px)", side: "translateX(48px)"}[p.dataset.at] || "translateY(6px) scale(.985)", 140); plHide($("#plShade"), "", 140); } if (document.activeElement) document.activeElement.blur(); }
 const plPanelShow = on => { $("#plPanel").classList.toggle("away", !on); $("#plShade").hidden = !on || !PP; };
 const plWideKinds = ["browse", "look", "search"];
 function plPanelRefresh(){ if (PP && !$("#plPanel").hidden) plPanelDraw(true); }
@@ -159,7 +159,7 @@ function plCardBig(k){ const src = plLarge(k); return `<div class="lk-card">${sr
 function plLookAt(k){
   plPeekOff(); const l = $("#plLook");
   l.innerHTML = `${plCardBig(k)}${k.card.back ? `<button class="btn" data-pa="lookflip">${I.flip}Other side</button>` : ""}`;
-  l._k = k; const was = !l.hidden; l.hidden = false;
+  l._k = k; const was = !l.hidden; plShow(l);
   if (!was && !REDUCED.matches){ l.animate([{opacity: 0}, {opacity: 1}], {duration: 140}); l.firstChild.animate([{transform: "scale(.9)"}, {transform: "none"}], {duration: 200, easing: EASE}); }
 }
 /* Dragging a card out of a panel: at once; only along the way a long list slides you hold first. The panel steps aside. */

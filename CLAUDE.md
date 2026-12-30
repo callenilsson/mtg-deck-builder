@@ -96,6 +96,8 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its tax is only shown).
 - Tapped cards are drawn at `PL_TAP` (78%) and dimmed so they cover no neighbor: use `plTapS(k)` wherever a card's size on the table matters.
 - "How it works" (More) explains the gestures: update `PLP.help` when a gesture changes.
+- Animations: a dragged card keeps one size (`plDragScale`); close things with `plHide` / open with `plShow` (never a bare `hidden = true` for something visible);
+  several cards that turn or move at once follow each other (`late` in `plLayout`); tokens fly from and to their own pile; every button gives a little when pressed.
 - Lists: a finger pulls a card out at once across the way the list slides (`plGrab.way`); along it, hold first. Real touches: test with `touchdragjs`.
 - The card back is Scryfall's picture, loaded when the app runs (`--card-back`). Never put a copy of official art in the repo.
 - Library: a tap asks what to do, then how many (starts at 1). Holding a finger on any card shows it big; tokens are dragged from their own pile.

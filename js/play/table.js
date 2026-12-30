@@ -32,6 +32,15 @@ let plHold = false;       // the hand isn't dealt yet (gathering and shuffling a
 let plSel = 0;            // the card you tapped
 const PLE = new Map();    // card id -> its element
 const PLAT = new Map();   // card id -> the zone it was last drawn in (so a new element starts from there)
+/* Hides something with a short fade (and a move) instead of in one blink. It counts as hidden at once. */
+function plHide(el, move = "translateY(6px)", ms = 120){
+  if (!el || el.hidden) return; const show = getComputedStyle(el).display; el.hidden = true; if (REDUCED.matches || !PL || PL.closing || document.visibilityState === "hidden") return;
+  el._bye?.(); el.style.setProperty("display", show, "important"); el.style.pointerEvents = "none"; const base = getComputedStyle(el).transform, t = base === "none" ? "" : base;
+  const a = el.animate([{opacity: 1}, {opacity: 0, transform: `${t} ${move}`}], {duration: ms, easing: "ease-in", fill: "forwards"});
+  el._bye = () => { el._bye = null; a.cancel(); el.style.removeProperty("display"); el.style.pointerEvents = ""; }; a.onfinish = () => el._bye?.();
+}
+/* Shows it again, also while it is still fading. */
+function plShow(el){ el._bye?.(); el.hidden = false; }
 const plUiz = () => Math.max(.7, Math.min(1.4, (+UI.uiz || 100) / 100));
 /* Tapped cards get a little smaller, so a turned card fits its own place in the row and covers no other. */
 const PL_TAP = .78, plTapS = k => k && k.tap ? PL_TAP : 1;
@@ -194,7 +203,7 @@ function plFaceHTML(k){
 function plNewEl(k){
   const el = document.createElement("div"); el.className = "pc"; el.dataset.pc = k.id;
   el.innerHTML = `<div class="pc-in"><div class="pc-f"><div class="pc-face">${plFaceHTML(k)}</div><div class="pc-back"></div></div></div>`;
-  el._in = el.firstChild; el._f = el._in.firstChild; el._back = el._f.children[1]; el._src = plImg(k);
+  el._tok = k.tok; el._in = el.firstChild; el._f = el._in.firstChild; el._back = el._f.children[1]; el._src = plImg(k);
   PLE.set(k.id, el); $("#plStage").appendChild(el); return el;
 }
 function plPut(el, t){
@@ -231,20 +240,24 @@ function plLayout(o = {}){
   }
   if (fresh.length){ $("#plStage").offsetWidth; fresh.forEach(el => el.classList.remove("still")); }       // one single measure for all of them
   const dealFrom = o.deal ? PL.z.hand.length - o.deal : 1e9;
+  // many cards that turn or move at once follow each other quickly, like a wave
+  const go = still ? [] : [...PLE].filter(([id, el]) => { if (id === drag || el._gone || !el._t) return false; const t = want.get(id); return t ? (el._zone === "bf" || t.zone === "bf") && (el._zone !== t.zone || el._t.r !== t.r) : el._zone === "bf"; }).map(([, el]) => el).sort((a, b) => a._t.x - b._t.x);
+  const late = el => { const i = go.length > 2 ? go.indexOf(el) : -1; return i > 0 ? Math.round(i * Math.min(26, 240 / go.length)) : 0; };
   for (const [id, el] of [...PLE]){
     if (id === drag) continue;
     const k = plC(id), t = want.get(id);
     el.classList.toggle("still", !!still);
     if (!t){                                        // deeper in a pile, back in the library, or gone
       if (el._gone) continue;
-      const zn = k ? plZoneOf(id) : null, p = plPileAt(zn);
-      el._gone = setTimeout(() => { el.remove(); if (PLE.get(id) === el) PLE.delete(id); }, REDUCED.matches || still ? 0 : 300);
+      const zn = k ? plZoneOf(id) : el._tok ? "tk" : null, p = plPileAt(zn), wait_ = still ? 0 : late(el);
+      el.style.transitionDelay = el._in.style.transitionDelay = wait_ ? wait_ + "ms" : "";
+      el._gone = setTimeout(() => { el.remove(); if (PLE.get(id) === el) PLE.delete(id); }, REDUCED.matches || still ? 0 : 300 + wait_);
       if (p && el._zone !== zn){ el.style.zIndex = 900; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s}); if (zn === "lib" && !el._down) plFlip(el, true, k); }
       else if (!p && !REDUCED.matches && !still) el._f.animate([{opacity: 1}, {opacity: 0, transform: "scale(.7)"}], {duration: 200, fill: "forwards"});
       el._zone = zn; continue;
     }
     if (el._gone){ clearTimeout(el._gone); el._gone = 0; }
-    const i = t.zone === "hand" ? PL.z.hand.indexOf(id) - dealFrom : -1, delay = i > 0 ? Math.min(i, 9) * 42 : 0;
+    const i = t.zone === "hand" ? PL.z.hand.indexOf(id) - dealFrom : -1, delay = i > 0 ? Math.min(i, 9) * 42 : i === 0 ? 0 : late(el);
     el.style.transitionDelay = el._in.style.transitionDelay = delay ? delay + "ms" : "";
     if (el._zone !== t.zone && !still){ el.style.zIndex = 900 + (t.z % 100); clearTimeout(el._zT); el._zT = setTimeout(() => { el.style.zIndex = el._t.z; }, 300 + delay); }
     else if (!el._zT || el._zone === t.zone){ clearTimeout(el._zT); el.style.zIndex = t.z; }
@@ -267,7 +280,7 @@ function plDraw(o){
 }
 function plMarks(){
   const z = PL.z, n = {lib: z.lib.length + (plHold ? z.hand.length : 0), gy: z.gy.length, ex: z.ex.length, cz: z.cz.length, tk: plTokPile().length};
-  for (const k in n){ const p = $(`#plStage [data-pz="${k}"]`); p.querySelector(".pl-lbl b").textContent = n[k]; p.classList.toggle("has", n[k] > 0); }
+  for (const k in n){ const p = $(`#plStage [data-pz="${k}"]`); { const b = p.querySelector(".pl-lbl b"), t = String(n[k]); if (b.textContent !== t){ const first = b.textContent === ""; b.textContent = t; if (!first && !plHold && !REDUCED.matches) b.animate([{transform: "scale(1.45)", color: "var(--gold)"}, {transform: "none"}], {duration: 260, easing: "ease-out"}); } } p.classList.toggle("has", n[k] > 0); }
   const tp = plTokPile().slice(0, 3).reverse(), sig = tp.map(c => c.name + c.id).join("|"), slot = $('#plStage [data-pz="tk"] .pl-slot');
   if (slot._sig !== sig){ slot._sig = sig; slot.innerHTML = PL_ICO.tk + tp.map((c, i) => `<span class="tk-c" style="--r:${(i - tp.length + 1) * 7}deg"><b>${esc(c.name)}</b>${imgOf(c) ? `<img src="${esc(imgOf(c))}" alt="" draggable="false" onerror="this.remove()">` : ""}</span>`).join(""); }
   const d = Math.min(7, Math.ceil(n.lib / 14)); $("#play .pl-stack").style.boxShadow = Array.from({length: d}, (_, i) => `${(i + 1) * .7}px ${(i + 1) * .9}px 0 ${i % 2 ? "#0a0d18" : "#2b3557"}`).join(",") || "none";
@@ -281,18 +294,18 @@ function plMarks(){
 /* Right after an opening hand is dealt: keep it, or shuffle it back for seven new cards. */
 function plKeepBar(){
   const k = $("#plKeep"), on = !PLS && !PL.kept && PL.turn === 1 && !plHold && PL.z.hand.length > 0;
-  if (!on){ k.hidden = true; return; }
+  if (!on){ if (PLS || PL.closing || plHold) k.hidden = true; else plHide(k, "translateY(8px)", 130); return; }
   const lands = PL.z.hand.filter(id => plLand(plC(id))).length;
   k.innerHTML = `<span><b>${lands} land${lands === 1 ? "" : "s"}</b>${PL.mull ? `<small>Mulligan ${PL.mull}</small>` : "<small>Opening hand</small>"}</span><button class="btn" data-pa="mull" title="Shuffle this hand back and draw 7 new cards">Mulligan</button><button class="btn primary" data-pa="keep">Keep</button>`;
-  if (k.hidden){ k.hidden = false; if (!REDUCED.matches) k.animate([{opacity: 0, transform: "translate(-50%,10px)"}, {opacity: 1, transform: "translate(-50%,0)"}], {duration: 220, easing: EASE}); }
+  if (k.hidden){ plShow(k); if (!REDUCED.matches) k.animate([{opacity: 0, transform: "translate(-50%,10px)"}, {opacity: 1, transform: "translate(-50%,0)"}], {duration: 220, easing: EASE}); }
 }
 /* A short line above the hand with something to press (it goes away by itself). */
 let plSnackT = 0;
 function plSnack(text, acts, stay){
   const s = $("#plSnack"); s.innerHTML = `<span>${esc(text)}</span>${acts.map(([l, a]) => `<button class="btn sm" data-pa="${a}">${l}</button>`).join("")}`;
-  s.hidden = false; $("#plKeep").classList.add("away"); clearTimeout(plSnackT); if (!stay) plSnackT = setTimeout(plHideSnack, 5500);
+  plShow(s); $("#plKeep").classList.add("away"); clearTimeout(plSnackT); if (!stay) plSnackT = setTimeout(plHideSnack, 5500);
 }
-function plHideSnack(){ clearTimeout(plSnackT); if (PLK) plLinkOff(); const s = $("#plSnack"); if (s){ s.hidden = true; $("#plKeep").classList.remove("away"); } }
+function plHideSnack(){ clearTimeout(plSnackT); if (PLK) plLinkOff(); const s = $("#plSnack"); if (s){ plHide(s, "translateY(8px)", 130); $("#plKeep").classList.remove("away"); } }
 /* A new turn: its number passes over the table for a moment. */
 const plTurnFx = n => plBanner(`Turn ${n}`);
 function plBanner(text){

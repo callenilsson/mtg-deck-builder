@@ -10,7 +10,7 @@
   const all = () => Object.values(PL.z).flat(), whole = (what, extra = 0) => { const a = all(); check(`all cards there after ${what}`, a.length === n + extra && new Set(a).size === a.length && a.every(id => PL.cards.has(id)) && PL.cards.size === a.length, [a.length, new Set(a).size, PL.cards.size, n + extra]); };
   const game = () => JSON.stringify([PL.z, PL.turn, PL.life, PL.dice, [...PL.cards].map(([id, k]) => [id, k.x, k.y, k.tap, k.down, k.alt, k.on, k.cast])]);
   const inside = what => {
-    $("#plPanel").getAnimations().forEach(a => a.finish()); const bad = []; for (const e of document.querySelectorAll("#play .pc-in, #play button, #play .pl-slot")){
+    for (const s of ["#plPanel", "#plPickBar"]) $(s).getAnimations().forEach(a => a.finish()); const bad = []; for (const e of document.querySelectorAll("#play .pc-in, #play button, #play .pl-slot")){
       if (e.closest("[hidden]") || e.closest(".pp-body, .pk-top span") || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (e.parentNode.classList.contains("in-bf")) continue;          // (the table is endless: cards may lie outside the view)
       if (r.left < -2 || r.top < -2 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2) bad.push([e.dataset.pa || e.parentNode.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]); }
     check(`nothing sticks out: ${what}`, !bad.length, bad.slice(0, 3));
@@ -141,6 +141,7 @@
   // ---- restart, undo
   { const k = game(), size = PL.cards.size; press("restart"); check("restart asks first", PP && PP.kind === "ask" && !PLFX && game() === k); await wait(200); inside("the question"); press("panelclose"); check("cancel changes nothing", !PP && game() === k); press("restart"); press("restartgo"); check("then it is on screen at once", !!PLFX); await idle(); whole("restart"); check("a fresh start", PL.turn === 1 && PL.life === 40 && !PL.dice.length && ![...PL.cards.values()].some(c => c.on) && PL.z.hand.length === 7 && !PL.z.bf.length && !PL.z.gy.length && !PL.z.ex.length && PL.z.cz.length === cmdrs(d).length && ![...PL.cards.values()].some(c => c.tap)); check("Keep and Mulligan again", !$("#plKeep").hidden); inside("restart");
     press("undo"); await wait(600); check("one undo brings the whole table back", game() === k && PL.cards.size === size && PL.z.bf.every(id => PLE.has(id))); inside("after undoing the restart"); }
+  { const c = d.cards.find(x => x.zone === "deck" && x.qty !== 0), was = c.zone, n0 = PL.cards.size, u0 = PL.undo.length; c.zone = "options"; press("restart"); press("restartgo"); await idle(); check("restart takes the deck as it is now", ![...PL.cards.values()].some(k => k.uid === c.uid) && PL.z.hand.length === 7 && [...PLE.keys()].every(i => PL.cards.has(i)), [PL.cards.size, n0]); c.zone = was; while (PL.undo.length > u0) plUndo(); await wait(500); }
   { const steps = PL.undo.length; for (let i = 0; i < steps; i++) plUndo(); await wait(500); check("undo all the way back", game() === g0, steps); whole("undoing everything"); }
   press("restart"); press("restartgo"); await wait(150); window.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, cancelable: true, pointerId: 9})); await wait(700); check("a tap skips the animation", !PLFX && !plHold && PL.z.hand.length === 7 && !document.querySelector(".pl-fly")); plSkipClick = 0;
   // ---- leave

@@ -4,7 +4,7 @@
 let PLS = null;           // the picked cards while selecting: a Set of ids, or null
 const plPicked = () => PLS ? PL.z.bf.filter(id => PLS.has(id)) : [];
 function plPickStart(id){ const was = PLS; plPanelClose(); plSelect(0); plDieSelect(0); plHideSnack(); PLS = was || new Set(); if (id) PLS.add(id); $("#play").classList.add("picking"); plPickDraw(); }
-function plPickEnd(){ if (!PLS) return; PLS = null; $("#play").classList.remove("picking"); $("#plPickBar").hidden = true; PLE.forEach(el => el.classList.remove("picked")); plKeepBar(); }
+function plPickEnd(){ if (!PLS) return; PLS = null; $("#play").classList.remove("picking"); plHide($("#plPickBar"), "translateY(30px)", 150); PLE.forEach(el => el.classList.remove("picked")); plKeepBar(); }
 function plPickTap(id){ PLS.has(id) ? PLS.delete(id) : PLS.add(id); navigator.vibrate?.(5); plPickDraw(); }
 const PL_KINDS = {lands: ["Lands", k => plLand(k)], creatures: ["Creatures", k => /Creature/.test(k.card.type || "")], tokens: ["Tokens", k => k.tok], all: ["All", () => true]};
 /* All of a kind; again: none of them. */
@@ -15,7 +15,7 @@ function plPickDraw(){
   const b = $("#plPickBar"), n = PLS.size, g = PG, bt = (w, ico, t) => plBtn("pickdo:" + w, ico, t);
   b.innerHTML = `<div class="pk-top"><b>${n ? `${n} card${n > 1 ? "s" : ""}` : "Tap cards"}</b><span>${Object.entries(PL_KINDS).filter(([, [, f]]) => PL.z.bf.some(id => f(plC(id)))).map(([w, [t]]) => `<button data-pa="pickkind:${w}">${t}</button>`).join("")}</span><button class="pk-done" data-pa="pickend">Done</button></div>
     <div class="pk-do ${n ? "" : "off"}">${bt("tap", PL_ICO.tap, "Tap")}${bt("untap", PL_ICO.untap, "Untap")}${bt("hand", PL_ICO.hand, "Hand")}${bt("gy", PL_ICO.gy, "Graveyard")}${bt("ex", PL_ICO.ex, "Exile")}${bt("mix", PL_ICO.lib, "Shuffle in")}</div>`;
-  const y = g.mode === "port" ? g.hand.y : g.hand.y - 7; Object.assign(b.style, {left: g.hand.x + "px", width: g.hand.w + "px", top: y + "px", height: g.H - y + "px"}); b.hidden = false;
+  const y = g.mode === "port" ? g.hand.y : g.hand.y - 7; Object.assign(b.style, {left: g.hand.x + "px", width: g.hand.w + "px", top: y + "px", height: g.H - y + "px"}); if (b.hidden){ plShow(b); if (!REDUCED.matches) b.animate([{opacity: 0, transform: "translateY(36px)"}, {opacity: 1, transform: "none"}], {duration: 190, easing: EASE}); }
 }
 function plPickDo(w){
   const ids = plPicked(); if (!ids.length) return;

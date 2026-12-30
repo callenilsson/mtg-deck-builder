@@ -98,7 +98,7 @@ function plDieDrop(id = plDieSel){ plDieSelect(0); plAct(() => { PL.dice = PL.di
 let plDieT = 0;
 function plDieSelect(id, wait = 0, again){
   clearTimeout(plDieT); if (id === plDieSel && !again) return; if (id !== plDieSel) plDiePad = false;
-  PLD.get(plDieSel)?.classList.remove("sel"); plDieSel = id; $("#plDieTools").hidden = true; if (!id) return;
+  PLD.get(plDieSel)?.classList.remove("sel"); plDieSel = id; plHide($("#plDieTools"), "scale(.95)", 90); if (!id) return;
   PLD.get(id)?.classList.add("sel"); if (wait && !REDUCED.matches) plDieT = setTimeout(() => plDieTools(true), wait); else plDieTools(true);
 }
 function plDieTools(anim){
@@ -108,7 +108,7 @@ function plDieTools(anim){
     ${plDiePad === "n" ? `<div class="dt-pad">${Array.from({length: 20}, (_, i) => `<button data-pa="dieval:${i + 1}" class="${i + 1 === d.v ? "on" : ""}">${i + 1}</button>`).join("")}</div><div class="dt-pad dt-more">${[-10, 10, 20].map(n => `<button data-pa="dieset:${n}">${n > 0 ? "+" : "−"}${Math.abs(n)}</button>`).join("")}</div>` : ""}
     ${plDiePad === "c" ? `<div class="dt-pad dt-colors">${DIE_COLORS.map(([c, , name], i) => `<button data-pa="diecolor:${i}" class="${i === d.c ? "on" : ""}" style="--c:${c}" title="${name}" aria-label="${name}"></button>`).join("")}</div>
       <button class="dt-new ${UI.playDieC === d.c ? "on" : ""}" data-pa="diecolornew" aria-pressed="${UI.playDieC === d.c}"><i></i>All new dice in this color</button>` : ""}`;
-  t.hidden = false; const p = plDiePos(d), r = {width: t.offsetWidth, height: t.offsetHeight}, up = PG.oy + p.y - PG.dr * 1.25 - r.height - 6;
+  plShow(t); const p = plDiePos(d), r = {width: t.offsetWidth, height: t.offsetHeight}, up = PG.oy + p.y - PG.dr * 1.25 - r.height - 6;
   t.style.left = plClamp(PG.ox + 6, PG.ox + p.x - r.width / 2, PG.ox + PG.W - r.width - 6) + "px"; t.style.top = (up >= PG.oy + PG.bf.y - 2 ? up : Math.min(PG.oy + p.y + PG.dr * 1.25 + 6, PG.oy + PG.H - r.height - 4)) + "px";
   if (anim === true && !REDUCED.matches) t.animate([{opacity: 0, transform: "scale(.94)"}, {opacity: 1, transform: "none"}], {duration: 120, easing: "ease-out"});
 }
@@ -132,6 +132,7 @@ function plDieMove(e){
     if (Math.hypot(e.clientX - DD.x0, e.clientY - DD.y0) < DD.slop) return;
     plHideSnack(); plDieSelect(0); plSelect(0); DD.moved = true;
     if (DD.born){ const d = plDieNew(); DD.id = d.id; plAct(() => { PL.dice.push(d); }); }
+    if (DD.born && !REDUCED.matches) PLD.get(DD.id)._cv.animate([{opacity: 0, scale: .4}, {opacity: 1, scale: 1}], {duration: 160, easing: EASE});
     PLD.get(DD.id).classList.add("still", "drag"); PLD.get(DD.id).style.zIndex = 3050; $("#play").classList.add("dragging");
   }
   const el = PLD.get(DD.id), at = DD.at = {x: p.x - DD.o.x, y: p.y - DD.o.y}; if (!el) return;

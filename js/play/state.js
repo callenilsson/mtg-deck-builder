@@ -14,10 +14,18 @@ function plMake(card, o){ const k = {id: ++PL.seq, uid: null, card, tok: false, 
 function plMix(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function plNewGame(d){
   PL = {deck: d.id, d, seq: 0, cards: new Map(), z: {lib: [], hand: [], bf: [], gy: [], ex: [], cz: []}, dice: [], turn: 1, life: 40, mull: 0, kept: false, undo: []};
+  plCardsOf(d); plMix(PL.z.lib);
+  PL.z.hand = PL.z.lib.splice(0, 7);
+}
+/* The deck's cards, the commanders in the command zone and the rest in the library. */
+function plCardsOf(d){
   for (const c of cmdrs(d)) PL.z.cz.push(plMake(c, {cmd: true, uid: c === d.partner ? "partner" : "commander"}).id);
   for (const c of d.cards) if (c.zone === "deck") for (let i = 0; i < qOf(c); i++) PL.z.lib.push(plMake(c.card, {uid: c.uid}).id);
-  plMix(PL.z.lib);
-  PL.z.hand = PL.z.lib.splice(0, 7);
+}
+/* Did the deck change since these cards were taken from it (on another device, while the game was kept)? */
+function plDeckMoved(d){
+  const now = [...cmdrs(d).map(c => (c === d.partner ? "partner" : "commander") + c.id), ...d.cards.filter(c => c.zone === "deck").flatMap(c => Array(qOf(c)).fill(c.uid + c.card.id))], had = [...PL.cards.values()].filter(k => !k.tok).map(k => k.uid + k.card.id);
+  return now.sort().join() !== had.sort().join();
 }
 /* ---------------- Undo: a picture of the whole table before each change ---------------- */
 const plCopyCards = m => new Map([...m].map(([id, k]) => [id, {...k}]));
@@ -83,7 +91,7 @@ function plDuplicate(id){
 /* A token you tap goes next to the last one of its kind, or else close to the token pile. */
 function plAddToken(card){
   PL.tok = card; let k; const same = PL.z.bf.map(plC).filter(q => q.tok && sameToken(q.card, card)).pop(), near = same ? plXY(same) : {x: plClamp(0, (PG.pile.tk.x - PG.vf.x) / PG.vf.w, 1), y: 1};
-  plAct(() => { k = plMake(card, {tok: true}); Object.assign(k, plFreeSpot(k, near)); PL.z.bf.push(k.id); }); plShowCard(k.id); toast(`${plName(k)} on the table`);
+  plAct(() => { k = plMake(card, {tok: true}); Object.assign(k, plFreeSpot(k, near)); PL.z.bf.push(k.id); PLAT.set(k.id, "tk"); }); plShowCard(k.id);
 }
 /* The token pile never runs out: every drag takes a new one. On top: the kind you used last. */
 const plTokens = () => { const own = (PL.d.tokens || []).map(t => t.card), made = (PL.made || []).map(m => m.card).filter(c => !own.some(o => sameToken(o, c))); return {own, made}; };
@@ -97,6 +105,10 @@ function plMulligan(){
 }
 function plRestart(){
   plStaged("restart", () => {
+    const d = S.decks[PL.deck];
+    if (d && !d.deleted && d.commander && plDeckMoved(d)){          // always the deck as it is now
+      PL.d = d; PL.made = null; PL.cards = new Map(); PL.z = {lib: [], hand: [], bf: [], gy: [], ex: [], cz: []}; plCardsOf(d); plMix(PL.z.lib); PL.z.hand = PL.z.lib.splice(0, 7); PL.dice = []; Object.assign(PL, {turn: 1, life: 40, mull: 0, kept: false}); return;
+    }
     const all = [...PL.cards.values()], lib = [], cz = [];
     for (const k of all){
       if (k.tok){ PL.cards.delete(k.id); continue; }

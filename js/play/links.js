@@ -17,8 +17,9 @@ function plLinkFix(){
 }
 function plLink(id, to){
   to = plRoot(to); if (to === id || plC(id).on === to) return; const g = [...plHangs(id), id], first = plHangs(to)[0] || to;
-  PL.z.bf = PL.z.bf.filter(x => !g.includes(x)); for (const x of g){ plC(x).on = to; } PL.z.bf.splice(PL.z.bf.indexOf(first), 0, ...g);
+  PL.z.bf = PL.z.bf.filter(x => !g.includes(x)); for (const x of g){ plC(x).on = to; } PL.z.bf.splice(PL.z.bf.indexOf(first), 0, ...g); plGlow(to);
 }
+function plGlow(id){ const el = PLE.get(id); if (el && !REDUCED.matches) el._in.animate([{filter: "none"}, {filter: "brightness(1.25) drop-shadow(0 0 calc(9px * var(--ks)) rgba(217,171,79,.95))", offset: .3}, {filter: "none"}], {duration: 520, easing: "ease-out"}); }
 /* Everything that hangs on a card stays where it is when the card leaves. */
 function plLetGo(id){ const l = plHangs(id).map(x => [plC(x), plXY(plC(x))]); for (const [k, p] of l) Object.assign(k, p, {on: 0}); }
 /* Lets go of one card: to a free place right next to where it was. */

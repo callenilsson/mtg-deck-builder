@@ -1,6 +1,6 @@
 "use strict";
 /* Play: the game survives the app being closed by the phone (another app, a refresh, an update). It is kept on this device only, never in Drive,
-   comes back by itself while it was still on the screen, and is offered as "last game" after you left it. Gone at sign-out. */
+   comes back by itself while it was still on the screen, and is offered as "last game" after you left it. Gone after a day and at sign-out. It holds its own copy of the cards and never writes to the deck. */
 const PL_KEEP = "mtg-play-game", PL_KEEP_MS = 24 * 3600e3;
 let plKeepT = 0, plCameBack = false;
 /* The game as plain data. Every card is written once, however many copies there are. */
@@ -16,7 +16,7 @@ function plGameSave(){
 const plGameLater = () => { if (!plKeepT) plKeepT = setTimeout(plGameSave, 300); };
 function plGameLeft(g){ clearTimeout(plKeepT); plKeepT = 0; try { if (g) localStorage.setItem(PL_KEEP, JSON.stringify(plGameData(g, false))); else localStorage.removeItem(PL_KEEP); } catch {} }
 const plGameForget = () => { clearTimeout(plKeepT); plKeepT = 0; try { localStorage.removeItem(PL_KEEP); } catch {} PL_LAST = null; };
-function plGameKept(){ try { const s = JSON.parse(localStorage.getItem(PL_KEEP) || "null"); return s && s.v === 1 && Date.now() - s.at < PL_KEEP_MS ? s : null; } catch { return null; } }
+function plGameKept(){ try { const s = JSON.parse(localStorage.getItem(PL_KEEP) || "null"); if (s && Date.now() - s.at >= PL_KEEP_MS){ localStorage.removeItem(PL_KEEP); return null; } return s && s.v === 1 ? s : null; } catch { return null; } }
 /* Back to a game on the table; null when anything in it doesn't add up. */
 function plGameFrom(s, d){
   try {
