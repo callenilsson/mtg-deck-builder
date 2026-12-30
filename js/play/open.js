@@ -4,7 +4,7 @@
 function plTableReady(){
   closePanelMenu(); closeSizeMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
   const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
-  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; PLK = 0; PLT = null; root.classList.remove("tokens-out"); $("#plTokBar").hidden = $("#plLibTools").hidden = true; plPickEnd(); $("#plDiceBtn").classList.toggle("nudge", !UI.playDieDrag);
+  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = plGrown = 0; PP = null; PD = null; PLK = 0; PLT = null; root.classList.remove("tokens-out"); $("#plTokBar").hidden = $("#plLibTools").hidden = true; plPickEnd(); $("#plDiceBtn").classList.toggle("nudge", !UI.playDieDrag);
   $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
   root.classList.remove("opening", "nolib"); return root;
 }
@@ -53,14 +53,14 @@ function plLastGame(){
 }
 /* ---------------- Buttons ---------------- */
 const PLA = {
-  close: closePlay, next: plNextTurn, untap: plUntapAll, undo: plUndo, mull: plMulligan, restart: () => plPanelOpen({kind: "ask"}), restartgo(){ plPanelClose(); plRestart(); }, lastgame: plLastGame,
+  close: closePlay, next: plNextTurn, untap: plUntapAll, undo: () => plUndo(), redo: () => plRedo(), mull(){ plLibToolsHide(); plMulligan(); }, restart: () => plPanelOpen({kind: "ask"}), restartgo(){ plPanelClose(); plRestart(); }, lastgame: plLastGame,
   keep(){ PL.kept = true; plKeepBar(); setTimeout(() => { if (PL && !PL.closing && !PP && !PD && !DD) plDiceHint(); }, 350); },
-  life(a){ plLife(+a); plLifeFx(+a); }, player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), help: () => plPanelOpen({kind: "help"}), more: () => PP && PP.kind === "more" ? plPanelClose() : plPanelOpen({kind: "more"}), tokens: () => plTokToggle(),
+  life(a){ plLife(+a); plLifeFx(+a); }, player: () => PP && PP.kind === "player" ? plPanelClose() : plPanelOpen({kind: "player"}), help: () => PP && PP.kind === "help" ? plPanelClose() : plPanelOpen({kind: "help"}), handmenu: () => plHandTools(), tokens: () => plTokToggle(),
   libmenu: () => plLibTools(), liblook(){ plLibToolsHide(); if (PL.z.lib.length) plPanelOpen({kind: "look"}); else toast("The library is empty"); }, libtop: z => plLibTop(z), tokclose: () => plTokClose(), tokfind: () => plTokFind(),
   pile(z){ if (z === "lib") plLibTools(); else if (z === "tk") plTokToggle(); else if (z !== "cz") plPanelOpen({kind: "browse", zone: z}); else if (PL.z.cz.length) plPanelOpen({kind: "card", id: PL.z.cz[PL.z.cz.length - 1]}); },
   panelclose: plPanelClose,
   // the picked card
-  tap: () => plTap(PP ? PP.id : plSel), play: () => plPlay(plSel), diceon: () => plDieGive(PP ? PP.id : plSel), link: () => plLinkStart(PP ? PP.id : plSel), unlink(){ const id = PP ? PP.id : plSel; plPanelClose(); plUnlink(id); plSelect(0); }, unlinkall(){ const id = PP.id; plPanelClose(); plUnlinkAll(id); }, linkoff: () => { plHideSnack(); plSelect(0); }, menu: () => plPanelOpen({kind: "card", id: plSel}),
+  tap(){ const id = PP ? PP.id : plSel; if (!PP) plSelect(0); plTap(id); }, play: () => plPlay(plSel), diceon: () => plDieGive(PP ? PP.id : plSel), link: () => plLinkStart(PP ? PP.id : plSel), unlink(){ const id = PP ? PP.id : plSel; plPanelClose(); plUnlink(id); plSelect(0); }, unlinkall(){ const id = PP.id; plPanelClose(); plUnlinkAll(id); }, linkoff: () => { plHideSnack(); plSelect(0); }, menu: () => plPanelOpen({kind: "card", id: plSel}),
   other: () => plOther(PP ? PP.id : plSel), down: () => plTurnDown(PP.id), copy: () => plDuplicate(PP.id), look: () => plLookAt(plC(PP ? PP.id : plSel)),
   back(){ const id = PP.id; plPanelClose(); plBack(id); }, remove(){ const id = PP.id; plPanelClose(); plRemove(id); },
   send(z){ const id = PP.id; plPanelClose(); plSendTo([id], z); },
@@ -73,13 +73,12 @@ const PLA = {
   pickall(){ PL.z[PP.zone].forEach(id => PP.sel.add(id)); plPanelRefresh(); },
   // several cards, the whole hand
   pick: () => plPickStart(plSel), pickend: plPickEnd, pickkind: plPickKind, pickdo: plPickDo,
-  hand(w){ plPanelClose(); const h = [...PL.z.hand]; if (!h.length) return; if (w === "sort") plHandSort(); else plSendTo(h, w); },
+  hand(w){ plLibToolsHide(); const h = [...PL.z.hand]; if (!h.length) return; if (w === "sort") plHandSort(); else plSendTo(h, w); },
   lookpick: () => plLookAt(plC([...PP.sel][0])),
   lookflip(){ const k = $("#plLook")._k; plLookAt({...k, alt: !k.alt}); },
-  size(a){ UI.playSize = plClamp(60, (+UI.playSize || 100) + +a, 220); saveUI(); plMeasure(); plDraw(); },
   seeall(){ plPanelClose(); plSeeAll(); },
   // dice
-  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = plDiePad === "n" ? false : "n"; plDieTools(); }, dieroll: () => plDieRoll(), diecolors(){ plDiePad = plDiePad === "c" ? false : "c"; plDieTools(); }, diecolor: i => plDieColor(+i), diecolornew: () => plDieColorNew(), diedrop: () => plDieDrop(),
+  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = plDiePad === "n" ? false : "n"; plDieTools(); }, dieroll: () => plDieRoll(), diekinds(){ plDiePad = plDiePad === "k" ? false : "k"; plDieTools(); }, diekind: n => plDieKindSet(+n), diecolors(){ plDiePad = plDiePad === "c" ? false : "c"; plDieTools(); }, diecolor: i => plDieColor(+i), diecolornew: () => plDieColorNew(), diedrop: () => plDieDrop(),
   snackbottom(){ plHideSnack(); const ids = plSnackIds.filter(id => PL.z.lib.includes(id)); PL.key = null; plAct(() => plMoveTo(ids, "lib", "bottom")); toast("On the bottom of the library"); },
   snackshuffle(){ plHideSnack(); plShuffle(false); toast("Shuffled into the library"); }
 };
@@ -114,7 +113,7 @@ window.addEventListener("keydown", e => {
     if (!$("#plLook").hidden) plHide($("#plLook"), "", 130); else if (PP) plPanelClose(); else if (!$("#plLibTools").hidden) plLibToolsHide(); else if (PLT && !plSel) plTokClose(); else if (PLK) PLA.linkoff(); else if (PLS) plPickEnd(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
   }
   if (e.target.closest("input,textarea,select") || PLFX || PL.closing || e.altKey || (PD && PD.moved) || DD) return;
-  const k = e.key.toLowerCase(); if (k === "z"){ e.preventDefault(); plUndo(); return; } if (e.ctrlKey || e.metaKey || PP) return;
+  const k = e.key.toLowerCase(); if (k === "z" || k === "y"){ e.preventDefault(); k === "y" || e.shiftKey ? plRedo() : plUndo(); return; } if (e.ctrlKey || e.metaKey || PP) return;
   if (k === "d") plLibDraw(); else if (k === "n") plNextTurn(); else if (k === "u") plUntapAll(); else if (k === "s") plShuffle(); else if (k === "t" && plSel && plZoneOf(plSel) === "bf") plTap(plSel);
 }, true);
 /* Another size or way up: measure again. Not while you type on a touch screen (that is only the keyboard coming up): then when you're done. */

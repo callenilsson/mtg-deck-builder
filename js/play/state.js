@@ -1,6 +1,6 @@
 "use strict";
 /* Play: the game itself, in memory only (never saved, never touches the deck): cards, zones, undo, and everything you can do. No rules anywhere. */
-let PL = null;            // the game on the table: {d: the deck it came from, cards: id -> card, z: zone -> ids, dice, turn, life, mull, kept, undo}
+let PL = null;            // the game on the table: {d: the deck it came from, cards: id -> card, z: zone -> ids, dice, turn, life, mull, kept, undo, redo}
 let PL_LAST = null;       // the game you left, so the same deck can go on where it was
 const PLZ_NAME = {lib: "Library", hand: "Hand", bf: "Table", gy: "Graveyard", ex: "Exile", cz: "Command zone", tk: "Tokens"};
 const PLZ_SHORT = {lib: "Library", gy: "Graveyard", ex: "Exile", cz: "Commander", tk: "Tokens"};
@@ -13,7 +13,7 @@ const plLand = k => /\bLand\b/.test(String(k.card.type || "").split("//")[0]);
 function plMake(card, o){ const k = {id: ++PL.seq, uid: null, card, tok: false, cmd: false, x: .5, y: .5, tap: false, down: false, alt: false, on: 0, cast: 0, ...o}; PL.cards.set(k.id, k); return k; }
 function plMix(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function plNewGame(d){
-  PL = {deck: d.id, d, seq: 0, cards: new Map(), z: {lib: [], hand: [], bf: [], gy: [], ex: [], cz: []}, dice: [], turn: 1, life: 40, mull: 0, kept: false, undo: []};
+  PL = {deck: d.id, d, seq: 0, cards: new Map(), z: {lib: [], hand: [], bf: [], gy: [], ex: [], cz: []}, dice: [], turn: 1, life: 40, mull: 0, kept: false, undo: [], redo: []};
   plCardsOf(d); plMix(PL.z.lib);
   PL.z.hand = PL.z.lib.splice(0, 7);
 }
@@ -40,14 +40,17 @@ function plSnap(){
 function plAct(fn, key, o){
   const now = performance.now();
   if (!key || PL.key !== key || now - PL.keyT > 1200){ PL.undo.push(plSnap()); if (PL.undo.length > 80) PL.undo.shift(); }
+  PL.redo = [];
   PL.key = key || null; PL.keyT = now;
   fn(); plLinkFix(); plDraw(o);
 }
-function plUndo(){
-  const s = PL.undo.pop(); if (!s){ toast("Nothing to undo"); return; }
+/* Back and forth: what is on the table now goes to the other pile of pictures. */
+function plStepTo(from, to, none){
+  const s = from.pop(); if (!s){ toast(none); return; } to.push(plSnap());
   PL.cards = s.cards; PL.z = s.z; PL.dice = s.dice; for (const f of PL_SNAP) PL[f] = s[f];
   PL.key = null; plHideSnack(); plDraw();
 }
+const plUndo = () => plStepTo(PL.undo, PL.redo, "Nothing to undo"), plRedo = () => plStepTo(PL.redo, PL.undo, "Nothing to redo");
 /* ---------------- Moving cards ---------------- */
 function plTake(id){ for (const z in PL.z){ const i = PL.z[z].indexOf(id); if (i >= 0){ PL.z[z].splice(i, 1); return z; } } return null; }
 /* at: "top" / "bottom" (library), an index (hand), {x, y} (battlefield). Cards leaving the battlefield straighten up;
@@ -94,9 +97,11 @@ function plAddToken(card, from){
   PL.tok = card; let k; const same = PL.z.bf.map(plC).filter(q => q.tok && sameToken(q.card, card)).pop(), near = same ? plXY(same) : null;
   plAct(() => { k = plMake(card, {tok: true}); Object.assign(k, plFreeSpot(k, near)); PL.z.bf.push(k.id); PLAT.set(k.id, "tk"); if (from) plFrom = {id: k.id, ...from}; }); plShowCard(k.id);
 }
+/* The same token with the same picture. (sameToken: the same token, whatever the picture.) */
+const plSameTok = (a, b) => a === b || (a.id === b.id && a.name === b.name && (a.pt || "") === (b.pt || "") && (a.custom || {}).key === (b.custom || {}).key);
 /* The token pile never runs out: every drag takes a new one. On top: the kind you used last. */
-const plTokens = () => { const own = [...(PL.xt || []), ...(PL.d.tokens || []).map(t => t.card)], made = (PL.made || []).map(m => m.card).filter(c => !own.some(o => sameToken(o, c))); return {own, made}; };
-function plTokPile(){ const {own, made} = plTokens(), all = [...own, ...made], top = PL.tok || all[0]; return top ? [top, ...all.filter(c => c !== top && !sameToken(c, top))] : []; }
+const plTokens = () => { const own = [...(PL.xt || []), ...(PL.d.tokens || []).map(t => t.card)].filter((c, i, l) => l.findIndex(o => plSameTok(o, c)) === i), deck = (PL.d.tokens || []).map(t => t.card), made = (PL.made || []).map(m => m.card).filter(c => !deck.some(o => sameToken(o, c)) && !own.some(o => plSameTok(o, c))); return {own, made}; };
+function plTokPile(){ const {own, made} = plTokens(), all = [...own, ...made], top = PL.tok || all[0]; return top ? [top, ...all.filter(c => !plSameTok(c, top))] : []; }
 function plRemove(id){ plAct(() => { plLetGo(id); plTake(id); PL.cards.delete(id); PL.dice = PL.dice.filter(d => d.on !== id); }); }        // tokens and copies only
 function plHandSort(){ plAct(() => PL.z.hand.sort((a, b) => { const x = plC(a).card, y = plC(b).card, l = c => plLand({card: c}) ? 0 : 1; return l(x) - l(y) || (x.cmc || 0) - (y.cmc || 0) || x.name.localeCompare(y.name); })); }
 /* ---------------- New hands ---------------- */

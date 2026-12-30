@@ -11,14 +11,14 @@ function plToolsShow(){
       + (hung ? plBtn("unlink", PL_ICO.unlink, "Detach", "Take it off the card it is attached to (or just pull it away)", "gold") + plBtn("link", PL_ICO.link, "Attach to", "Attach it to another card") : plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it, for whatever you want to count") + plBtn("link", PL_ICO.link, "Attach", "Attach it to another card, so they move together (or drag it onto that card and hold still)"))
       + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
       : plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
-    + (z === "bf" ? plBtn("pick", PL_ICO.pick, "Select", "Pick more cards, to tap or move them together (or Shift + click)") : "") + plBtn("look", PL_ICO.look, "Look", "Show the card big") + (id < 0 ? "" : plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it"));
+    + (z === "bf" ? plBtn("pick", PL_ICO.pick, "Select", "Pick more cards, to tap or move them together (or Shift + click)") : "") + (id < 0 ? "" : plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it"));
   plShow(t); plPlaceTools(true);
 }
 function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) plHide(t, "scale(.95)", 90); }
 /* Above the card, or below it when there is no room; never over the card itself. */
 function plPlaceTools(anim){
   const t = $("#plTools"), el = PLE.get(plSel); if (t.hidden) return; if (!el || !el._t){ t.hidden = true; return; }
-  const c = el._t, R = 88 / 63, w = c.s * PG.W0, side = c.r === 90, hh = (side ? w : w * R) / 2, n = plZoneOf(plSel) === "bf" && plHangs(plSel).length, over = n ? n * Math.min(.2, .9 / n) * PG.bh + (side ? (PG.bh - PG.bw * PL_TAP) / 2 : 0) : 0, r = t.getBoundingClientRect(), x = PG.ox + c.x, y = PG.oy + c.y, up = y - hh - over - r.height - 8, min = PG.oy + PG.bf.y - 2;
+  const c = el._t, R = 88 / 63, w = c.s * PG.W0, side = c.r === 90, hh = (side ? w : w * R) / 2, n = plSel !== plGrown && plZoneOf(plSel) === "bf" && plHangs(plSel).length, over = n ? n * Math.min(.2, .9 / n) * PG.bh + (side ? (PG.bh - PG.bw * PL_TAP) / 2 : 0) : 0, r = t.getBoundingClientRect(), x = PG.ox + c.x, y = PG.oy + c.y, up = y - hh - over - r.height - 8, min = PG.oy + PG.bf.y - 2;
   t.style.left = plClamp(PG.ox + 6, x - r.width / 2, PG.ox + PG.W - r.width - 6) + "px"; t.style.top = (up >= min ? up : Math.min(y + hh + 8, PG.oy + PG.H - r.height - 4)) + "px";
   if (anim === true && !REDUCED.matches) t.animate([{opacity: 0, transform: "scale(.94)"}, {opacity: 1, transform: "none"}], {duration: 120, easing: "ease-out"});
 }
@@ -86,13 +86,14 @@ const PLP = {
       <h3>Move to</h3><div class="pp-to">${to.map(([q, l]) => `<button class="btn sm" data-pa="send:${q}">${l}</button>`).join("")}</div></div>`;
   },
   help(){
-    const m = HOVER.matches, w = [["Double tap", "a card in your hand plays it. On the table it taps or untaps it."], [m ? "Rest the mouse" : "Hold", "on any card to see it big."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
+    const m = HOVER.matches, w = [[m ? "Click" : "Tap", "any card, on the table or in your hand, and it grows so you can read it, with buttons for what it can do. " + (m ? "Or just rest the mouse on it." : "Hold it to see it even bigger.")], ["Double " + (m ? "click" : "tap"), "a card in your hand to play it, one on the table to tap or untap it."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
       ["Hold it still over a card", "and let go to attach it, like an equipment. Pull it off to detach."], ["Select", `on a card lets you pick several, to tap or move together.${m ? " Or Shift + drag a box around them." : ""}`],
-      ["Library", "tap it to draw a card, tap again for the next. The three dots on it: look at the top (scry), mill, exile, search, shuffle."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand."], ["Dice", "drag one onto the table or a card, to count anything: counters, loyalty, life of an opponent."], [m ? "Mouse wheel" : "Two fingers", "zoom, and dragging the empty table moves it: it never ends. Double tap the empty table to see everything again."]];
+      ["Library", "draws a card with every tap. The three dots on it: look at the top (scry), mill, exile, search, shuffle. The dots on your hand: sort, discard, mulligan."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand."], ["Dice", "drag one onto the table or a card, to count anything. Pick its kind, then roll it."],
+      [m ? "Mouse wheel" : "Two fingers", "zoom, and dragging the empty table moves it: it never ends. Double tap the empty table to see everything again."]];
     return plHead("How it works") + `<div class="pp-body"><dl class="pp-help">${w.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div>`;
   },
   ask(){
-    return `<div class="pp-ask"><h2>Restart the game?</h2><p>Every card is shuffled back and you get a new hand.</p><div><button class="btn" data-pa="panelclose">Cancel</button><button class="btn primary" data-pa="restartgo">${PL_ICO.restart}Restart</button></div></div>`;
+    return `<div class="pp-ask"><h2>Restart the game?</h2><p>Every card is shuffled back and you get a new hand.</p><div><button class="btn" data-pa="panelclose">Cancel</button><button class="btn primary" data-pa="restartgo">${PL_ICO.restart}Restart</button></div>${PL_LAST && PL_LAST !== PL && PL_LAST.deck === PL.deck ? `<button class="pp-link" data-pa="lastgame">Or go on with your last game</button>` : ""}</div>`;
   },
   player(){
     return plHead("Life") + `<div class="pp-body"><div class="pp-life">${[-10, -5, -1].map(n => `<button data-pa="life:${n}">−${-n}</button>`).join("")}<b>${PL.life}</b>${[1, 5, 10].map(n => `<button data-pa="life:${n}">+${n}</button>`).join("")}</div></div>`;
@@ -109,7 +110,7 @@ const PLP = {
   tokens(){
     const {own: o0, made: m0} = plTokens(), own = o0.filter(plMatch), made = m0.filter(plMatch);
     const seen = new Set(), cards = PP.q.trim() ? [...PL.cards.values()].map(k => k.card).filter(c => c.id !== "own" && plMatch(c) && !seen.has(c.name) && seen.add(c.name)).slice(0, 30) : [];
-    const web = (PP.q.trim() && PP.web && PP.webQ === PP.q.trim() ? PP.web : []).filter(c => ![...own, ...made].some(o => sameToken(o, c)) && !seen.has(c.name));
+    const web = (PP.q.trim() && PP.web && PP.webQ === PP.q.trim() ? PP.web : []).filter(c => ![...own, ...made].some(o => plSameTok(o, c)) && !seen.has(c.name));
     PP.list = [...own, ...made, ...cards, ...web];
     let i = 0; const touch = !HOVER.matches, card = c => `<button class="pb" data-tokadd="${i++}" title="${esc(c.name)}"><span class="pb-n">${esc(c.name)}${c.pt ? `<br>${esc(c.pt)}` : ""}</span>${imgOf(c) ? `<img src="${esc(imgOf(c))}" alt="${esc(c.name)}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}</button>`;
     const box = l => l.length ? `<div class="${touch && PG.mode !== "land" ? "tk-row" : "pb-grid"}">${l.map(card).join("")}</div>` : "";          // on phones one row: slide it sideways, pull a card up out of it
@@ -117,13 +118,6 @@ const PLP = {
       ${!PP.list.length ? `<p class="pp-empty">${PP.madeT ? "Finding the tokens your cards make…" : PP.q ? (PP.webQ === PP.q.trim() && PP.web ? "Nothing matches." : "Searching…") : "No tokens in this deck yet. Make your own, or search for a card to copy."}</p>` : ""}
       ${plSearchBox("Any token or card: Treasure, Monarch…")}<form class="cn-own" data-owntok><input name="n" maxlength="30" placeholder="Your own token: name" autocomplete="off" aria-label="Name of your own token"><input name="pt" maxlength="7" placeholder="1/1" autocomplete="off" aria-label="Power/toughness"><button class="btn sm">Add</button></form></div>`;
   },
-  more(){
-    const s = +UI.playSize || 100, last = PL_LAST && PL_LAST !== PL && PL_LAST.deck === PL.deck;
-    return plHead("Table") + `<div class="pp-body"><div class="pp-row"><span>Card size (without zooming)</span><span class="pp-step"><button data-pa="size:-10" ${s <= 60 ? "disabled" : ""} aria-label="Smaller cards">−</button><b>${s}%</b><button data-pa="size:10" ${s >= 220 ? "disabled" : ""} aria-label="Bigger cards">+</button></span></div>
-      <div class="pp-list"><button data-pa="seeall">${PL_ICO.fit}Show everything on the table</button><button data-pa="untap">${PL_ICO.untap}Untap everything</button></div>
-      ${PL.z.hand.length ? `<h3>Your hand</h3><div class="pp-to"><button class="btn sm" data-pa="hand:gy">Discard all</button><button class="btn sm" data-pa="hand:mix">Shuffle in</button><button class="btn sm" data-pa="hand:sort">Sort by cost</button></div><h3>Game</h3>` : ""}
-      <div class="pp-list">${PL.turn === 1 ? `<button data-pa="mull">${PL_ICO.mull}Mulligan: 7 new cards</button>` : ""}<button data-pa="restart">${PL_ICO.restart}Restart with a new hand</button><button data-pa="help">${PL_ICO.help}How it works</button>${last ? `<button data-pa="lastgame">${I.undo}Continue your last game</button>` : ""}</div></div>`;
-  }
 };
 /* Everything else in Magic, while you type: tokens, emblems and markers first, then cards. */
 let plWebT = 0; const plWebHits = new Map();

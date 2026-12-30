@@ -38,7 +38,7 @@ function plLinkSeek(p){
   if (!to){ clearTimeout(plLinkT); PD.near = 0; return; }
   if (PD.link === to) return; if (PD.host === to){ plLinkMark(to); return; }
   if (PD.near === to && Math.hypot(p.x - PD.np.x, p.y - PD.np.y) < 12) return;
-  PD.near = to; PD.np = p; clearTimeout(plLinkT); plLinkT = setTimeout(() => { if (PD && PD.moved && PD.near === to){ plLinkMark(to); navigator.vibrate?.(8); } }, 450);
+  PD.near = to; PD.np = p; clearTimeout(plLinkT); plLinkT = setTimeout(() => { if (PD && PD.moved && PD.near === to){ plLinkMark(to); navigator.vibrate?.(8); } }, 260);
 }
 function plLinkMark(to){
   const was = PD.link; PD.link = to; if (was) PLE.get(was)?.classList.remove("die-over"); if (to) PLE.get(to)?.classList.add("die-over");

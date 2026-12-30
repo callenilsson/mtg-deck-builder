@@ -5,7 +5,7 @@ let PLT = null;           // spread out: {ids, cards: id -> stand-in, x: how far
 /* Every kind there is, in an order that stays the same. */
 const plTokKinds = () => { const {own, made} = plTokens(); return [...own, ...made]; };
 /* A token from outside the deck (searched, or your own) stays with the others for this game. */
-function plTokKeep(card){ const l = plTokKinds(), was = l.find(c => c === card || sameToken(c, card)); if (was) return was; PL.xt = [card, ...(PL.xt || [])]; return card; }
+function plTokKeep(card){ const l = plTokKinds(), was = l.find(c => plSameTok(c, card)); if (was) return was; PL.xt = [card, ...(PL.xt || [])]; return card; }
 function plTokOpen(card){
   const l = plTokKinds(); if (!l.length){ plTokFind(); return; }
   plPanelClose(); plPickEnd(); plHideSnack(); plDieSelect(0); if (plSel) plSelect(0);

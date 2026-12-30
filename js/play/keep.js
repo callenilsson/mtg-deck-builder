@@ -22,7 +22,7 @@ function plGameFrom(s, d){
   try {
     const cards = new Map(s.k.map(({c, ...r}) => [r.id, {...r, card: s.cards[c]}])), ids = Object.values(s.z).flat();
     if (ids.length !== cards.size || new Set(ids).size !== ids.length || !ids.every(id => cards.has(id) && cards.get(id).card) || !["lib", "hand", "bf", "gy", "ex", "cz"].every(z => Array.isArray(s.z[z]))) return null;
-    return {deck: s.deck, d, seq: s.seq, cards, z: s.z, dice: s.dice || [], dieC: s.dieC, undo: [], tok: s.cards[s.tok] || null, xt: (s.xt || []).map(i => s.cards[i]).filter(Boolean), ...Object.fromEntries(PL_SNAP.map(f => [f, s[f]]))};
+    return {deck: s.deck, d, seq: s.seq, cards, z: s.z, dice: s.dice || [], dieC: s.dieC, undo: [], redo: [], tok: s.cards[s.tok] || null, xt: (s.xt || []).map(i => s.cards[i]).filter(Boolean), ...Object.fromEntries(PL_SNAP.map(f => [f, s[f]]))};
   } catch { return null; }
 }
 /* After the app started again: straight back to the table, without any show. */
