@@ -23,7 +23,7 @@ function openPlay(){
 function closePlay(){
   if (!PL || PL.closing) return; if (PLFX) PLFX.skip();
   const root = $("#play"), me = PL, played = PL.turn > 1 || plInPlay().length || PL.z.gy.length || PL.z.ex.length || PL.undo.length > 0;
-  PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plTrayClose(); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
+  PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
   document.body.classList.remove("play-full", "playing"); $("#app").inert = false;
   const end = layer => {
     hideSpot(PL_SPOTS, false); for (const k of ["commander", "partner"]) hideSpot(`#cmds [data-cmd="${k}"]`, false);
@@ -53,7 +53,7 @@ const PLA = {
   pile(z){ if (z === "lib") plPanelOpen({kind: "lib"}); else if (z === "tk") plTokensOpen(); else if (z !== "cz") plPanelOpen({kind: "browse", zone: z}); else if (PL.z.cz.length) plPanelOpen({kind: "card", id: PL.z.cz[PL.z.cz.length - 1]}); },
   panelclose: plPanelClose,
   // the picked card
-  tap: () => plTap(PP ? PP.id : plSel), play: () => plPlay(plSel), diceon: () => plTrayOpen(plSel), menu: () => plPanelOpen({kind: "card", id: plSel}),
+  tap: () => plTap(PP ? PP.id : plSel), play: () => plPlay(plSel), diceon: () => plDieGive(plSel), menu: () => plPanelOpen({kind: "card", id: plSel}),
   other: () => plOther(PP ? PP.id : plSel), down: () => plTurnDown(PP.id), copy: () => plDuplicate(PP.id), look: () => plLookAt(plC(PP ? PP.id : plSel)),
   back(){ const id = PP.id; plPanelClose(); plBack(id); }, remove(){ const id = PP.id; plPanelClose(); plRemove(id); },
   send(z){ const id = PP.id; plPanelClose(); plSendTo([id], z); },
@@ -68,7 +68,7 @@ const PLA = {
   size(a){ UI.playSize = plClamp(60, (+UI.playSize || 100) + +a, 220); saveUI(); plMeasure(); plDraw(); },
   zoom: d => plZoomStep(+d),
   // dice
-  dice(){ plPanelClose(); plTrayOpen(); }, dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = !plDiePad; plDieTools(); }, dieturn: () => plDieSet(plDie(plDieSel).v + 1), dieroll: () => plDieRoll(), diecolor: plDieColor, diedrop: () => plDieDrop(),
+  dieset: a => plDieSet(plDie(plDieSel).v + +a), dieval(v){ plDiePad = false; plDieSet(+v); plDieTools(); }, diepad(){ plDiePad = !plDiePad; plDieTools(); }, dieroll: () => plDieRoll(), diedrop: () => plDieDrop(),
   // lands
   ldall(on){ const ids = PL.z.ld.filter(id => plC(id).tap !== (on === "1")); if (ids.length) plAct(() => ids.forEach(id => { plC(id).tap = on === "1"; })); },
   ldgather: plLandCollect, ldspread: plLandSpread,
@@ -103,7 +103,7 @@ window.addEventListener("keydown", e => {
   if (!PL) return;
   if (e.key === "Escape"){
     e.preventDefault(); e.stopPropagation(); if (PLFX){ PLFX.skip(); return; }
-    if (!$("#plLook").hidden) $("#plLook").hidden = true; else if (PP) plPanelClose(); else if (!$("#plTray").hidden) plTrayClose(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
+    if (!$("#plLook").hidden) $("#plLook").hidden = true; else if (PP) plPanelClose(); else if (plDieSel) plDieSelect(0); else if (plSel) plSelect(0); else closePlay(); return;
   }
   if (e.target.closest("input,textarea,select") || PLFX || PL.closing || e.altKey || (PD && PD.moved) || DD) return;
   const k = e.key.toLowerCase(); if (k === "z"){ e.preventDefault(); plUndo(); return; } if (e.ctrlKey || e.metaKey || PP) return;
@@ -114,7 +114,7 @@ let plSizeRaf = 0, plSizeLate = false;
 const plTyping = () => isCompact() && document.activeElement.tagName === "INPUT" && $("#play").contains(document.activeElement);
 function plResize(){
   plSizeRaf = 0; if (!PL || PL.closing) return; if (plTyping()){ plSizeLate = true; return; }
-  plSizeLate = false; if (PLFX) PLFX.skip(); plTrayClose(); plMeasure(); plLayout({still: true}); plMarks(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
+  plSizeLate = false; if (PLFX) PLFX.skip(); plMeasure(); plLayout({still: true}); plMarks(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
 }
 addEventListener("resize", () => { if (PL && !plSizeRaf) plSizeRaf = requestAnimationFrame(plResize); });
 $("#play").addEventListener("focusout", () => { if (plSizeLate) setTimeout(plResize, 60); });

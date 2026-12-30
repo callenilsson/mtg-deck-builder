@@ -26,7 +26,7 @@ function plDown(e){
   if (!PL) return;
   if (plDieDown(e) || plLandDown(e)){ plPeekOff(); return; }
   if (e.target.closest("button,input,.pl-panel,.pl-look,.pl-tools")) return;
-  plPeekOff(); plDieSelect(0); plTrayClose();
+  plPeekOff(); plDieSelect(0);
   if (e.pointerType === "mouse" && e.button !== 0){ if (e.button === 1 && !PD && !DD && !PZ){ e.preventDefault(); plPan(e); } return; }        // the wheel pressed down moves the table, also over cards
   if (e.pointerType === "touch" && plPinchStart()) return;
   if (PD || DD || LD || PZ || !e.isPrimary) return;                       // one finger at a time

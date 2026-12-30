@@ -58,7 +58,7 @@ function plLandDown(e){
 }
 function plLandMove(e){
   if (!LD || e.pointerId !== LD.pid) return; if (!LD.moved && Math.hypot(e.clientX - LD.x0, e.clientY - LD.y0) < 6) return;
-  if (!LD.moved){ LD.moved = true; plSelect(0); plDieSelect(0); plTrayClose(); }
+  if (!LD.moved){ LD.moved = true; plSelect(0); plDieSelect(0); }
   const p = plAt(e), g = PG, b = plLandBox(); UI.playLands = {x: (p.x - LD.o.x - g.vf.x - 6) / Math.max(1, g.vf.w - b.w - 12), y: (p.y - LD.o.y - g.vf.y - 6) / Math.max(1, g.vf.h - b.h - 10)};
   plLayout({drag: true}); plLandMarks();
 }

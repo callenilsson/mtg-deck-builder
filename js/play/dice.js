@@ -1,13 +1,12 @@
 "use strict";
 /* Play: dice on the table. They mean whatever you want, like in real life: put one anywhere, or on a card (then it moves with the card).
-   PL.dice: {id, n: sides, v: value, c: color, x, y: 0–1 on the battlefield, on: card id or 0, dx, dy: where on that card, in card widths}. */
-const DIE_KINDS = [20, 12, 10, 8, 6, 4, 2];
+   PL.dice: {id, v: number (1–20), c: color, s: 20 after a roll (else the shape follows the number: dieFor), x, y: 0–1 on the battlefield, on: card id or 0, dx, dy: where on that card, in card widths}. */
 const PLD = new Map();    // die id -> its element
 let plDieSel = 0, plDiePad = false, DD = null;      // the picked die, its numbers shown?, the die being pressed or dragged
 let plRollNext = null;    // {id, from: {x, y}}: the next change of this die is a roll
+const plDieKind = d => d.s || dieFor(d.v);
 const plDie = id => PL.dice.find(d => d.id === id);
-const plDieName = n => n === 2 ? "Coin" : "d" + n;
-const plDieText = d => d.n === 2 ? (d.v === 1 ? "Heads" : "Tails") : String(d.v);
+const plDieNew = o => ({id: ++PL.seq, v: 1, c: PL.dieC = (PL.dieC == null ? 0 : PL.dieC + 1) % DIE_COLORS.length, x: .5, y: .5, on: 0, dx: 0, dy: 0, ...o});
 const plDieBox = () => PG.dr * 2.7;
 const plDieSpin = id => (((id * 53) % 9) - 4) * .035;
 /* A card's middle on the stage and the turn of an offset on it. */
@@ -31,57 +30,55 @@ function plDiceLayout(still){
     const card = d.on && PD && PD.moved && PD.id === d.on;
     el.classList.toggle("still", !!still || held || card || fresh); el.classList.toggle("sel", d.id === plDieSel); el.style.zIndex = held || card ? 3010 + i : 420 + Math.min(i, 40);
     if (!held && !card) plDiePut(el, plDiePos(d));
-    const sig = [d.n, d.v, d.c, PG.dr.toFixed(1)].join(), roll = plRollNext && plRollNext.id === d.id ? plRollNext : null; if (sig === el._sig && !roll) return;
-    const was = el._q, turn = el._v !== d.v || roll; el._sig = sig; el._v = d.v; el._to = dieRest(d.n, d.v, plDieSpin(d.id));
+    const sig = [plDieKind(d), d.v, d.c, PG.dr.toFixed(1)].join(), roll = plRollNext && plRollNext.id === d.id ? plRollNext : null; if (sig === el._sig && !roll) return;
+    const was = el._q, before = el._n, turn = el._v !== d.v || roll; el._sig = sig; el._v = d.v; el._kind = plDieKind(d); el._to = dieRest(el._kind, d.v, plDieSpin(d.id));
     if (roll) plRollNext = null;
-    if (REDUCED.matches || still || (!roll && !was) || !turn){ DIE_FX.delete(el); el._q = el._to; plDieLift(el, 0, 0, 0); plDiePaint(el, d); }
-    else plDieRun(el, d, roll, was);
+    if (REDUCED.matches || still || (!roll && !was) || !turn){ DIE_FX.delete(el); el._q = el._to; el._n = el._kind; plDieLift(el, 0, 0, 0); plDiePaint(el, d); }
+    else plDieRun(el, d, roll, was, before);
   });
 }
 function plDiePut(el, p){ el._p = p; el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; }
-const plDiePaint = (el, d) => dieDraw(el._cv, d.n, el._q, d.c, PG.dr, plDieBox());
+const plDiePaint = (el, d) => dieDraw(el._cv, el._n, el._q, d.c, PG.dr, plDieBox());
 function plDieLift(el, x, y, up){ el._cv.style.transform = `translate(${x.toFixed(1)}px,${(y - up).toFixed(1)}px)`; el._sh.style.transform = `translate(${(x + up * .28).toFixed(1)}px,${(y + up * .22).toFixed(1)}px) scale(${(1 + up / PG.dr * .12).toFixed(3)})`; el._sh.style.opacity = (1 / (1 + up / PG.dr * .7)).toFixed(3); }
 /* One loop for every die that is moving. A roll tumbles across the table and bounces out; another value simply turns up. */
 const DIE_FX = new Map(); let dieRaf = 0;
-function plDieRun(el, d, roll, was){
+function plDieRun(el, d, roll, was, before){
   const t0 = performance.now(); el.classList.toggle("rolling", !!roll);
   if (roll){
-    const to = plDiePos(d), a = Math.random() * 6.3, far = PG.dr * 3.2, from = roll.from ? {x: roll.from.x - to.x, y: roll.from.y - to.y} : {x: Math.cos(a) * far, y: Math.sin(a) * far * .6}, len = Math.hypot(from.x, from.y) || 1;
+    el._n = el._kind; const to = plDiePos(d), a = Math.random() * 6.3, far = PG.dr * 3.2, from = roll.from ? {x: roll.from.x - to.x, y: roll.from.y - to.y} : {x: Math.cos(a) * far, y: Math.sin(a) * far * .6}, len = Math.hypot(from.x, from.y) || 1;
     if (!roll.from){ from.x = plClamp(-to.x + PG.dr, from.x, PG.W - to.x - PG.dr); from.y = plClamp(-to.y + PG.bf.y + PG.dr, from.y, PG.bf.y + PG.bf.h - to.y - PG.dr); }
-    const axis = [-from.y / len + plRnd(-.35, .35), -from.x / len + plRnd(-.35, .35), plRnd(-.5, .5)], turns = plRnd(1.9, 2.8) * 6.283 * (d.n === 2 ? 1.6 : 1);
+    const axis = [-from.y / len + plRnd(-.35, .35), -from.x / len + plRnd(-.35, .35), plRnd(-.5, .5)], turns = plRnd(1.9, 2.8) * 6.283;
     DIE_FX.set(el, {t0, ms: 900, d, step(t){
       const e = 1 - Math.pow(1 - t, 3); el._q = qMul(qAxis(axis, turns * (1 - e)), el._to);
       const hop = Math.abs(Math.sin(Math.PI * 2.5 * Math.pow(t, .82))) * Math.pow(1 - t, 1.4) * PG.dr * 2.3; plDieLift(el, from.x * (1 - e), from.y * (1 - e), hop);
     }});
-  } else DIE_FX.set(el, {t0, ms: 300, d, step(t){ el._q = qSlerp(was, el._to, t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)); plDieLift(el, 0, 0, Math.sin(Math.PI * t) * PG.dr * .35); }});
+  } else if (before !== el._kind) DIE_FX.set(el, {t0, ms: 460, d, step(t){          // another shape: it spins up, and lands as the new die
+    const half = t < .5, a = half ? t * t * 4 : (1 - t) * (1 - t) * 4; el._n = half ? before : el._kind; el._q = qMul(qAxis([.5, half ? 1 : -1, .15], a * 2.6), half ? was : el._to); plDieLift(el, 0, 0, Math.sin(Math.PI * t) * PG.dr * .8);
+  }});
+  else DIE_FX.set(el, {t0, ms: 300, d, step(t){ el._n = el._kind; el._q = qSlerp(was, el._to, t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)); plDieLift(el, 0, 0, Math.sin(Math.PI * t) * PG.dr * .35); }});
   if (!dieRaf) dieRaf = requestAnimationFrame(plDieTick);
 }
 function plDieTick(now){
   dieRaf = 0;
   for (const [el, f] of [...DIE_FX]){
     if (!PL || !el.isConnected){ DIE_FX.delete(el); continue; }
-    const t = Math.max(0, Math.min(1, (now - f.t0) / f.ms)); f.step(t); if (t >= 1){ el._q = el._to; plDieLift(el, 0, 0, 0); el.classList.remove("rolling"); DIE_FX.delete(el); } plDiePaint(el, f.d);
+    const t = Math.max(0, Math.min(1, (now - f.t0) / f.ms)); f.step(t); if (t >= 1){ el._q = el._to; el._n = el._kind; plDieLift(el, 0, 0, 0); el.classList.remove("rolling"); DIE_FX.delete(el); } plDiePaint(el, f.d);
   }
   if (DIE_FX.size) dieRaf = requestAnimationFrame(plDieTick);
 }
-function plDiceClear(){ PLD.forEach(el => el.remove()); PLD.clear(); DIE_FX.clear(); plDieSel = 0; plDiePad = false; DD = null; plRollNext = null; const t = $("#plTray"); if (t) t.hidden = true; const s = $("#plDieTools"); if (s) s.hidden = true; }
+function plDiceClear(){ PLD.forEach(el => el.remove()); PLD.clear(); DIE_FX.clear(); plDieSel = 0; plDiePad = false; DD = null; plRollNext = null; const s = $("#plDieTools"); if (s) s.hidden = true; }
 /* Dice on a card you drag hang on to it. s: the card's size now, compared to on the battlefield. */
 function plDiceFollow(id, c, s, r){
   for (const d of PL.dice) if (d.on === id){ const q = plRot({x: d.dx * PG.bw * s, y: d.dy * PG.bw * s}, r), el = PLD.get(d.id); if (el){ el.classList.add("still"); plDiePut(el, {x: c.x + q.x, y: c.y + q.y}); } }
 }
 /* ---------------- What you can do ---------------- */
-function plDieAdd(n, o){                            // o: {x, y} on the stage, {on, dx, dy}, from: where it comes rolling from
-  const d = {id: ++PL.seq, n, v: 1, c: DIE_FIRST[n], x: .5, y: .5, on: 0, dx: 0, dy: 0};
-  if (o.on) Object.assign(d, {on: o.on, dx: o.dx, dy: o.dy}); else { d.x = (o.x - PG.vf.x) / PG.vf.w; d.y = (o.y - PG.vf.y) / PG.vf.h; }
-  if (o.from) plRollNext = {id: d.id, from: o.from};
-  plAct(() => { PL.dice.push(d); }); return d;
-}
-/* Tapped in the tray: onto the picked card, else to the first free place near the tray. */
-function plDieGive(n, from){
-  const on = plTrayFor && plZoneOf(plTrayFor) === "bf" ? plTrayFor : 0; let o;
+/* The Dice button: a new die rolls onto the picked card, or onto the first free place. card: put it on this one. */
+function plDieGive(card = 0){
+  const b = $("#plDiceBtn").getBoundingClientRect(), on = card && plZoneOf(card) === "bf" ? card : 0; let o;
   if (on){ const used = PL.dice.filter(d => d.on === on), at = [[.24, .4], [-.24, .4], [.24, -.02], [-.24, -.02], [0, .2]]; const [dx, dy] = at.find(([x, y]) => !used.some(d => Math.hypot(d.dx - x, d.dy - y) < .25)) || [plRnd(-.3, .3), plRnd(-.4, .4)]; o = {on, dx, dy}; }
-  else o = plDieFree();
-  plTrayClose(); plSelect(0); const d = plDieAdd(n, {...o, from}); plDieSelect(d.id, 760);
+  else { const p = plDieFree(); o = {x: (p.x - PG.vf.x) / PG.vf.w, y: (p.y - PG.vf.y) / PG.vf.h}; }
+  plPeekOff(); plHideSnack(); plPanelClose(); plSelect(0); plDieSelect(0);
+  const d = plDieNew(o); plRollNext = {id: d.id, from: {x: b.left + b.width / 2 - PG.ox, y: b.top + b.height / 2 - PG.oy}}; plAct(() => { PL.dice.push(d); }); plDieSelect(d.id, 760);
 }
 function plDieFree(){
   const g = PG, st = g.dr * 2.5, boxes = PL.z.bf.map(id => { const k = plC(id), p = plBfPos(k), w = k.tap ? g.bh : g.bw, h = k.tap ? g.bw : g.bh; return {x: p.x, y: p.y, w, h}; }), dice = PL.dice.map(plDiePos), l = plLandBox();
@@ -89,9 +86,8 @@ function plDieFree(){
     if (!boxes.some(b => Math.abs(b.x - x) < b.w / 2 + g.dr && Math.abs(b.y - y) < b.h / 2 + g.dr) && !dice.some(p => Math.hypot(p.x - x, p.y - y) < g.dr * 2.2) && !(x < l.x + l.w + g.dr && y > l.y - g.dr && y < l.y + l.h + g.dr) && !(x > g.bf.x + g.bf.w - 160 * plUiz() - g.dr && y < g.bf.y + 48 * plUiz() + g.dr)) return {x, y};
   return {x: g.bf.x + g.bf.w * plRnd(.4, .85), y: g.bf.y + g.bf.h * plRnd(.3, .7)};
 }
-function plDieSet(v){ const d = plDie(plDieSel); if (!d) return; v = v < 1 ? d.n : v > d.n ? 1 : v; if (v !== d.v) plAct(() => { d.v = v; }, "die:" + d.id); }
-function plDieRoll(id = plDieSel){ const d = plDie(id); if (!d) return; plDiePad = false; const v = 1 + Math.floor(Math.random() * d.n); plRollNext = {id}; $("#plDieTools").hidden = true; plAct(() => { d.v = v; }, "roll:" + id); plDieSelect(id, 940, true); }
-function plDieColor(){ const d = plDie(plDieSel); if (d) plAct(() => { d.c = (d.c + 1) % DIE_COLORS.length; }, "color:" + d.id); }
+function plDieSet(v){ const d = plDie(plDieSel); if (!d) return; v = v < 1 ? 20 : v > 20 ? 1 : v; if (v !== d.v) plAct(() => { d.v = v; delete d.s; }, "die:" + d.id); }
+function plDieRoll(id = plDieSel){ const d = plDie(id); if (!d) return; plDiePad = false; const v = 1 + Math.floor(Math.random() * 20); plRollNext = {id}; $("#plDieTools").hidden = true; plAct(() => { d.v = v; d.s = 20; }, "roll:" + id); plDieSelect(id, 940, true); }
 function plDieDrop(id = plDieSel){ plDieSelect(0); plAct(() => { PL.dice = PL.dice.filter(d => d.id !== id); }); }
 /* ---------------- The picked die and its buttons ---------------- */
 let plDieT = 0;
@@ -102,46 +98,33 @@ function plDieSelect(id, wait = 0, again){
 }
 function plDieTools(anim){
   const t = $("#plDieTools"), d = PL && plDie(plDieSel); if (!d || PP || (DD && DD.moved)){ t.hidden = true; return; }
-  const coin = d.n === 2, b = (pa, html, tip, cls = "") => `<button data-pa="${pa}" class="${cls}" title="${tip}" aria-label="${tip}">${html}</button>`;
-  t.innerHTML = `<div class="dt-row">${coin ? b("dieturn", plDieText(d), "Turn it over", "dt-v") : b("dieset:-1", "−", "One less", "dt-s") + b("diepad", d.v, "Choose the number", "dt-v" + (plDiePad ? " on" : "")) + b("dieset:1", "+", "One more", "dt-s")}
-    <i></i>${b("dieroll", `${PL_ICO.roll}<small>${coin ? "Flip" : "Roll"}</small>`, coin ? "Flip it (or double tap it)" : "Roll it (or double tap it)", "dt-b")}${b("diecolor", `<span class="dt-c" style="background:${DIE_COLORS[d.c][0]}"></span><small>Color</small>`, "Another color", "dt-b")}${b("diedrop", `${I.close}<small>Away</small>`, "Put it away", "dt-b")}</div>
-    ${plDiePad && !coin ? `<div class="dt-pad" style="--c:${d.n > 12 ? 5 : d.n > 6 ? Math.ceil(d.n / 2) : d.n}">${Array.from({length: d.n}, (_, i) => `<button data-pa="dieval:${i + 1}" class="${i + 1 === d.v ? "on" : ""}">${i + 1}</button>`).join("")}</div>` : ""}`;
+  const b = (pa, html, tip, cls = "") => `<button data-pa="${pa}" class="${cls}" title="${tip}" aria-label="${tip}">${html}</button>`;
+  t.innerHTML = `<div class="dt-row">${b("dieset:-1", "−", "One less", "dt-s")}${b("diepad", d.v, "Choose the number", "dt-v" + (plDiePad ? " on" : ""))}${b("dieset:1", "+", "One more", "dt-s")}<i></i>${b("dieroll", `${PL_ICO.roll}<small>Roll</small>`, "Roll it as a twenty-sided die (or double tap it)", "dt-b")}${b("diedrop", `${I.trash}<small>Remove</small>`, "Take it off the table", "dt-b")}</div>
+    ${plDiePad ? `<div class="dt-pad">${Array.from({length: 20}, (_, i) => `<button data-pa="dieval:${i + 1}" class="${i + 1 === d.v ? "on" : ""}">${i + 1}</button>`).join("")}</div>` : ""}`;
   t.hidden = false; const p = plDiePos(d), r = t.getBoundingClientRect(), up = PG.oy + p.y - PG.dr * 1.25 - r.height - 6;
   t.style.left = plClamp(PG.ox + 6, PG.ox + p.x - r.width / 2, PG.ox + PG.W - r.width - 6) + "px"; t.style.top = (up >= PG.oy + PG.bf.y - 2 ? up : Math.min(PG.oy + p.y + PG.dr * 1.25 + 6, PG.oy + PG.H - r.height - 4)) + "px";
   if (anim === true && !REDUCED.matches) t.animate([{opacity: 0, transform: "scale(.94)"}, {opacity: 1, transform: "none"}], {duration: 120, easing: "ease-out"});
 }
-/* ---------------- The tray: one of each kind ---------------- */
-let plTrayFor = 0;
-function plTrayOpen(id = 0){
-  const t = $("#plTray"); if (!t.hidden && plTrayFor === id){ plTrayClose(); return; }
-  plPeekOff(); plToolsHide(); plDieSelect(0); plHideSnack(); if (!id) plSelect(0); plTrayFor = id; $("#plDiceBtn").classList.add("on");
-  if (!t.firstChild) t.innerHTML = DIE_KINDS.map(n => `<button data-kind="${n}" title="${n === 2 ? "A coin" : `A die with ${n} sides`}: tap to add it, or drag it where you want"><canvas></canvas><small>${plDieName(n)}</small></button>`).join("");
-  t.hidden = false; t.querySelectorAll("button").forEach(b => { const n = +b.dataset.kind, s = b.firstChild.clientWidth; dieDraw(b.firstChild, n, dieRest(n, n === 2 ? 1 : n), DIE_FIRST[n], s * .4, s); });
-  const r = t.getBoundingClientRect(), el = id && PLE.get(id), a = el && el._t ? {x: PG.ox + el._t.x, y: PG.oy + el._t.y, h: el._t.s * PG.H0 / 2} : (q => ({x: q.left + q.width / 2, y: q.top + q.height / 2, h: q.height / 2}))($("#plDiceBtn").getBoundingClientRect()), up = a.y - a.h - r.height - 8;
-  t.style.left = plClamp(PG.ox + 6, a.x - r.width / 2, PG.ox + PG.W - r.width - 6) + "px"; t.style.top = (up >= PG.oy + PG.bf.y - 2 ? up : Math.min(a.y + a.h + 8, PG.oy + PG.H - r.height - 4)) + "px";
-  if (!REDUCED.matches) t.animate([{opacity: 0, transform: "translateY(8px) scale(.96)"}, {opacity: 1, transform: "none"}], {duration: 140, easing: EASE});
-}
-function plTrayClose(){ const t = $("#plTray"); if (t){ t.hidden = true; $("#plDiceBtn").classList.remove("on"); } plTrayFor = 0; }
 /* ---------------- Fingers and mouse ---------------- */
 /* The card on the battlefield under a point (the front one). */
 function plCardAt(p){
   for (const id of [...PL.z.bf].reverse()){ const k = plC(id), c = plBfPos(k), w = (k.tap ? PG.bh : PG.bw) / 2, h = (k.tap ? PG.bw : PG.bh) / 2; if (Math.abs(p.x - c.x) < w && Math.abs(p.y - c.y) < h) return id; }
   return 0;
 }
-/* Returns true when the press is on a die (on the table or in the tray). */
+/* Returns true when the press is on a die, or on the Dice button (a tap adds one, dragging puts it where you want). */
 function plDieDown(e){
-  const el = e.target.closest(".die"), b = e.target.closest("#plTray [data-kind]"); if (!el && !b) return false;
+  const el = e.target.closest(".die"), b = e.target.closest("#plDiceBtn"); if (!el && !b) return false;
   if (PD || DD || !e.isPrimary || (e.pointerType === "mouse" && e.button)) return true;
-  DD = {pid: e.pointerId, id: el ? +el.dataset.die : 0, kind: b ? +b.dataset.kind : 0, x0: e.clientX, y0: e.clientY, moved: false, slop: e.pointerType === "mouse" ? 4 : 7};
-  if (el){ const p = el._p, a = plAt(e); DD.o = {x: a.x - p.x, y: a.y - p.y}; } else { const r = b.getBoundingClientRect(); DD.from = {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height * .4 - PG.oy}; DD.o = {x: 0, y: 0}; }
+  DD = {pid: e.pointerId, id: el ? +el.dataset.die : 0, born: !!b, x0: e.clientX, y0: e.clientY, moved: false, slop: e.pointerType === "mouse" ? 4 : 7};
+  if (el){ const p = el._p, a = plAt(e); DD.o = {x: a.x - p.x, y: a.y - p.y}; } else DD.o = {x: 0, y: 0};
   return true;
 }
 function plDieMove(e){
   if (!DD || e.pointerId !== DD.pid) return; const p = plAt(e);
   if (!DD.moved){
     if (Math.hypot(e.clientX - DD.x0, e.clientY - DD.y0) < DD.slop) return;
-    plHideSnack(); DD.keep = DD.kind ? plTrayFor : 0; plDieSelect(0); plTrayClose(); plSelect(0); DD.moved = true;
-    if (DD.kind){ const d = {id: ++PL.seq, n: DD.kind, v: 1, c: DIE_FIRST[DD.kind], x: .5, y: .5, on: 0, dx: 0, dy: 0}; DD.id = d.id; DD.born = true; plAct(() => { PL.dice.push(d); }); }
+    plHideSnack(); plDieSelect(0); plSelect(0); DD.moved = true;
+    if (DD.born){ const d = plDieNew(); DD.id = d.id; plAct(() => { PL.dice.push(d); }); }
     PLD.get(DD.id).classList.add("still", "drag"); PLD.get(DD.id).style.zIndex = 3050; $("#play").classList.add("dragging");
   }
   const el = PLD.get(DD.id), at = DD.at = {x: p.x - DD.o.x, y: p.y - DD.o.y}; if (!el) return;
@@ -152,9 +135,9 @@ const plInBf = p => p.x > PG.bf.x - 6 && p.x < PG.bf.x + PG.bf.w + 6 && p.y > PG
 function plDieUp(e, cancel){
   if (!DD || (e && e.pointerId !== DD.pid)) return; const h = DD; DD = null;
   if (!h.moved){
-    if (cancel) return; if (h.kind){ plDieGive(h.kind, h.from); return; }
+    if (cancel) return; if (h.born){ plDieGive(plSel); return; }
     const now = performance.now(); if (plTapped.id === "die" + h.id && now - plTapped.t < 340){ plTapped.id = 0; plDieRoll(h.id); return; }
-    plTapped = {id: "die" + h.id, t: now}; plTrayClose(); plSelect(0); if (plDieSel === h.id) plDieSelect(0); else plDieSelect(h.id); return;
+    plTapped = {id: "die" + h.id, t: now}; plSelect(0); if (plDieSel === h.id) plDieSelect(0); else plDieSelect(h.id); return;
   }
   const el = PLD.get(h.id), d = plDie(h.id); $("#play").classList.remove("dragging"); PLE.get(h.over)?.classList.remove("die-over"); if (!d || !el){ plLayout(); return; }
   el.classList.remove("drag"); plDieLift(el, 0, 0, 0);
@@ -173,6 +156,6 @@ function plDieUp(e, cancel){
 function plDiceWire(){
   addEventListener("pointermove", plDieMove); addEventListener("pointerup", e => plDieUp(e)); addEventListener("pointercancel", e => plDieUp(e, true));
   // the mouse wheel turns a die to the next number
-  $("#play").addEventListener("wheel", e => { const el = e.target.closest(".die"); if (!el || Math.abs(e.deltaY) < 4) return; e.preventDefault(); const now = performance.now(); if (now - (el._wh || 0) < 90) return; el._wh = now; plTrayClose(); plSelect(0); plDieSelect(+el.dataset.die); plDieSet(plDie(plDieSel).v + (e.deltaY < 0 ? 1 : -1)); }, {passive: false});
-  $("#plTray").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b && e.detail === 0) plDieGive(+b.dataset.kind); });      // keyboard
+  $("#play").addEventListener("wheel", e => { const el = e.target.closest(".die"); if (!el || Math.abs(e.deltaY) < 4) return; e.preventDefault(); const now = performance.now(); if (now - (el._wh || 0) < 90) return; el._wh = now; plSelect(0); plDieSelect(+el.dataset.die); plDieSet(plDie(plDieSel).v + (e.deltaY < 0 ? 1 : -1)); }, {passive: false});
+  $("#plDiceBtn").addEventListener("click", e => { if (e.detail === 0) plDieGive(plSel); });      // keyboard
 }

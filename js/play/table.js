@@ -36,7 +36,7 @@ function plBuild(){
     <button class="pl-lbl" data-pa="pile:${z}" title="${z === "lib" ? "Library: draw, look at the top, search, shuffle" : z === "cz" ? "Command zone" : z === "tk" ? "Tokens: drag one onto the table, or tap to see them all. Drop a token here to put it away" : `Look through the ${PLZ_NAME[z].toLowerCase()}`}"><b></b><span>${PLZ_SHORT[z]}</span></button></div>`;
   $("#play").innerHTML = `<div class="pl-in"><div class="pl-stage" id="plStage"><div class="pl-line"></div><div class="pl-floor"></div><div class="pl-floor"></div><div class="pl-handzone"></div>${["cz", "ex", "gy", "tk", "lib"].map(pile).join("")}
       <div class="pl-lands" id="plLands" data-pz="ld" hidden><div class="pl-slot">${PL_ICO.ld}</div><button class="ld-chip" title="Your lands: choose which ones to tap. Drag this label to move the pile"></button></div>
-      <button class="pl-dicebtn" id="plDiceBtn" data-pa="dice" title="Dice: put one on the table or on a card, for anything you want to count" aria-label="Dice">${PL_ICO.dice}<small>Dice</small></button>
+      <button class="pl-dicebtn" id="plDiceBtn" title="Adds a die, for anything you want to count. Or drag one onto the table or a card" aria-label="Dice">${PL_ICO.dice}<small>Dice</small></button>
       <div class="pl-zoom" id="plZoom" title="Pinch with two fingers or use the mouse wheel to zoom. Drag the empty table to move around"><button data-pa="zoom:-1" aria-label="Zoom out">−</button><span class="zv"></span><button data-pa="zoom:1" aria-label="Zoom in">+</button><button data-pa="zoom:0" class="zf" title="Show everything on the table" aria-label="Show everything on the table">${PL_ICO.fit}</button></div></div>
     <div class="pl-bar" id="plBar">
       <button class="pl-b" data-pa="close" title="Leave the table (Esc)" aria-label="Leave the table">${I.close}</button>
@@ -50,7 +50,7 @@ function plBuild(){
       <button class="pl-b" data-pa="more" title="More: card size, tokens, new hand…" aria-label="More">${PL_ICO.dots}</button>
     </div>
     <div class="pl-keep" id="plKeep" hidden></div><div class="pl-snack" id="plSnack" hidden></div></div>
-    <div class="pl-tools" id="plTools" role="toolbar" hidden></div><div class="pl-tools pl-dietools" id="plDieTools" role="toolbar" hidden></div><div class="pl-tools pl-tray" id="plTray" role="toolbar" aria-label="Dice" hidden></div><div class="pl-peek" id="plPeek" hidden></div>
+    <div class="pl-tools" id="plTools" role="toolbar" hidden></div><div class="pl-tools pl-dietools" id="plDieTools" role="toolbar" hidden></div><div class="pl-peek" id="plPeek" hidden></div>
     <div class="pl-shade" id="plShade" hidden></div><div class="pl-panel" id="plPanel" role="dialog" hidden></div><div class="pl-look" id="plLook" hidden></div>`;
 }
 /* ---------------- Places ---------------- */
@@ -117,20 +117,24 @@ function plCamSet(){
   // you can go past everything, but never so far that you lose it
   const s = 1 / c.z; c.u = plClamp(b.x0 - s * .8, c.u, b.x1 - s * .2); c.v = plClamp(b.y0 - s * .8, c.v, b.y1 - s * .2);
   g.vf = {x: g.bf.x - c.u * g.bf.w * c.z, y: g.bf.y - c.v * g.bf.h * c.z, w: g.bf.w * c.z, h: g.bf.h * c.z};
-  g.bw = g.bw1 * c.z; g.bh = g.bw * 88 / 63; g.dr = plClamp(19, g.bw1 * .27, 34) * c.z; g.lw = g.bw * .92;
+  g.bw = g.bw1 * c.z; g.bh = g.bw * 88 / 63; g.dr = plClamp(20, g.bw1 * .28, 35) * c.z; g.lw = g.bw * .92;
   const l = $("#play .pl-line"); if (l){ const st = 46 * c.z * (c.z < .6 ? 2 : c.z > 2 ? .5 : 1); l.style.setProperty("--gs", st.toFixed(2) + "px"); l.style.setProperty("--gx", ((g.vf.x - g.bf.x) % st).toFixed(1) + "px"); l.style.setProperty("--gy", ((g.vf.y - g.bf.y) % st).toFixed(1) + "px"); }
 }
 /* The whole table: everything that lies on it. */
-function plCamFit(){ const b = plCamAll(), z = Math.min(1, 1 / (b.x1 - b.x0), 1 / (b.y1 - b.y0)); PCAM.z = z; PCAM.u = (b.x0 + b.x1 - 1 / z) / 2; PCAM.v = (b.y0 + b.y1 - 1 / z) / 2; }
+function plCamFit(){          // top: what the zoom buttons cover stays free
+  const b = plCamAll(), top = plCamOut() ? Math.min(.2, ($("#plZoom").offsetHeight + 12) / PG.bf.h) : 0, z = Math.min(1, 1 / (b.x1 - b.x0), (1 - top) / (b.y1 - b.y0));
+  PCAM.z = z; PCAM.u = (b.x0 + b.x1 - 1 / z) / 2; PCAM.v = (b.y0 + b.y1 - (1 + top) / z) / 2;
+}
 /* Zoom so that the point under the fingers (or mouse) stays under them. */
 function plCamAt(z, p, from = PCAM, q = p){
   const g = PG, u = from.u + (p.x - g.bf.x) / (g.bf.w * from.z), v = from.v + (p.y - g.bf.y) / (g.bf.h * from.z); z = plClamp(PL_ZMIN, z, PL_ZMAX);
   PCAM.z = z; PCAM.u = u - (q.x - g.bf.x) / (g.bf.w * z); PCAM.v = v - (q.y - g.bf.y) / (g.bf.h * z);
 }
 /* done: the gesture is over, so the cards are made sharp at their new size. */
+let plCamT = 0;
 function plCamDraw(done, glide){
-  plCamSet(); $("#play").style.setProperty("--dr", PG.dr + "px"); plToolsHide(); $("#plDieTools").hidden = true; plTrayClose();
-  if (done) plMeasure();
+  plCamSet(); $("#play").style.setProperty("--dr", PG.dr + "px"); plToolsHide(); $("#plDieTools").hidden = true;
+  clearTimeout(plCamT); if (glide && !REDUCED.matches) plCamT = setTimeout(() => { if (PL && !PL.closing && !PZ && !(PD && PD.moved) && !(DD && DD.moved)) plCamDraw(true); }, 330); else if (done) plMeasure();
   plLayout(glide ? {} : {still: true}); plLandMarks(); plZoomMark();
 }
 function plZoomMark(){ const z = $("#plZoom"); z.classList.toggle("in", !plCamHome()); z.querySelector(".zv").textContent = Math.round(PCAM.z * 100) + "%"; z.querySelector(".zf").disabled = plCamHome() && !plCamOut(); z.querySelector('[data-pa="zoom:-1"]').disabled = PCAM.z <= PL_ZMIN + .01; z.querySelector('[data-pa="zoom:1"]').disabled = PCAM.z >= PL_ZMAX - .01; }
@@ -236,7 +240,7 @@ function plLayout(o = {}){
   }
   plDiceLayout(still || o.drag);
   PLAT.clear(); for (const zn in PL.z) for (const id of PL.z[zn]) PLAT.set(id, zn);
-  if (still) requestAnimationFrame(() => { PLE.forEach(el => el.classList.remove("still")); PLD.forEach((el, id) => { if (!(DD && DD.id === id)) el.classList.remove("still"); }); });
+  if (still){ $("#plStage").offsetWidth; PLE.forEach(el => el.classList.remove("still")); PLD.forEach((el, id) => { if (!(DD && DD.id === id)) el.classList.remove("still"); }); }       // (measured first: nothing glides)
   else PLD.forEach((el, id) => { if (el.classList.contains("still") && !(DD && DD.id === id) && !(PD && PD.moved)) requestAnimationFrame(() => el.classList.remove("still")); });
 }
 /* Everything after a change: cards, counts, the bar, the open panel. */

@@ -1,14 +1,15 @@
 "use strict";
 /* Play: real 3D dice drawn on small canvases (no library): the shapes, their numbers, turning and lighting. */
-const DIE_COLORS = [["#ece2c8", "#2b2438"], ["#a92a35", "#fff1dc"], ["#2b55b4", "#f2f6ff"], ["#1b7f58", "#effff6"], ["#6d3fc0", "#f8f1ff"], ["#2d3144", "#e9bd62"], ["#d8952b", "#2d1c04"]];
-const DIE_FIRST = {2: 6, 4: 1, 6: 0, 8: 3, 10: 2, 12: 5, 20: 4};         // each kind starts in its own color
+/* [die, numbers]: every new die takes the next color, so you can tell them apart */
+const DIE_COLORS = [["#ece2c8", "#2b2438"], ["#a92a35", "#fff1dc"], ["#2b55b4", "#f2f6ff"], ["#1b7f58", "#effff6"], ["#6d3fc0", "#f8f1ff"], ["#d8952b", "#2d1c04"], ["#2d3144", "#e9bd62"]];
 /* scale: how big it is drawn; num: size of the numbers; tx, ty: seen a little from the front, so the value on top catches the light and you also see a side */
-const DIE_LOOK = {2: {scale: .84, num: .95, tx: -.5, ty: .1}, 4: {scale: 1.12, num: .62, tx: -.3, ty: .14}, 6: {scale: 1.12, num: 0, tx: -.5, ty: .34}, 8: {scale: 1.04, num: .56, tx: -.24, ty: .16}, 10: {scale: 1.04, num: .5, tx: -.2, ty: .14}, 12: {scale: 1, num: .56, tx: -.2, ty: .14}, 20: {scale: 1.03, num: .5, tx: -.13, ty: .08}};
+const DIE_LOOK = {6: {scale: 1.1, num: 0, tx: -.5, ty: .34}, 8: {scale: 1.06, num: .56, tx: -.24, ty: .16}, 10: {scale: 1.06, num: .5, tx: -.2, ty: .14}, 12: {scale: 1.02, num: .56, tx: -.2, ty: .14}, 20: {scale: 1.05, num: .52, tx: -.13, ty: .08}};
+/* The die for a number: the smallest one that has it. */
+const dieFor = v => v <= 6 ? 6 : v <= 8 ? 8 : v <= 10 ? 10 : v <= 12 ? 12 : 20;
 const v3 = {sub: (a, b) => a.map((x, i) => x - b[i]), dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mul: (a, k) => a.map(x => x * k), len: a => Math.hypot(...a),
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit: a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); }};
 function diePoints(n){
   const P = (1 + Math.sqrt(5)) / 2, S = [-1, 1], out = [], cyc = (a, b) => S.forEach(s => S.forEach(t => out.push([0, s * a, t * b], [s * a, t * b, 0], [t * b, 0, s * a])));
-  if (n === 4) return [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
   if (n === 8) return [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   if (n === 6 || n === 12) S.forEach(x => S.forEach(y => S.forEach(z => out.push([x, y, z]))));
   if (n === 12) cyc(1 / P, P);
@@ -20,33 +21,25 @@ function diePoints(n){
 const DIE_GEO = {};
 function dieGeo(n){
   if (DIE_GEO[n]) return DIE_GEO[n];
-  let pts, faces = [];
-  if (n === 2){                                     // a coin
-    const N = 26, h = .11; pts = [];
-    for (const z of [h, -h]) for (let i = 0; i < N; i++) pts.push([Math.cos(i * 2 * Math.PI / N), Math.sin(i * 2 * Math.PI / N), z]);
-    const ring = [...Array(N).keys()]; faces.push({i: ring}, {i: ring.map(i => N + i).reverse()}); for (const i of ring) faces.push({i: [i, N + i, N + (i + 1) % N, (i + 1) % N], rim: true});
-  } else {
-    pts = diePoints(n); const seen = new Set();
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++){
-      const m = v3.cross(v3.sub(pts[j], pts[i]), v3.sub(pts[k], pts[i])); if (v3.len(m) < 1e-6) continue;
-      const u = v3.unit(m), d = v3.dot(u, pts[i]), side = pts.map(p => v3.dot(u, p) - d); if (side.some(x => x > 1e-4) && side.some(x => x < -1e-4)) continue;
-      const on = side.map((x, q) => Math.abs(x) <= 1e-4 ? q : -1).filter(q => q >= 0), key = on.join(); if (!seen.has(key)){ seen.add(key); faces.push({i: on}); }
-    }
+  let pts = diePoints(n); const faces = [], seen = new Set();
+  // every flat side: three corners with all others on the same side of them
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++){
+    const m = v3.cross(v3.sub(pts[j], pts[i]), v3.sub(pts[k], pts[i])); if (v3.len(m) < 1e-6) continue;
+    const u = v3.unit(m), d = v3.dot(u, pts[i]), side = pts.map(p => v3.dot(u, p) - d); if (side.some(x => x > 1e-4) && side.some(x => x < -1e-4)) continue;
+    const on = side.map((x, q) => Math.abs(x) <= 1e-4 ? q : -1).filter(q => q >= 0), key = on.join(); if (!seen.has(key)){ seen.add(key); faces.push({i: on}); }
   }
   const R = Math.max(...pts.map(v3.len)); pts = pts.map(p => v3.mul(p, 1 / R));
   for (const f of faces){
     f.c = v3.mul(f.i.reduce((a, q) => a.map((x, k) => x + pts[q][k]), [0, 0, 0]), 1 / f.i.length);
     let m = v3.unit(v3.cross(v3.sub(pts[f.i[1]], pts[f.i[0]]), v3.sub(pts[f.i[2]], pts[f.i[0]]))); if (v3.dot(m, f.c) < 0) m = v3.mul(m, -1); f.n = m;
     const pole = n === 10 && f.i.find(q => Math.abs(pts[q][2]) > .9), a = v3.unit(v3.sub(n === 6 ? v3.mul(pts[f.i[0]].map((x, k) => x + pts[f.i[1]][k]), .5) : pts[pole || f.i[0]], f.c));
-    f.up = n === 2 ? [0, 1, 0] : v3.unit(v3.sub(a, v3.mul(m, v3.dot(a, m)))); f.rt = v3.unit(v3.cross(f.up, m));
-    if (n !== 2) f.i.sort((p, q) => { const g = w => { const d = v3.sub(pts[w], f.c); return Math.atan2(v3.dot(d, f.up), v3.dot(d, f.rt)); }; return g(p) - g(q); });      // corners in order around it
+    f.up = v3.unit(v3.sub(a, v3.mul(m, v3.dot(a, m)))); f.rt = v3.unit(v3.cross(f.up, m));
+    f.i.sort((p, q) => { const g = w => { const d = v3.sub(pts[w], f.c); return Math.atan2(v3.dot(d, f.up), v3.dot(d, f.rt)); }; return g(p) - g(q); });      // corners in order around it
     if (n === 6){ const mid = v3.sub(v3.mul(pts[f.i[0]].map((x, k) => x + pts[f.i[1]][k]), .5), f.c); f.up = v3.unit(mid); f.rt = v3.unit(v3.cross(f.up, m)); }
   }
   // opposite sides add up to one more than the highest number, like on real dice
-  const real = faces.filter(f => !f.rim); let j = 0;
-  if (n === 4 || n === 2) real.forEach((f, i) => { f.v = i + 1; });
-  else for (const f of real) if (!f.v){ const o = real.find(g => !g.v && v3.dot(f.n, g.n) < -.999), lo = j + 1, hi = n - j, up = j++ % 2; f.v = up ? hi : lo; o.v = up ? lo : hi; }
-  return DIE_GEO[n] = {pts, faces, by: Object.fromEntries(real.map(f => [f.v, f]))};
+  let j = 0; for (const f of faces) if (!f.v){ const o = faces.find(g => !g.v && v3.dot(f.n, g.n) < -.999), lo = j + 1, hi = n - j, up = j++ % 2; f.v = up ? hi : lo; o.v = up ? lo : hi; }
+  return DIE_GEO[n] = {pts, faces, by: Object.fromEntries(faces.map(f => [f.v, f]))};
 }
 /* ---------------- Turning: quaternions [w, x, y, z] ---------------- */
 const qAxis = (a, r) => { const u = v3.unit(a), s = Math.sin(r / 2); return [Math.cos(r / 2), u[0] * s, u[1] * s, u[2] * s]; };
@@ -75,8 +68,8 @@ const DIE_LIGHT = v3.unit([-.42, .72, .72]), DIE_SHINE = v3.unit([-.21, .36, .9]
 const PIPS = {1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]]};
 /* r: the die's radius on screen, box: the canvas's size (both in css px). */
 function dieDraw(cv, n, q, color, r, box){
-  const px = Math.min(3, devicePixelRatio || 1) * 1, W = Math.round(box * px); if (cv.width !== W){ cv.width = cv.height = W; }
-  const g = cv.getContext("2d"), geo = dieGeo(n), look = DIE_LOOK[n], R = r * look.scale * px, M = qRows(q), [base, ink] = DIE_COLORS[color] || DIE_COLORS[0], rgb = dieRGB(base), dark = rgb[0] + rgb[1] + rgb[2] < 200;
+  const px = Math.min(3, devicePixelRatio || 1), W = Math.round(box * px); if (cv.width !== W){ cv.width = cv.height = W; }
+  const g = cv.getContext("2d"), geo = dieGeo(n), look = DIE_LOOK[n], R = r * look.scale * px, M = qRows(q), [base, ink] = DIE_COLORS[color % DIE_COLORS.length], rgb = dieRGB(base), dark = rgb[0] + rgb[1] + rgb[2] < 200;
   const turn = p => [v3.dot(M[0], p), v3.dot(M[1], p), v3.dot(M[2], p)], P = geo.pts.map(turn), C = W / 2;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.lineJoin = "round";
   const shade = l => `rgb(${rgb.map(c => Math.round(Math.min(255, c * Math.min(1, l) + Math.max(0, l - 1) * (255 - c)))).join()})`;
@@ -85,17 +78,14 @@ function dieDraw(cv, n, q, color, r, box){
     const lit = .4 + .66 * Math.max(0, v3.dot(m, DIE_LIGHT)) + .55 * Math.pow(Math.max(0, v3.dot(m, DIE_SHINE)), 22) + (dark ? .12 : 0), c = turn(f.c), x = C + c[0] * R, y = C - c[1] * R;
     g.beginPath(); f.i.forEach((k, j) => g[j ? "lineTo" : "moveTo"](C + P[k][0] * R, C - P[k][1] * R)); g.closePath();
     const gr = g.createLinearGradient(x - R * .5, y - R * .6, x + R * .5, y + R * .6); gr.addColorStop(0, shade(lit * 1.1)); gr.addColorStop(1, shade(lit * .86));
-    g.fillStyle = f.rim ? shade(lit * .9) : gr; g.fill(); g.strokeStyle = f.rim ? shade(lit * .9) : gr; g.lineWidth = R * .05; g.stroke();
-    if (!f.rim){ g.strokeStyle = `rgba(255,255,255,${dark ? .2 : .3})`; g.lineWidth = Math.max(px * .6, R * .026); g.stroke(); }
-    if (f.rim || m[2] < .12) continue;
+    g.fillStyle = g.strokeStyle = gr; g.fill(); g.lineWidth = R * .05; g.stroke();
+    g.strokeStyle = `rgba(255,255,255,${dark ? .2 : .3})`; g.lineWidth = Math.max(px * .6, R * .026); g.stroke(); if (m[2] < .12) continue;
     // the number lies flat on its side of the die
     const a = turn(f.rt), u = turn(f.up); g.save(); g.transform(a[0], -a[1], -u[0], u[1], x, y); g.fillStyle = ink; g.globalAlpha = Math.min(1, .35 + m[2]);
     if (n === 6) for (const [i, j] of PIPS[f.v]){ g.beginPath(); g.arc(i * R * .3, j * R * .3, R * .1, 0, 7); g.fill(); }
     else {
-      const s = String(f.v), t = n === 2 ? (f.v === 1 ? "H" : "T") : s; g.font = `800 ${R * look.num}px Inter, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-      const dy = R * look.num * (n === 4 || n === 8 || n === 20 ? .1 : .05); g.fillText(t, 0, dy);
-      if (n > 8 && (s === "6" || s === "9")) g.fillRect(-R * look.num * .24, dy + R * look.num * .42, R * look.num * .48, R * look.num * .08);
-      if (n === 2){ g.strokeStyle = ink; g.globalAlpha *= .5; g.lineWidth = R * .035; g.beginPath(); g.arc(0, 0, R * .8, 0, 7); g.stroke(); }
+      const s = R * look.num, dy = s * (n === 8 || n === 20 ? .1 : .05); g.font = `800 ${s}px Inter, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(f.v, 0, dy);
+      if (n > 8 && (f.v === 6 || f.v === 9)) g.fillRect(-s * .24, dy + s * .42, s * .48, s * .08);
     }
     g.restore();
   }

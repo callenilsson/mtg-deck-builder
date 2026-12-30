@@ -107,14 +107,14 @@ const plImg = k => k.alt && k.card.back ? k.card.back.img : imgOf(k.card);
 const plLarge = k => k.alt && k.card.back ? k.card.back.large : largeOf(k.card);
 /* Where a card goes when it's played without dragging: the first free place from the middle, leaving the lands' and the dice's corners alone. */
 function plFreeSpot(k){
-  const g = PG, cols = Math.max(1, Math.floor((g.vf.w - 8) / (g.bw * 1.1))), rows = Math.max(1, Math.floor((g.vf.h - 8) / (g.bh * 1.06)));
-  const sx = g.vf.w / cols, sy = g.vf.h / rows, order = [...Array(rows * 5).keys()].map(r => r - rows * 2),       // the starting part first, then further up and down
+  const g = PG, m = (g.bh - g.bw) / 2, cols = Math.max(1, Math.floor((g.vf.w - 2 * m) / (g.bw * 1.07))), rows = Math.max(1, Math.floor((g.vf.h - 8) / (g.bh * 1.06)));
+  const sx = (g.vf.w - 2 * m) / cols, sy = g.vf.h / rows, order = [...Array(rows * 5).keys()].map(r => r - rows * 2),       // the starting part first, then further up and down
      home = Math.max(0, Math.ceil(rows / 2) - 1), l = plLandBox(), b = {x: g.vf.x + g.vf.w - 58, y: g.vf.y + g.vf.h - 62, w: 58, h: 62};
   order.sort((a, b) => (a < 0 || a >= rows) - (b < 0 || b >= rows) || Math.abs(a - home) - Math.abs(b - home) || a - b);
   const mids = [...Array(cols).keys()].sort((a, b) => Math.abs(a - (cols - 1) / 2) - Math.abs(b - (cols - 1) / 2) || a - b);
-  const taken = PL.z.bf.filter(id => id !== k.id).map(id => plC(id)), hits = (q, x, y, m) => Math.abs(q.x + q.w / 2 - g.vf.x - x) < (q.w + g.bw) / 2 - m && Math.abs(q.y + q.h / 2 - g.vf.y - y) < (q.h + g.bh) / 2 - m;
+  const taken = PL.z.bf.filter(id => id !== k.id).map(id => plC(id)), hits = (q, x, y, in_) => Math.abs(q.x + q.w / 2 - g.vf.x - x) < (q.w + g.bw) / 2 - in_ && Math.abs(q.y + q.h / 2 - g.vf.y - y) < (q.h + g.bh) / 2 - in_;
   for (const r of order) for (const c of mids){
-    const x = (c + .5) * sx, y = (r + .5) * sy; if (hits(l, x, y, 6) || hits(b, x, y, 14)) continue;
+    const x = m + (c + .5) * sx, y = (r + .5) * sy; if (hits(l, x, y, 6) || hits(b, x, y, 14)) continue;
     if (!taken.some(t => Math.abs(t.x * g.vf.w - x) < g.bw * .8 && Math.abs(t.y * g.vf.h - y) < g.bh * .8)) return {x: x / g.vf.w, y: y / g.vf.h};
   }
   const n = PL.z.bf.length; return {x: .3 + (n * .07) % .4, y: .3 + (n * .05) % .4};

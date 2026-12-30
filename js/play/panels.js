@@ -6,7 +6,7 @@ const plBtn = (pa, ico, word, tip, cls = "") => `<button data-pa="${pa}" class="
 function plToolsShow(){
   const id = plSel, t = $("#plTools"); if (!PL || !id || PP || PD && PD.moved || !PL.cards.has(id)) return;
   const k = plC(id), z = plZoneOf(id);
-  t.innerHTML = (z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("diceon", PL_ICO.dice, "Dice", "Put a die on it, for whatever you want to count") + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
+  t.innerHTML = (z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it, for whatever you want to count") + (k.card.back && !k.down ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "")
       : plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"))
     + plBtn("look", PL_ICO.look, "Look", "Show the card big") + plBtn("menu", PL_ICO.dots, "More", "Everything you can do with it");
   t.hidden = false; plPlaceTools(true);
@@ -21,7 +21,7 @@ function plPlaceTools(anim){
 }
 /* ---------------- Panels ---------------- */
 function plPanelOpen(o){
-  plPeekOff(); plToolsHide(); plHideSnack(); plDieSelect(0); plTrayClose(); PP = {sel: new Set(), q: "", n: 1, ...o};
+  plPeekOff(); plToolsHide(); plHideSnack(); plDieSelect(0); PP = {sel: new Set(), q: "", n: 1, ...o};
   if (PP.kind === "look") PP.ids = PL.z.lib.slice(0, PP.n);
   const p = $("#plPanel"), was = !p.hidden; p.hidden = false; $("#plShade").hidden = false; p.classList.remove("away"); plPanelDraw();
   if (!was && !REDUCED.matches) p.animate([{opacity: 0, transform: p.dataset.at === "sheet" ? "translateY(40px)" : p.dataset.at === "side" ? "translateX(40px)" : "translateY(8px) scale(.985)"}, {opacity: 1, transform: "none"}], {duration: 190, easing: EASE});
@@ -110,7 +110,7 @@ const PLP = {
   more(){
     const s = +UI.playSize || 100, last = PL_LAST && PL_LAST !== PL && PL_LAST.deck === PL.deck;
     return plHead("Table") + `<div class="pp-body"><div class="pp-row"><span>Card size (without zooming)</span><span class="pp-step"><button data-pa="size:-10" ${s <= 60 ? "disabled" : ""} aria-label="Smaller cards">−</button><b>${s}%</b><button data-pa="size:10" ${s >= 220 ? "disabled" : ""} aria-label="Bigger cards">+</button></span></div>
-      <div class="pp-list"><button data-pa="untap">${PL_ICO.untap}Untap everything</button><button data-pa="dice">${PL_ICO.dice}Dice</button>${plLoose().length ? `<button data-pa="ldgather">${PL_ICO.ld}Collect the lands into one pile</button>` : ""}${PL.z.ld.length ? `<button data-pa="ldspread">${PL_ICO.ld}Spread the lands out</button>` : ""}</div>
+      <div class="pp-list"><button data-pa="untap">${PL_ICO.untap}Untap everything</button>${plLoose().length ? `<button data-pa="ldgather">${PL_ICO.ld}Collect the lands into one pile</button>` : ""}${PL.z.ld.length ? `<button data-pa="ldspread">${PL_ICO.ld}Spread the lands out</button>` : ""}</div>
       <div class="pp-list">${PL.turn === 1 ? `<button data-pa="mull">${PL_ICO.mull}Mulligan: 7 new cards</button>` : ""}<button data-pa="restart">${PL_ICO.restart}Restart with a new hand</button>${last ? `<button data-pa="lastgame">${I.undo}Continue your last game</button>` : ""}</div></div>`;
   }
 };
