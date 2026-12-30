@@ -148,7 +148,7 @@
   for (let i = 0; i < 80 && PL; i++) await wait(25); out.push(`(back on the board after ${Math.round(performance.now() - t1)} ms)`); await wait(400);
   check("closed", $("#play").hidden && !PL && !document.querySelector(".pl-fly") && !$("#app").inert); check("every card back in its place", boardLook() === boardWas); check("the lists didn't move", [...document.querySelectorAll(".panel-scroll")].map(s => s.scrollTop).join() === scrollWas);
   check("the deck never changed", JSON.stringify(cur()) === deckWas && S.lastChange === saved);
-  const now = {...localStorage}; check("only preferences are remembered", Object.keys(now).every(k => k === UIKEY || JSON.parse(store)[k] === now[k]), Object.keys(now));
+  const now = {...localStorage}; check("only preferences are remembered", Object.keys(now).every(k => k === UIKEY || k === PL_KEEP || JSON.parse(store)[k] === now[k]), Object.keys(now));
   // ---- again: the last game is still there
   openPlay(); await idle(); check("a new game offers the last one", !$("#plSnack").hidden && !!$('#plSnack [data-pa="lastgame"]')); press("lastgame"); await wait(400); check("and goes on where it was", PL.z.bf.length === 3); inside("continued game"); closePlay(); for (let i = 0; i < 80 && PL; i++) await wait(25); await wait(300); check("closed again", boardLook() === boardWas);
   for (const k of Object.keys(UI)) delete UI[k]; Object.assign(UI, JSON.parse(uiWas)); saveUI(); applyUiZoom(); PL_LAST = null;

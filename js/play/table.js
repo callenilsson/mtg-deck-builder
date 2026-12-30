@@ -136,6 +136,7 @@ function plCamAt(z, p, from = PCAM, q = p){
 /* done: the gesture is over, so the cards are made sharp at their new size. */
 let plCamT = 0;
 function plCamDraw(done, glide){
+  if (done) plGameLater();
   plCamSet(); $("#play").style.setProperty("--dr", PG.dr + "px"); plToolsHide(); $("#plDieTools").hidden = true;
   clearTimeout(plCamT); if (glide && !REDUCED.matches) plCamT = setTimeout(() => { if (PL && !PL.closing && !PZ && !(PD && PD.moved) && !(DD && DD.moved)) plCamDraw(true); }, 330); else if (done) plMeasure();
   plLayout(glide ? {} : {still: true}); plZoomMark();
@@ -259,7 +260,7 @@ function plLayout(o = {}){
 }
 /* Everything after a change: cards, counts, the bar, the open panel. */
 function plDraw(o){
-  if (!PL) return;
+  if (!PL) return; plGameLater();
   if (plSel && !(PL.cards.has(plSel) && ["bf", "hand", "cz"].includes(plZoneOf(plSel)))) plSelect(0);
   if (plDieSel && !plDie(plDieSel)) plDieSelect(0);
   plLayout(o); plMarks(); if (PLS) plPickDraw(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();

@@ -5,7 +5,7 @@
   const out = [], check = (w, c, i) => out.push((c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + i));
   const clone = x => JSON.parse(JSON.stringify(x));
   // the test page isn't on https, so pretend it is for these two functions
-  const wo = eval("(" + writeOutbox.toString().replace("!CLOUD() ||", "") + ")"), ro = restoreOutbox;
+  const wo = eval("(" + writeOutboxNow.toString().replace("!CLOUD() ||", "") + ")"), ro = restoreOutbox;
   const keep = {S: clone(S), DS: {...DS}};
   try {
     const me = {id: "me", name: "Me"}; LAST_ME = me;

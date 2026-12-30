@@ -10,5 +10,8 @@ load();
 render();
 applyZoom();             // again now that the menus and board have their real sizes
 renderDrive();
+DS.resuming = keptSign.likely(); if (DS.resuming) renderDrive();
  initGoogle();
+resumeSignIn();
+if (!gated()) plComeBack();
 idb.loadAll().then(() => { if (IMG.size) render(); });

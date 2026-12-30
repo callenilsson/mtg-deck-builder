@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8"><title>Saving races</title>
+<!-- Three devices of two people edit at once against a made-up Google Drive: slow, uploads that cross each other, apps killed at any moment
+     (also right after or in the middle of an upload). Nothing anyone did may get lost, no deck may double, everybody ends with the same.
+     Run by dev/races.sh. Each device is the real app in its own frame with its own storage. -->
+<body><script>
+const wait = ms => new Promise(r => setTimeout(r, ms)), rnd = (a, b) => a + Math.random() * (b - a), clone = x => JSON.parse(JSON.stringify(x));
+const server = {n: 1, revs: [], log: []}, USERS = {A: {permissionId: "u1", displayName: "Anna One", emailAddress: "a@x"}, L: {permissionId: "u1", displayName: "Anna One", emailAddress: "a@x"}, B: {permissionId: "u2", displayName: "Bo Two", emailAddress: "b@x"}};
+const putRev = body => { const r = {id: "r" + server.n++, body, modifiedTime: new Date().toISOString()}; server.revs.push(r); return r; }, head = () => server.revs[server.revs.length - 1];
+const alive = {}; let SLOW = [5, 70];
+function drive(name, life){
+  const ok = (o, t) => ({ok: true, status: 200, json: async () => clone(o), text: async () => t ?? JSON.stringify(o)});
+  const meta = r => ({id: "F", name: "MTG Deck Builder.json", size: String(r.body.length), headRevisionId: r.id, capabilities: {canEdit: true}, owners: [{me: name !== "B", displayName: "Anna One", permissionId: "u1"}]});
+  return async (path, opts = {}) => {
+    await wait(rnd(...SLOW)); const dead = alive[name] !== life;
+    if (opts.method === "PATCH"){ if (dead && Math.random() < .5) throw new TypeError("Failed to fetch"); const r = putRev(opts.body); await wait(rnd(...SLOW)); return ok(meta(r)); }
+    if (/revisions\/[^?]+\?alt=media/.test(path)){ const r = server.revs.find(x => path.includes("/revisions/" + x.id + "?")); await wait(rnd(...SLOW)); return ok(null, r.body); }
+    if (path.includes("/revisions")) return ok({revisions: server.revs.slice(-100).map(({id, modifiedTime}) => ({id, modifiedTime}))});
+    if (path.includes("alt=media")){ const r = head(); await wait(rnd(...SLOW)); return ok(null, r.body); }
+    if (path.includes("/permissions")) return ok({permissions: []}); if (path.includes("/about")) return ok({user: USERS[name]});
+    return ok(meta(head()));
+  };
+}
+const F = {}, G = (c, code) => F[c].contentWindow.eval(code);
+async function open(c, first){
+  const life = alive[c] = Math.random(), f = F[c] = document.createElement("iframe"); f.style.cssText = "width:390px;height:700px"; window["drive_" + c] = drive(c, life);
+  f.src = "index.html?c=" + c; document.body.appendChild(f); await new Promise(r => f.onload = r);
+  if (first){ G(c, `DS.file={id:"F",name:"MTG Deck Builder.json"};saveDriveFile();DS.token="t";DS.exp=Date.now()+3500e3;signedInAs(${JSON.stringify(USERS[c])});`); await G(c, "keptSign.save()"); await G(c, "driveSync(false)"); }
+  for (let i = 0; i < 200 && !G(c, "DS.loaded"); i++) await wait(20); return G(c, "DS.loaded && !!DS.token");
+}
+function kill(c){ try { G(c, "typeof leaveNow==='function'&&leaveNow();typeof plGameSave==='function'&&plGameSave()"); } catch {} const f = F[c]; return wait(25).then(() => { alive[c] = 0; f.remove(); delete F[c]; }); }
+const card = n => ({uid: n, card: {id: n, name: n, type: "Creature", mana: "{G}", cmc: 1, text: "", ci: ["G"], colors: ["G"], img: "", large: "", art: ""}, bucket: "Creature", zone: "deck", locked: false, focus: false});
+const G2 = () => !/old/.test(location.search);
+async function run(){
+  const out = [], check = (w, c, i) => out.push((c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + JSON.stringify(i)));
+  const deck = (id, u) => ({id, name: id, ver: id + "0", past: [], updated: 1, created: 1, owner: {id: USERS[u].permissionId, name: USERS[u].displayName}, commander: card("cmd" + id).card, partner: null, limits: {}, typeOrder: [], cards: Array.from({length: 12}, (_, i) => card(id + "-c" + i))});
+  let bad = 0, total = 0, doubles = 0, unequal = 0, signed = 0, opened = 0; const ROUNDS = +new URLSearchParams(location.search).get("rounds") || 6, why = [];
+  for (let round = 0; round < ROUNDS; round++){
+    server.revs = []; putRev(JSON.stringify({version: 2, decks: {D1: deck("D1", "A"), D2: deck("D2", "A"), D3: deck("D3", "B")}, images: {}, members: {}})); SLOW = round % 2 ? [20, 160] : [3, 50];
+    for (const c of "ALB"){ localStorage.clear(); } for (const c of "ALB") await open(c, true);
+    const want = []; let n = 0;
+    const busy = async c => {
+      for (let k = 0; k < 12; k++){
+        await wait(rnd(10, 260)); if (!F[c]) continue; const x = Math.random();
+        if (x < .62){ const id = c === "B" ? "D3" : Math.random() < .7 ? "D1" : "D2", u = `e${round}-${c}${n++}`; want.push([id, u]); G(c, `{const d=S.decks.${id};d.cards.push(${JSON.stringify(card(u))});touch(d)}`); }
+        else if (x < .82) G(c, "driveSync(false)");
+        else { await kill(c); await wait(rnd(0, 250)); opened++; if (await open(c)) signed++; }
+      }
+    };
+    await Promise.all([..."ALB"].map(busy));
+    // the cruelest end: everyone changes something, saves at the same moment and is gone right away; only one opens the app again
+    for (const c of "ALB"){ const id = c === "B" ? "D3" : "D1", u = `z${round}-${c}`; want.push([id, u]); G(c, `{const d=S.decks.${id};d.cards.push(${JSON.stringify(card(u))});touch(d);clearTimeout(DS.pushT);driveSync(true)}`); }
+    await wait(rnd(20, 500)); await Promise.all([..."ALB"].map(kill)); await wait(400);
+    for (const c of ["B", "A", "L"]) await open(c);
+    for (let i = 0; i < 60; i++){ for (const c of "ALB") await G(c, "driveSync(false)"); await wait(60); const h = head().id; if ([..."ALB"].every(c => G(c, "DS.rev") === h && !G(c, "DS.busy") && !G(c, "typeof aheadNow==='function'?aheadNow():Object.values(S.decks).some(d=>!DS.known.has(d.ver))"))) break; }
+    const lib = JSON.parse(head().body).decks, live = Object.values(lib).filter(d => !d.deleted); total += want.length;
+    const lost = want.filter(([id, u]) => !live.some(d => d.cards.some(k => k.uid === u))); bad += lost.length; if (lost.length) why.push([round, lost.slice(0, 4)]); if (live.length !== 3){ doubles++; why.push([round, live.map(d => d.name)]); }
+    const same = [..."ALB"].map(c => G(c, "J(Object.keys(S.decks).sort().map(k=>[k,S.decks[k].ver]))")); if (new Set(same).size > 1){ unequal++; why.push([round, same]); }
+    for (const c of "ALB"){ alive[c] = 0; F[c].remove(); delete F[c]; } await wait(100);
+    for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name);
+  }
+  // a game on the table: the app is closed by the phone, and opens again right at the game, still signed in; signing out leaves nothing behind
+  if (G2()){ putRev(JSON.stringify({version: 2, decks: {D1: deck("D1", "A")}, images: {}, members: {}})); localStorage.clear(); await open("A", true); await wait(300);
+    G("A", "S.active='D1';render();openPlay()"); for (let i = 0; i < 80 && G("A", "!!PLFX||plHold"); i++) await wait(50); await wait(300); G("A", "PLA.keep();plPlay(PL.z.hand[0]);PLA.life(-3)"); await kill("A"); const back = await open("A"); await wait(300);
+    check("the game goes on after the phone closed the app", back && G("A", "!!PL&&PL.life===37&&PL.z.bf.length===1&&!document.querySelector('#play').hidden")); await G("A", "closePlay()"); await wait(1200);
+    const raw = JSON.stringify({...localStorage}); check("the sign-in is never stored readable", !raw.includes("a@x") && !/"t"/.test(raw), raw.slice(0, 200)); G("A", "driveSignOut()"); await wait(200); check("signing out leaves nothing", !localStorage.getItem("A:mtg-play-game") && !localStorage.getItem("A:mtg-signed-in-until") && (await G("A", "keptSign.load()")) === null); await kill("A"); check("and asks to sign in next time", !(await open("A"))); alive.A = 0; F.A.remove(); }
+  check(`${total} changes in ${ROUNDS} rounds: none lost`, !bad, [bad, why]); check("no deck doubled", !doubles, why); check("everyone ends with the same decks", !unequal, why); check(`signed in again by itself (${opened} restarts)`, signed === opened, [signed, opened]);
+  return out.join("\n");
+}
+</script>

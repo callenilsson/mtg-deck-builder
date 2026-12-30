@@ -73,7 +73,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
-| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), pick (several cards at once), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), open (open/close, buttons `PLA`, keys) |
+| play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), pick (several cards at once), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
 
 Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
 - Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
@@ -120,6 +120,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Several runs at once: give each its own `PORT=` and output folder.
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
+- `dev/tests/keep.json`: the game comes back after a restart. `dev/races.sh`: the saving stress test.
 - `dev/tests/play.json` — the Play table: every gesture, no card lost or doubled, mulligan / restart / undo, all interface sizes,
   the board exactly as before after leaving, the deck unchanged. Must print only "ok:" lines.
 - Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"},{"jsfile":"dev/tests/drive-safety.js","log":"d"}]` must print only "ok:" lines (drive-safety fakes Google Drive).
@@ -140,9 +141,14 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 
 ## Standing rules from the owner
 - Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences, plus a safety copy
-  of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them.
+  of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them, the Google sign-in for at
+  most its one hour (encrypted, `keptSign` in drive/auth.js) and the game on the Play table (`mtg-play-game`, play/keep.js, one day), so the
+  phone may close the app at any time. All of it goes at sign-out. Never store decks or the sign-in readable.
 - Data must never be lost or overwritten by an older copy: decks merge by version history (data/decks.js mergeDecks);
   the same deck changed on two devices is combined card by card (merge3). Tests: dev/tests/merge.js, dev/tests/outbox.js.
+- Saving rules (drive/sync.js): only what was in the upload counts as saved; every save names the version it is `basedOn`, and whoever opens a version
+  checks for saves that slipped in between (`healSlipped`); two versions are combined from the latest one both come from (`findBase`, `fetchBases`).
+  After ANY change to saving, merging or sign-in run `PORT=9711 dev/races.sh /tmp/r 6` (three devices, apps killed at random): all lines "ok:".
 - Nothing stops you from having a card twice: basics (`canMulti`) count up per artwork, any other artwork or card gets its own tile.
   Cards you have stay visible in Add cards, darkened with a check ("Hide cards I have" leaves them out).
 - Access is managed only through Drive sharing.

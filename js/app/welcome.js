@@ -3,9 +3,11 @@
 function renderGate(){
   const signed = !!DS.token;
   let body;
-  if (!signed) body = `<h1>Sign in to see your decks</h1>
-      <p class="gate-note">Decks are kept in your group’s Google Drive file and only load after you sign in. Nothing is stored on this device.</p>
-      <button class="btn primary gate-btn" id="gateSignIn">Sign in with Google</button>`;
+  const back = DS.hint, game = plGameKept();
+  if (!signed && DS.resuming) body = `<h1>${game && game.open ? "Getting your game back…" : "Loading your decks…"}</h1><div class="gate-spin"></div>`;
+  else if (!signed) body = `<h1>${back ? "Welcome back" : "Sign in to see your decks"}</h1>
+      <p class="gate-note">${back ? "Google asks for this again after an hour." : "Decks are kept in your group’s Google Drive file and only load after you sign in."}${game && game.open ? " Your game on the table is kept and goes on right after." : ""}</p>
+      <button class="btn primary gate-btn" id="gateSignIn">${back && back.displayName ? `Continue as ${esc(back.displayName.split(" ")[0])}` : "Sign in with Google"}</button>`;
   else if (!DS.file) body = `<h1>Choose your deck library</h1>
       <p class="gate-note">Open the “MTG Deck Builder.json” file someone shared with you, or start a new library in your own Drive.</p>
       <div class="gate-row"><button class="btn primary gate-btn" id="gateOpen">Open shared library</button><button class="btn gate-btn" id="gateCreate">Create a new library</button></div>`;

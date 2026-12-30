@@ -2,17 +2,20 @@
 /* Google Drive: connect, create or open a library, sign out, and the one Google Drive window (sync status, details, actions)
    opened from any cloud (commander panel, rail, bar at the bottom) or the status under your name in the Decks window. */
 function setDrive(status, msg){ DS.status = status; DS.msg = msg || ""; renderDrive(); }
+function signedInAs(user){
+  DS.user = user;
+  if (DS.user && DS.user.permissionId){
+    DS.me = {id: DS.user.permissionId, name: DS.user.displayName, photo: DS.user.photoLink || ""};
+    LAST_ME = DS.me; try { if (CLOUD()) localStorage.removeItem("command-zone-me"); else localStorage.setItem("command-zone-me", JSON.stringify(DS.me)); } catch {}
+  }
+  render();
+}
 async function driveConnect(){
   const p = requestToken();                          // opened straight from the click
   try {
     await p;
     const j = await (await dfetch("/drive/v3/about?fields=user(displayName,emailAddress,permissionId,photoLink)")).json();
-    DS.user = j.user || null;
-    if (DS.user && DS.user.permissionId){
-      DS.me = {id: DS.user.permissionId, name: DS.user.displayName, photo: DS.user.photoLink || ""};
-      LAST_ME = DS.me; try { if (CLOUD()) localStorage.removeItem("command-zone-me"); else localStorage.setItem("command-zone-me", JSON.stringify(DS.me)); } catch {}
-    }
-    render();
+    signedInAs(j.user || null); keptSign.save();
     setDrive("ok");
     if (!DS.file){ const f = await findLibrary(); if (f) useLibraryFile(f); }
     if (DS.file){ DS.rev = null; await driveSync(false); toast(`Synced with ${DS.file.name}`); }
@@ -73,7 +76,7 @@ async function driveOpen(){
 }
 function driveSignOut(){
   try { if (DS.token && window.google) google.accounts.oauth2.revoke(DS.token, () => {}); } catch {}
-  DS.token = null; DS.user = null;
+  DS.token = null; DS.user = null; DS.hint = null; keptSign.drop(); plGameForget();
   if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); }
   setDrive("off"); render(); toast("Signed out");
 }
@@ -108,8 +111,8 @@ function renderDrive(){
 }
 setInterval(() => { if (DS.status === "ok" && DS.file) renderDrive(); }, 30000);
 // renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
-addEventListener("click", renewSoon, true);
-addEventListener("keydown", renewSoon, true);
+addEventListener("click", () => renewSoon(), true);
+addEventListener("keydown", () => renewSoon(), true);
 /* ---------- Sync status: always visible (the cloud in the commander panel, rail or bottom bar; your name in the Decks window), details on a tap ----------
    ok = everything on this page is in the library file · busy = uploading · wait = not in Drive yet but kept safe on this device
    (offline, signed out, Drive error: it retries by itself) · bad = not even the safety copy could be written · off = not syncing */

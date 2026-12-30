@@ -37,8 +37,12 @@ function mergeList(b, l, i, newer){
   for (const u of out.keys()) if (!order.includes(u)) order.push(u);
   return order.map(u => out.get(u));
 }
+function hash53(s){ let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); }
+/* The deck's content without its version, in a fixed order of fields. */
+const canonDeck = d => JSON.stringify(d, (k, v) => k === "ver" || k === "past" || k === "updated" ? undefined : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v);
 function merge3(base, L, I){
-  const newer = (L.updated || 0) >= (I.updated || 0) ? "l" : "i", d = {};
+  // decided the same way on every device, so two apps that combine the same two versions end up with the same deck
+  const lu = L.updated || 0, iu = I.updated || 0, newer = lu > iu || (lu === iu && L.ver > I.ver) ? "l" : "i", d = {};
   for (const k of new Set([...Object.keys(L), ...Object.keys(I)])){
     if (["ver", "past", "updated", "cards", "tokens"].includes(k)) continue;
     const v = pick3(base[k], L[k], I[k], newer); if (v !== undefined) d[k] = v;
@@ -46,9 +50,21 @@ function merge3(base, L, I){
   d.cards = mergeList(base.cards, L.cards, I.cards, newer);
   if (L.tokens || I.tokens) d.tokens = mergeList(base.tokens, L.tokens, I.tokens, newer);
   d.past = [...new Set([...(L.past || []), ...(I.past || []), L.ver, I.ver])].slice(-1500);
-  d.ver = uid(); d.updated = Math.max(L.updated || 0, I.updated || 0);
+  d.ver = "m" + hash53([L.ver, I.ver].sort().join("+") + "|" + base.ver); d.updated = Math.max(lu, iu);
   return d;
 }
+/* Library versions of decks seen lately: to combine two versions you need one they both come from. */
+const BASES = new Map();
+function keepBases(decks){
+  for (const d of Object.values(decks || {})) if (d && d.id && d.ver && !d.deleted){ const l = BASES.get(d.id) || []; if (!l.some(x => x.ver === d.ver)) BASES.set(d.id, [d, ...l].slice(0, 6)); }
+}
+/* The latest version both come from, if we have it. */
+function findBase(L, inc, more){
+  const a = new Set([L.ver, ...(L.past || [])]), b = new Set([inc.ver, ...(inc.past || [])]);
+  return [more && more[inc.id], ...(BASES.get(inc.id) || [])].filter(x => x && x.ver && !x.deleted && a.has(x.ver) && b.has(x.ver)).sort((x, y) => (y.past || []).length - (x.past || []).length)[0] || null;
+}
+/* Of these decks: the ones that need such a version and don't have it. */
+const needBase = (incoming, more) => Object.values(incoming || {}).filter(i => { const L = i && S.decks[i.id]; return L && !L.deleted && !i.deleted && L.ver !== i.ver && !(L.past || []).includes(i.ver) && !(i.past || []).includes(L.ver) && canonDeck(L) !== canonDeck(i) && !findBase(L, i, more); });
 /* Each deck carries its version id plus the ids of every earlier version.
    Incoming deck is: already known -> skip; a newer descendant of ours -> replace;
    otherwise both sides changed -> combine them from their common version (bases: the library's decks as last seen),
@@ -70,13 +86,15 @@ function mergeDecks(incoming, bases){
     }
     if (L.deleted){ if (!inc.deleted){ S.decks[inc.id] = inc; rep.restored.push(displayName(inc)); } continue; }
     if (inc.deleted){ L.past.push(inc.ver); rep.kept.push(displayName(L)); continue; }
-    const B = bases && bases[inc.id];
-    if (B && B.ver && !B.deleted && (L.ver === B.ver || L.past.includes(B.ver)) && inc.past.includes(B.ver)){
+    // changed on both sides but the same in the end: one deck with both histories
+    if (canonDeck(L) === canonDeck(inc)){ const [k, o] = L.ver > inc.ver ? [L, inc] : [inc, L]; k.past = [...new Set([...k.past, ...o.past, o.ver])].filter(v => v !== k.ver).slice(-1500); k.updated = Math.max(L.updated || 0, inc.updated || 0); S.decks[inc.id] = k; rep.combined.push(displayName(k)); continue; }
+    const B = findBase(L, inc, bases);
+    if (B){
       S.decks[inc.id] = merge3(B, L, inc); rep.combined.push(displayName(S.decks[inc.id])); continue;
     }
     const base = displayName(L).replace(/ [12]$/, "");
     const same = displayName(L) === displayName(inc);
-    const mine = {...L, id: uid(), name: same ? base + " 1" : L.name};
+    const mine = {...L, id: "c" + hash53(L.id + L.ver), name: same ? base + " 1" : L.name};
     if (same) inc.name = base + " 2";
     S.decks[mine.id] = mine; S.decks[inc.id] = inc;
     if (S.active === inc.id) S.active = mine.id;

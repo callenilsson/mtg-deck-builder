@@ -1,15 +1,21 @@
 "use strict";
 /* Play: opening and leaving the table, its buttons and keys. */
+/* The empty table, ready for a game. */
+function plTableReady(){
+  closePanelMenu(); closeSizeMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
+  const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
+  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; PLK = 0; plPickEnd();
+  $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
+  root.classList.remove("opening", "nolib"); return root;
+}
 function openPlay(){
   const d = cur(); if (PL || !d || !d.commander) return;
   if (!d.cards.some(c => c.zone === "deck")){ toast("Add cards to the deck first"); return; }
-  closePanelMenu(); closeSizeMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
-  const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
-  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = 0; PP = null; PD = null; PLK = 0; plPickEnd(); plHold = true;
-  $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
-  root.hidden = false; root.classList.remove("nolib"); root.classList.add("opening", "nolib"); document.body.classList.add("playing");
+  const root = plTableReady(); plHold = true;
+  root.hidden = false; root.classList.add("opening", "nolib"); document.body.classList.add("playing");
   // the game is dealt once the places are known; the last one stays available
   Object.assign(PCAM, {z: 1, u: 0, v: 0}); plNewGame(d); plMeasure(); plZoomMark(); plLayout({still: true}); plMarks();
+  if (!PL_LAST){ const s = plGameKept(); if (s && s.deck === d.id) PL_LAST = plGameFrom(s, d); }
   const last = PL_LAST && PL_LAST.deck === d.id ? PL_LAST : null; if (!last) PL_LAST = null;
   const me = PL, a = REDUCED.matches ? null : root.animate([{opacity: 0}, {opacity: 1}], {duration: 620, easing: "ease-out"});
   const flight = REDUCED.matches ? (hideSpot(PL_SPOTS), Promise.resolve()) : plOpenFlight();
@@ -28,7 +34,7 @@ function closePlay(){
   const end = layer => {
     hideSpot(PL_SPOTS, false); for (const k of ["commander", "partner"]) hideSpot(`#cmds [data-cmd="${k}"]`, false);
     root.hidden = true; root.classList.remove("opening", "nolib"); PLE.forEach(el => { clearTimeout(el._zT); clearTimeout(el._gone); el.remove(); }); PLE.clear(); PLAT.clear(); plDiceClear();
-    PL = null; plHold = false; if (played){ me.closing = false; me.cmdA = null; PL_LAST = me; }
+    PL = null; plHold = false; if (played){ me.closing = false; me.cmdA = null; PL_LAST = me; } plGameLeft(played ? me : null);
     if (layer){ const f = layer.animate([{opacity: 1}, {opacity: 0}], {duration: 110, fill: "forwards"}); f.onfinish = f.oncancel = () => layer.remove(); }
     if (zoneHidden("deck") && !REDUCED.matches) pulseSide("deck");
   };

@@ -1,16 +1,24 @@
 "use strict";
 /* Google Drive: the shared library file, pulling and pushing decks safely, polling for other people's changes. */
 const DMETA = "id,name,size,trashed,headRevisionId,modifiedTime,webViewLink,capabilities(canEdit,canShare),owners(displayName,me,permissionId,photoLink)";
+/* a is a later version of b (b's version is in a's history). */
+const isLater = (a, b) => !!a && !!b && a.ver !== b.ver && (a.past || []).includes(b.ver);
+/* What the library file becomes. Of every deck the latest version goes in, whoever made it: never an older one over a newer one.
+   basedOn: the version of the file this was merged with, so anyone who opens it later can tell if another save slipped in between (healSlipped). */
 function libraryPayload(){
-  const images = {}; for (const k of usedImageKeys()) if (IMG.has(k)) images[k] = IMG.get(k);
-  // never upload other people's decks as this browser has them: always send the library's own copy of those
   const decks = {};
-  for (const [id, d] of Object.entries(S.decks)) decks[id] = (!isMine(d) && DS.remote && DS.remote[id]) ? DS.remote[id] : d;
+  for (const [id, d] of Object.entries(S.decks)){ const lib = DS.remote && DS.remote[id]; decks[id] = lib && (isLater(lib, d) || (!isMine(d) && !isLater(d, lib))) ? lib : d; }
+  const images = {}, keys = usedImageKeys(); for (const d of Object.values(decks)) if (!d.deleted) for (const k of deckImageKeys(d)) keys.add(k);
+  for (const k of keys) if (IMG.has(k)) images[k] = IMG.get(k);
   const members = {...(DS.members || {})};
   if (DS.me) members[DS.me.id] = {name: DS.me.name, photo: DS.me.photo, seen: Date.now()};
   DS.members = members;
-  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", decks, images, members});
+  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, members});
 }
+/* Versions the library has, from its decks. */
+function knowDecks(decks){ DS.known = new Set(); for (const d of Object.values(decks || {})){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); } }
+/* Decks here that are newer than the library's. */
+const aheadNow = () => !!DS.known && Object.values(S.decks).some(d => !DS.known.has(d.ver) && (isMine(d) || !(DS.remote && DS.remote[d.id]) || isLater(d, DS.remote[d.id])));
 /* What happened, newest first: shown in the sync details so you can see it working. */
 function syncLog(msg){ DS.log = [{t: Date.now(), msg}, ...(DS.log || [])].slice(0, 8); }
 /* Safety copy: changes the library doesn't have yet are also kept on this device (its own small database), until Drive
@@ -25,22 +33,34 @@ const outbox = (() => {
 })();
 const OUT_KEY = "pending:" + uid();     // this tab's own safety copy (other tabs keep theirs)
 let outboxT = 0;
-function writeOutbox(){
-  clearTimeout(outboxT);
-  outboxT = setTimeout(async () => {
-    outboxT = 0;
-    if (!CLOUD() || !DS.loaded || !DS.known) return;
-    const pend = Object.values(S.decks).filter(d => !DS.known.has(d.ver) && isMine(d));
-    try {
-      if (!pend.length){ await outbox.del(OUT_KEY); DS.outboxErr = false; renderSyncUI(); return; }
-      const images = {}, bases = {};
-      for (const d of pend){ for (const k of deckImageKeys(d)) if (IMG.has(k)) images[k] = IMG.get(k); if (DS.remote && DS.remote[d.id]) bases[d.id] = DS.remote[d.id]; }
-      await outbox.set(OUT_KEY, {at: Date.now(), decks: Object.fromEntries(pend.map(d => [d.id, d])), bases, images});
-      DS.outboxErr = false;
-    } catch { DS.outboxErr = true; }
-    renderSyncUI();
-  }, 200);
+function writeOutbox(){ clearTimeout(outboxT); outboxT = setTimeout(writeOutboxNow, 200); }
+async function writeOutboxNow(){
+  clearTimeout(outboxT); outboxT = 0;
+  if (!CLOUD() || !DS.loaded || !DS.known) return;
+  const pend = Object.values(S.decks).filter(d => !DS.known.has(d.ver) && isMine(d));
+  try {
+    if (!pend.length){ await outbox.del(OUT_KEY); DS.outboxErr = false; renderSyncUI(); return; }
+    const images = {}, bases = {};
+    for (const d of pend){ for (const k of deckImageKeys(d)) if (IMG.has(k)) images[k] = IMG.get(k); if (DS.remote && DS.remote[d.id]) bases[d.id] = DS.remote[d.id]; }
+    await outbox.set(OUT_KEY, {at: Date.now(), decks: Object.fromEntries(pend.map(d => [d.id, d])), bases, images});
+    DS.outboxErr = false;
+  } catch { DS.outboxErr = true; }
+  renderSyncUI();
 }
+/* Leaving the app (another app, the screen off): phones may close it any moment, so keep and send everything right now. */
+function leaveNow(){ if (outboxT) writeOutboxNow(); if (DS.status === "pending" && DS.token){ clearTimeout(DS.pushT); driveSync(true); } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") leaveNow(); });
+addEventListener("pagehide", () => leaveNow());
+/* Two versions of a deck went separate ways and the one they both come from isn't here: look for it in the file's version history. */
+async function fetchBases(incoming, more){
+  if (!needBase(incoming, more).length) return;
+  try {
+    const F = `/drive/v3/files/${DS.file.id}/revisions`, revs = ((await (await dfetch(`${F}?fields=revisions(id,modifiedTime)&pageSize=1000`)).json()).revisions || []).reverse();
+    for (const x of revs.slice(0, 30)){ if (!needBase(incoming, more).length) return; try { keepBasesFor(incoming, JSON.parse(await (await dfetch(`${F}/${x.id}?alt=media`)).text()).decks || {}); } catch (e){ if (!(e instanceof SyntaxError)) throw e; } }
+  } catch (e){ if (e.message === "reconnect") throw e; if (e.status !== 403 && e.status !== 404) throw e; }        // a lost connection: the whole sync is tried again
+}
+/* Keeps from an old version of the file only what helps here. */
+function keepBasesFor(incoming, old){ for (const i of Object.values(incoming || {})){ const o = i && old[i.id], L = i && S.decks[i.id]; if (o && L && !o.deleted && findBase(L, i, {[i.id]: o}) === o) BASES.set(i.id, [o, ...(BASES.get(i.id) || [])].slice(0, 6)); } }
 /* After the first download: bring back changes a previous visit couldn't upload (merged by version, so ones Drive already has are skipped). */
 async function restoreOutbox(){
   let obs = [];
@@ -50,7 +70,7 @@ async function restoreOutbox(){
   const rep = {updated: [], added: [], combined: [], conflicts: []};
   for (const [k, ob] of obs.sort((a, b) => a[1].at - b[1].at)){
     await storeImages(ob.images);
-    const r = mergeDecks(ob.decks, ob.bases); for (const f in rep) rep[f].push(...r[f]);
+    await fetchBases(ob.decks, ob.bases); const r = mergeDecks(ob.decks, ob.bases); for (const f in rep) rep[f].push(...r[f]);
     // other tabs' copies: taken over by this one (ours is rewritten below while anything is still waiting)
     if (k !== OUT_KEY) try { await outbox.del(k); } catch {}
   }
@@ -89,7 +109,7 @@ async function drivePull(){
   const m = await (await dfetch(`/drive/v3/files/${DS.file.id}?fields=${DMETA}&supportsAllDrives=true`)).json();
   useMeta(m);
   const rev = m.headRevisionId || m.modifiedTime;
-  if (rev === DS.rev && DS.known) return {ahead: Object.values(S.decks).some(d => !DS.known.has(d.ver))};
+  if (rev === DS.rev && DS.known) return {ahead: aheadNow()};
   if (m.trashed){ const e = new Error("The library file is in the Google Drive trash. Restore it from the trash to keep saving."); e.status = 404; throw e; }
   // a download that fails or can't be read is an error, never "an empty library" (that would let the next save wipe it)
   let data = {};
@@ -104,7 +124,8 @@ async function drivePull(){
   if (fresh){ const keep = S.active; S.decks = {}; S.active = keep; }
   const before = fresh ? "" : sig();
   const prevVer = fresh ? null : Object.fromEntries(Object.values(S.decks).map(d => [d.id, d.ver]));
-  const rep = mergeDecks(data.decks || {}, DS.remote);
+  if (!fresh) await fetchBases(data.decks, DS.remote);
+  const rep = mergeDecks(data.decks || {}, DS.remote); keepBases(data.decks);
   if (rep.combined.length) syncLog(`Combined changes from another device in ${rep.combined.join(", ")}`);
   if (rep.conflicts.length) syncLog(`Kept both versions of ${rep.conflicts.join(", ")}`);
   if (prevVer){
@@ -117,8 +138,9 @@ async function drivePull(){
     }
   }
   if (!cur()) S.active = liveDecks()[0]?.id || null;
-  DS.known = new Set(); for (const d of Object.values(data.decks || {})){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); }
+  knowDecks(data.decks);
   DS.remote = data.decks || {};
+  DS.check = data.basedOn ? {rev, parent: data.basedOn} : null;
   DS.members = data.members || {};
   DS.rev = rev;
   if (fresh){
@@ -136,51 +158,60 @@ async function drivePull(){
   claimNewDecks();
   // the library's owner takes over decks made before decks had owners, so everyone sees them in the same folder
   if (DS.owner && DS.owner.me && DS.me) for (const d of Object.values(S.decks)) if (!d.owner && !d.deleted){ d.owner = {...DS.me}; touch(d); }
-  if (drag){ DS.renderAfterDrag = true; return {ahead: Object.values(S.decks).some(d => !DS.known.has(d.ver))}; }
+  if (drag){ DS.renderAfterDrag = true; return {ahead: aheadNow()}; }
   if (fresh || sig() !== before){ save(false); render(); }
-  return {ahead: Object.values(S.decks).some(d => !DS.known.has(d.ver))};
+  if (fresh) plComeBack();
+  return {ahead: aheadNow()};
+}
+/* Did another save land between a save (rev) and the version it was based on (parent)? Then the library doesn't have it: get it from the
+   file's version history and merge it in. Everyone who opens a new version checks this, not only who made it: that person's app may be
+   closed right after the upload. Only saves of the last minutes before it count: going back to an old version in Drive is on purpose. */
+async function healSlipped(){
+  const c = DS.check; if (!c) return false; let revs, changed = false; const F = `/drive/v3/files/${DS.file.id}/revisions`;
+  try { revs = (await (await dfetch(`${F}?fields=revisions(id,modifiedTime)&pageSize=1000`)).json()).revisions || []; }
+  catch (e){ if (e.message === "reconnect") throw e; if (e.status === 403 || e.status === 404) DS.check = null; return false; }      // otherwise: tried again with the next sync
+  const i = revs.findIndex(x => x.id === c.rev), p = revs.findIndex(x => x.id === c.parent);
+  if (i < 0){ if ((c.tries = (c.tries || 0) + 1) > 5) DS.check = null; return false; }           // not in the list yet
+  const at = Date.parse(revs[i].modifiedTime) || 0, slipped = revs.slice(p < 0 ? Math.max(0, i - 5) : p + 1, i).filter(x => !at || !x.modifiedTime || at - Date.parse(x.modifiedTime) < 300e3);
+  if (slipped.length){
+    const get = async id => JSON.parse(await (await dfetch(`${F}/${id}?alt=media`)).text()); let base = {};
+    try {
+      if (p >= 0) try { base = (await get(c.parent)).decks || {}; } catch (e){ if (e.message === "reconnect") throw e; }
+      for (const x of slipped){
+        let data; try { data = await get(x.id); } catch (e){ if (e instanceof SyntaxError) continue; throw e; }
+        await storeImages(data.images); await fetchBases(data.decks, base); const rep = mergeDecks(data.decks || {}, base); keepBases(data.decks);
+        if (rep.combined.length) syncLog(`Combined a save that landed at the same moment: ${rep.combined.join(", ")}`);
+        if (["added", "updated", "conflicts", "restored", "combined", "kept"].some(k => rep[k].length)) changed = true;
+        for (const [id, mm] of Object.entries(data.members || {})) if (!DS.members[id]) DS.members[id] = mm;
+      }
+    } catch (e){ if (changed){ save(false); render(); } if (e.message === "reconnect") throw e; return changed; }        // the rest: with the next sync
+  }
+  if (DS.check === c) DS.check = null;
+  if (changed){ save(false); render(); }
+  return changed;
 }
 /* Upload without losing anyone's work when several people save at once:
    1. right before uploading, if the file changed since we last merged it, merge it again;
-   2. after uploading, look at the file's version history: if someone else's save landed just before ours,
-      merge that version too and upload again. Every deck carries its full version history, so merging is safe. */
+   2. after uploading, look at the file's version history: if someone else's save landed just before ours, merge that version too
+      and upload again (healSlipped). Every deck carries its full version history, so merging is safe.
+   Only what was really in the upload counts as saved: a change made while it was on its way waits for the next one. */
 async function drivePushNow(){
-  for (let attempt = 0; attempt < 4; attempt++){
+  for (let attempt = 0; attempt < 5; attempt++){
     const m0 = await (await dfetch(`/drive/v3/files/${DS.file.id}?fields=headRevisionId,modifiedTime&supportsAllDrives=true`)).json();
     if ((m0.headRevisionId || m0.modifiedTime) !== DS.rev){ DS.rev = null; await drivePull(); }
-    const basedOn = DS.rev, baseLib = DS.remote;
-    const saving = Object.values(S.decks).filter(d => DS.known && !DS.known.has(d.ver) && isMine(d)).map(displayName);
+    if (DS.check) await healSlipped();
+    const basedOn = DS.rev, saving = Object.values(S.decks).filter(d => DS.known && !DS.known.has(d.ver) && isMine(d)).map(displayName);
     const body = libraryPayload();
     // safety stop: an upload must keep every deck the library has (deleted ones stay as markers), never fewer
     const sent = JSON.parse(body).decks || {}, lost = Object.keys(DS.remote || {}).filter(id => !sent[id]);
     if (!DS.loaded || lost.length){ const e = new Error(`Safety stop: that save would have removed ${lost.length || "all"} deck(s) from the library, so it wasn't sent. Your decks in Drive are untouched; refresh the page.`); e.status = 409; throw e; }
     const r = await dfetch(`/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body});
-    try { DS.remote = JSON.parse(body).decks; } catch {}
     const m = await r.json(); useMeta(m);
+    DS.remote = sent; knowDecks(sent); keepBases(sent);
     DS.rev = m.headRevisionId || m.modifiedTime; DS.pushedAt = Date.now();
     if (saving.length) syncLog(`Saved ${saving.join(", ")}`);
-    DS.known = new Set(); for (const d of Object.values(S.decks)){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); }
-    // did anyone else save between our check and our upload?
-    let slipped = null;
-    try {
-      const revs = ((await (await dfetch(`/drive/v3/files/${DS.file.id}/revisions?fields=revisions(id)&pageSize=1000`)).json()).revisions || []).map(x => x.id);
-      const i = revs.indexOf(m.headRevisionId);
-      if (i > 0 && basedOn && revs[i - 1] !== basedOn && revs.indexOf(basedOn) < i - 1) slipped = revs.slice(Math.max(0, revs.indexOf(basedOn) + 1), i);
-    } catch (e){ if (e.message === "reconnect") throw e; }      // version history unavailable: the 40-second sync still repairs it
-    if (!slipped || !slipped.length){ writeOutbox(); return; }
-    let changed = false;
-    for (const rid of slipped){
-      try {
-        const data = await (await dfetch(`/drive/v3/files/${DS.file.id}/revisions/${rid}?alt=media`)).json();
-        await storeImages(data.images);
-        const rep = mergeDecks(data.decks || {}, baseLib);
-        if (rep.combined.length) syncLog(`Combined a save that landed at the same moment: ${rep.combined.join(", ")}`);
-        if (rep.added.length || rep.updated.length || rep.conflicts.length || rep.restored.length) changed = true;
-        for (const [id, mm] of Object.entries(data.members || {})) if (!DS.members[id]) DS.members[id] = mm;
-      } catch (e){ if (e.message === "reconnect") throw e; }
-    }
-    if (!changed){ writeOutbox(); return; }
-    save(false); render();
+    DS.check = basedOn ? {rev: DS.rev, parent: basedOn} : null;
+    if (!(await healSlipped()) || !aheadNow()) break;
   }
   writeOutbox();
 }
@@ -189,8 +220,8 @@ async function driveSync(push){
   if (DS.busy){ DS.again = DS.again || push || "pull"; return; }
   DS.busy = true; setDrive("syncing");
   try {
-    const {ahead} = await drivePull();
-    if (!DS.permsAt || Date.now() - DS.permsAt > 120000){ DS.permsAt = Date.now(); loadPerms(); }
+    let {ahead} = await drivePull();
+    if (DS.check && await healSlipped()) ahead = aheadNow();
     if (!DS.permsAt || Date.now() - DS.permsAt > 120000){ DS.permsAt = Date.now(); loadPerms(); }
     if ((push || ahead) && DS.canEdit) await drivePushNow();
     DS.last = Date.now(); DS.fatal = ""; setDrive("ok");
