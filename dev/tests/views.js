@@ -25,7 +25,7 @@
   { const sw = () => [...document.querySelectorAll(":is(#dock,#viewSeg) [data-setview]")].filter(b => b.offsetWidth), b = sw(), r = b[0] && b[b.length - 1].getBoundingClientRect(); check("the Pool / Both / Deck switch is at the bottom left", b.length && r.bottom > innerHeight - 40 && r.left < 420 && r.bottom <= innerHeight, b.length && [r.left, r.bottom]); check("nothing shows under it", isDock() || !$("#viewSeg").offsetWidth || $("#viewSeg").getBoundingClientRect().bottom >= innerHeight - 1); const seen = []; for (let i = 0; i < 3; i++){ (b.length === 1 ? sw()[0] : sw()[i]).click(); await wait(350); seen.push(viewNow()); } check("and shows each of the three", new Set(seen).size === 3, seen.join()); setView("both"); await wait(300); }
   // every interface size, every view: nothing sticks out of the bar, rail or headings
   for (const u of [40, 100, 150, 200]) for (const v of ["both", "pool", "deck"]){
-    UI.uiz = u; applyUiZoom(); setView(v); applyZoom(); await wait(200); fitDock();
+    UI.uiz = u; applyUiZoom(); setView(v); applyZoom(); await wait(200); for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); fitDock();
     document.querySelectorAll(".rail-sync").forEach(b => { b.hidden = false; }); fitDock();     // as on the website, where the cloud shows
     const bad = [];
     for (const root of [$("#dock"), $("#rail"), ...document.querySelectorAll(".panel-head")]){
@@ -44,6 +44,9 @@
     check(`decks window ${u}%`, items.length === liveDecks().length && !over && m.right <= innerWidth + 1 && m.bottom <= innerHeight + 1, [items.length, over, m.right, m.bottom]);
     hideScrim("#decksScrim");
   }
+  // the bottom bar: its commander button opens and closes the panel, so there are no Decks and fold buttons in it
+  if (isDock()){ const p = $("#dockPanel"), open = () => !$("#top").classList.contains("mini") && $("#top").offsetWidth > 100; if (open()){ $("#dockPanel").click(); await wait(400); } $("#dockPanel").click(); await wait(400); check("the commander button opens the panel", open() && !$(".deck-bar").offsetHeight); $("#dockPanel").click(); await wait(400); check("and closes it again", !open()); const b = [...document.querySelectorAll("#dock > *, #dock .r-act")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()).sort((x, y) => x.left - y.left); let gap = 0, end = 0; for (const r of b){ if (end) gap = Math.max(gap, r.left - end); end = Math.max(end, r.right); } check("no hole between the buttons", gap < 14, gap); }
+  else check("elsewhere the panel keeps its fold button", !!$("#foldTop"));
   // a friend's decks: two taps, and from an open one straight to their others
   { const all = liveDecks(), mine0 = all.map(d => [d, d.owner]), me = meNow() || {id: "me", name: "Me"}, lm = LAST_ME; LAST_ME = me; const fs = all.filter(d => d.id !== S.active).slice(0, 2); all.forEach(d => { d.owner = {...me}; }); fs.forEach(d => { d.owner = {id: "fr", name: "Frida Friend"}; });
     for (const u of [40, 100, 200]){ UI.uiz = u; applyUiZoom(); openDecks(); await wait(300); const chips = [...document.querySelectorAll("#deckWho .dk-chip")], h = $("#decksModal").getBoundingClientRect().height, W = $("#deckWho"); check(`everybody is at the top of the window ${u}%`, chips.length === 3 && W.scrollWidth <= W.clientWidth + 1 && /Frida/.test(chips[2].textContent), chips.map(c => c.textContent).join()); chips[2].click(); await wait(60); check(`one tap shows only their decks, the window stays as it is ${u}%`, document.querySelectorAll("#deckList .deck-item").length === fs.length && Math.abs($("#decksModal").getBoundingClientRect().height - h) < 1); hideScrim("#decksScrim"); }

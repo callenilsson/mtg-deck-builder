@@ -9,7 +9,7 @@
 const GDRIVE = {clientId: "855504134871-ig774jo5lhcedqt2ng4dfqjobmekagcu.apps.googleusercontent.com", apiKey: "AIzaSyBWAuF1yXIKPSONF6YZKedZU3qhNp7Esks", appId: "855504134871"};
 /* The one library this app works with: the id of the owner's file in Google Drive (not a secret: without being shared the file, it opens nothing).
    Empty = any library someone shared, as before it was set. */
-const LIBRARY = {id: ""};
+const LIBRARY = {id: "1VUWWY_9cyWOqKl1sf9dq1sImcVVNad89"};
 const DKEY = "command-zone-drive";
 const DS = {me: null, members: {}, perms: null, remote: null, token: null, exp: 0, user: null, file: null, canEdit: false, rev: null, status: "off", msg: "", last: 0, busy: false, again: false, pushT: 0, warnedView: false, link: ""};
 try { DS.file = JSON.parse(localStorage.getItem(DKEY) || "null"); } catch {}

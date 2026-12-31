@@ -12,13 +12,13 @@ body.dock #top.mini{display:none}
 .dk-n b{font-family:var(--display);font-size:17px}
 .dk-n i{font-style:normal;color:var(--faint);font-size:11px}
 .dk-n.full b{color:var(--ok)}.dk-n.over b{color:var(--danger)}
-.seg{flex:1 0 auto;max-width:330px;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
+.seg{flex:1 0 auto;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
 .seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
 .seg button svg.i{display:none;width:19px;height:19px}
 .seg button.on{background:var(--gold-soft);color:var(--gold)}
 .dk-acts,.dk-end{flex:none;display:flex;align-items:center;gap:6px}
-.dk-end{margin-left:auto}
 #dock .r-act,#dock .rail-sync{width:42px;height:42px;border-radius:11px}
+#dock:not(.k1) .r-act{width:50px}
 #dock .r-act small{font-size:9px}
 #dock .r-act .card-plus-ico{width:14px;height:18px;font-size:12px}
 #dock .rail-sync:not(.k-wait,.k-bad){border-color:transparent;background:none;width:32px}
@@ -62,3 +62,5 @@ body:not(.dock) #top,body:not(.dock).compact #top.mini{padding-bottom:0}
 body.compact #top.mini .view-seg{margin:auto -4px 0;padding:6px 5px}
 body.compact #top.mini .view-seg button{height:32px;border-radius:10px;margin:0}
 body.compact #top.mini .view-seg button:not(.on){display:none}
+/* the bar at the bottom has Decks and the cloud already, and its commander button opens and closes the panel: no second row of buttons in it */
+body.dock .deck-bar{display:none}

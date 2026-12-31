@@ -35,7 +35,7 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 Plus every **Interface size 40–200%** (Size button in the deck's heading). Rules that keep this working:
 - There is one side panel: the commander panel (left, vertical, can be dragged wider). Folded, it takes as little as possible:
   phones and unfolded foldables (`body.dock`) get a bar at the bottom (the dock) and lose no width at all; computers and phones held
-  sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards.
+  sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards. Where the dock is, its commander button opens and closes the panel, so the panel has no Decks, cloud or fold button of its own (the owner's wish).
 - Card pool and deck each fold away completely (`UI.view` "both" | "pool" | "deck", layout/view.js) with the Pool / Both / Deck switch, at the bottom left on every screen (the owner's wish):
   in the dock, else at the foot of the commander panel or its rail (`#viewSeg`; a phone sideways has room for one button that goes on to the next); or drag the divider to an edge. One side alone and both sides each
   remember their own card size. Code that measures or animates tiles must cope with a hidden side (no size): use `zoneHidden`.
@@ -201,7 +201,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
   After ANY change to saving, merging or sign-in run `PORT=9711 dev/races.sh /tmp/r 6` (three devices, apps killed at random): all lines "ok:".
 - Nothing stops you from having a card twice: basics (`canMulti`) count up per artwork, any other artwork or card gets its own tile.
   Cards you have stay visible in Add cards, darkened with a check ("Hide cards I have" leaves them out).
-- Access is managed only through Drive sharing, and the app is only for the owner's friends: it works with the owner's one library (`LIBRARY.id`, drive/auth.js), nobody can make
+- Access is managed only through Drive sharing, and the app is only for the owner's friends: it works with the owner's one library (`LIBRARY.id`, drive/auth.js: the file's id in Drive, the same after renaming, moving and saving; only a new file needs a new id here), nobody can make
   or use a library of their own, and only people who are Editor get in (`noEntry`, `DS.deny`: view-only and not shared stay at the door). Test: dev/tests/entry.json.
 - No backups; git is the history. Never commit real decks of other people or any secrets.
 - Must work on every screen above, at Interface 40–200%.
