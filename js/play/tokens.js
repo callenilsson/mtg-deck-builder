@@ -1,17 +1,19 @@
 "use strict";
 /* Play: a pile spread out where your hand is (the tokens, the graveyard, the exiled cards), working exactly like the hand: tap to read, double tap to play, drag anywhere.
-   Graveyard and exile: the cards themselves, the newest first; they lie there until you go back to the hand or drag one away. Tokens: PLT.cards are stand-ins with ids below zero (never part of the game): every play or drag makes a new token from one, so they never run out. */
+   Graveyard and exile: the cards themselves, the newest first; they lie there until you go back to the hand, however many you drag out. While a card is dragged the bar turns into the way to your hand. Tokens: PLT.cards are stand-ins with ids below zero (never part of the game): every play or drag makes a new token from one, so they never run out. */
 let PLT = null;           // spread out: {z: "tk" | "gy" | "ex", ids, cards: id -> stand-in (tokens), x: how far the row is slid, over: how much doesn't fit}
 /* Every kind there is, in an order that stays the same. */
 const plTokKinds = () => { const {own, made} = plTokens(); return [...own, ...made]; };
 /* A token from outside the deck (searched, or your own) stays with the others for this game. */
 function plTokKeep(card){ const l = plTokKinds(), was = l.find(c => plSameTok(c, card)); if (was) return was; PL.xt = [card, ...(PL.xt || [])]; return card; }
 const plInFan = id => !!PLT && PLT.ids.includes(id);
+const plPileOut = () => !!PLT && PLT.z !== "tk";          // the graveyard or the exiled cards lie spread out
 const plFanIds = () => PLT.z === "tk" ? PLT.ids : PLT.ids = [...PL.z[PLT.z]].reverse();
 /* What you can do with all of it, under the cards. */
 function plFanBar(){
   const b = $("#plTokBar"), bt = (pa, ico, t, tip = "") => `<button data-pa="${pa}" title="${tip || t}">${ico}${t}</button>`;
   b.innerHTML = bt("tokclose", PL_ICO.hand, "Back to hand") + (PLT.z === "tk" ? bt("tokfind", I.search, "Find or make one") : PLT.z === "gy" ? bt("fanall:mix", PL_ICO.shuf, "Shuffle all in", "Shuffle the whole graveyard into the library") + bt("fanall:ex", PL_ICO.ex, "Exile all", "Exile the whole graveyard") : "");
+  if (plPileOut() && PD && PD.moved) b.innerHTML = `<span class="fan-drop">${PL_ICO.hand}To your hand</span>`;
   if (b.hidden){ plShow(b); if (!REDUCED.matches) b.animate([{opacity: 0, translate: "0 14px"}, {opacity: 1, translate: "0 0"}], {duration: 200, easing: EASE}); }
 }
 function plPileOpen(z){
@@ -37,6 +39,24 @@ function plTokFresh(){ if (PLT && PLT.z === "tk" && plTokKinds().length !== PLT.
 function plTokPos(n){
   const g = PG, h = g.hand, step = g.hw * .62; if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
   PLT.over = g.hw + (n - 1) * step + 24 - h.w; PLT.x = plClamp(0, PLT.x, PLT.over); return Array.from({length: n}, (_, i) => ({x: h.x + 12 + g.hw / 2 + i * step - PLT.x, y: h.y + h.h - g.hw * 44 / 63 - g.hw * .06 - 6, r: 0}));
+}
+/* Sliding a long row. It follows the finger, and glides on when you let go: slower and slower, like any list on a phone. Only the row itself moves, nothing else is drawn. */
+let plGlide = null;       // {v: px per ms, t, raf, fan}
+function plFanShift(x){
+  PLT.x = plClamp(0, x, PLT.over); const l = PLT.ids, at = plTokPos(l.length);
+  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; el.classList.add("still"); el.style.transitionDelay = el._in.style.transitionDelay = ""; plPut(el, {...el._t, x: at[i].x, y: at[i].y}); });
+}
+const plFanRest = () => { if (PLT) for (const id of PLT.ids) PLE.get(id)?.classList.remove("still"); };
+/* Stops it; true when it was still going fast enough to see. */
+function plFanStop(){ const g = plGlide; if (!g) return false; cancelAnimationFrame(g.raf); plGlide = null; plFanRest(); return Math.abs(g.v) > .06; }
+function plFanFling(v){
+  plFanStop(); if (!PLT || REDUCED.matches || Math.abs(v) < .04){ plFanRest(); return; } const g = plGlide = {v: plClamp(-6, v, 6), t: performance.now(), fan: PLT, raf: 0};
+  const step = now => {
+    if (plGlide !== g) return; if (PLT !== g.fan || !PL || (PD && PD.moved)){ plGlide = null; plFanRest(); return; }
+    const dt = plClamp(0, now - g.t, 50), k = Math.exp(-dt / 340), was = PLT.x; g.t = now; plFanShift(was + g.v * 340 * (1 - k)); g.v *= k;
+    if (Math.abs(g.v) < .02 || (dt && PLT.x === was)){ plGlide = null; plFanRest(); return; } g.raf = requestAnimationFrame(step);
+  };
+  g.raf = requestAnimationFrame(step);
 }
 function plTokPlay(id){ const c = plC(id).card, t = PLE.get(id) && PLE.get(id)._t; plSelect(0); plAddToken(c, t); }
 /* Other tokens and cards: search all of Magic, or make your own. */
