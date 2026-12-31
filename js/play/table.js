@@ -18,7 +18,6 @@ const PL_ICO = {
   look: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>',
   dice: '<svg class="i" viewBox="0 0 24 24"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.400z"/><path d="M12 7.300l4.600 7.900H7.400zM12 2.800v4.500M20 16.600l-3.400-1.400M4 16.600l3.400-1.400"/></svg>',
   roll: '<svg class="i" viewBox="0 0 24 24"><rect x="4.500" y="8.500" width="11" height="11" rx="2.400" transform="rotate(-14 10 14)"/><path d="M8.300 12.200h.01M11.700 15.800h.01" style="stroke-width:2.600"/><path d="M14 4.300a7 7 0 0 1 6.300 6.400"/><path d="M18 8.700l2.300 2.200 2-2.400"/></svg>',
-  pick: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3.500 2.600"/><path d="M8.500 12.200l2.600 2.600 4.600-5.200"/></svg>',
   sort: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h6"/></svg>',
   shuf: '<svg class="i" viewBox="0 0 24 24"><path d="M3 7h3.500c2 0 3.200 1 4.300 2.700l2.400 4.600C14.300 16 15.500 17 17.500 17H21M3 17h3.500c1.700 0 2.800-.700 3.700-2M13.800 9c.900-1.300 2-2 3.700-2H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
   link: '<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3.200-3.200a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.200 3.200a4 4 0 0 0 5.700 5.700L12 17.700"/></svg>',
@@ -72,7 +71,7 @@ function plBuild(){
       <button class="pl-b" data-pa="foes" title="Play against another deck" aria-label="Play against another deck">${PL_ICO.foe}<span class="w4">Versus</span></button>
       <button class="pl-b" data-pa="help" title="How it works" aria-label="How it works">${PL_ICO.help}</button>
     </div>
-    <div class="pl-keep" id="plKeep" hidden></div><div class="pl-snack" id="plSnack" hidden></div><div class="pl-pickbar" id="plPickBar" role="toolbar" hidden></div></div>
+    <div class="pl-keep" id="plKeep" hidden></div><div class="pl-snack" id="plSnack" hidden></div><div class="pl-keep pl-pickbar" id="plPickBar" role="toolbar" hidden></div></div>
     <div class="pl-tools" id="plTools" role="toolbar" hidden></div><div class="pl-tools" id="plLibTools" role="toolbar" aria-label="Library" hidden></div><div class="pl-tools pl-dietools" id="plDieTools" role="toolbar" hidden></div><div class="pl-peek" id="plPeek" hidden></div>
     <div class="pl-shade" id="plShade" hidden></div><div class="pl-panel" id="plPanel" role="dialog" hidden></div><div class="pl-look" id="plLook" hidden></div>`;
   plDiceBtnDraw();
@@ -120,6 +119,7 @@ function plMeasure(){
   Object.assign($("#plFitBtn").style, {left: g.bf.x + g.bf.w - 46 * z + "px", top: g.bf.y + 6 + "px"});
   put($("#play .pl-line"), g.bf); put($("#play .pl-handzone"), g.hand);
   const fy = g.bf.y + g.bf.h + 3; put($("#play .pl-side"), g.mode === "port" ? {x: 0, y: 0, w: 0, h: 0} : {x: g.game.x - 6, y: fy, w: W, h: H - fy + 2}); put($("#play .pl-floor"), {x: 0, y: fy, w: W, h: H - fy + 2}); 
+  Object.assign($("#plPickBar").style, {left: g.hand.x + g.hand.w / 2 + "px", bottom: "6px", maxWidth: g.hand.w - 12 + "px"});
   const low = g.mode === "port" ? g.game.y - 8 : g.hand.y - 4;      // the bottom edge of the free space above the hand and piles
   for (const el of [$("#plKeep"), $("#plSnack")]) Object.assign(el.style, {left: (g.mode === "port" ? W / 2 : g.hand.x + g.hand.w / 2) + "px", bottom: H - low + "px", maxWidth: Math.min(W, g.hand.w) - 12 + "px"});
 }
@@ -292,7 +292,7 @@ function plLayout(o = {}){
     if (el._down !== t.down || el._src !== plImg(k)) plFlip(el, t.down, k, delay);
   }
   plDiceLayout(still || o.drag); plVsLine(still);
-  { const b = $("#plHandBtn"), n = PL.z.hand.length, on = n && !PLT && !PLS && !plHold; if (on){ const g = PG, z = plUiz(), p = plHandPos(n)[0]; b.style.left = plClamp(g.hand.x + 17 * z, p.x - g.hw * .5 + 5, g.hand.x + g.hand.w) + "px"; b.style.top = g.H - 17 * z + "px"; } if (!!on === b.hidden) on ? plShow(b) : b.hidden = true; }
+  { const b = $("#plHandBtn"), n = PL.z.hand.length, on = n && !PLT && !plHold; if (on){ const g = PG, z = plUiz(), p = plHandPos(n)[0]; b.style.left = plClamp(g.hand.x + 17 * z, p.x - g.hw * .5 + 5, g.hand.x + g.hand.w) + "px"; b.style.top = g.H - 17 * z + "px"; } if (!!on === b.hidden) on ? plShow(b) : b.hidden = true; }
   PLAT.clear(); for (const zn in PL.z) for (const id of PL.z[zn]) PLAT.set(id, zn);
   if (still){ $("#plStage").offsetWidth; PLE.forEach(el => el.classList.remove("still")); PLD.forEach((el, id) => { if (!(DD && DD.id === id)) el.classList.remove("still"); }); }       // (measured first: nothing glides)
   else PLD.forEach((el, id) => { if (el.classList.contains("still") && !(DD && DD.id === id) && !(PD && PD.moved)) requestAnimationFrame(() => el.classList.remove("still")); });

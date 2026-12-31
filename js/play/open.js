@@ -70,7 +70,7 @@ const PLA = {
     if (PP && PP.kind === "look" && (!PP.ids.length || (z === "top" && ids.length === PP.ids.length))) plPanelClose(); },          // every card has its place
   rest(z){ const ids = z === "bottom" ? plMix([...PP.ids]) : [...PP.ids]; plPanelClose(); plSendTo(ids, z); },
   // several cards, the whole hand
-  pick: () => plPickStart(plSel), pickend: plPickEnd, pickkind: plPickKind, pickdo: plPickDo,
+  pickend: plPickEnd, picktap: () => plPickTurn(),
   hand(w){ plLibToolsHide(); const h = [...PL.z.hand]; if (!h.length) return; if (w === "sort") plHandSort(); else plSendTo(h, w); },
   lookpick: () => plLookAt(plC([...PP.sel][0])),
   lookflip(){ const k = $("#plLook")._k; plLookAt({...k, alt: !k.alt}); },

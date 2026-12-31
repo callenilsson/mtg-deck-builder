@@ -203,27 +203,28 @@ const plPts = new Map();  // the fingers on the screen
 const plTwo = () => { const [a, b] = [...plPts.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: {x: (a.x + b.x) / 2 - PG.ox, y: (a.y + b.y) / 2 - PG.oy}}; };
 function plPinchStart(){
   if (plPts.size !== 2 || PP || (PD && PD.moved) || (DD && DD.moved)) return false;
-  clearTimeout(plHoldT); plPeekOff(); PD = null; DD = null; plSelect(0); if (PZ && PZ.box) plBoxEnd(); PZ = {...plTwo(), cam: {...PCAM}}; return true;
+  clearTimeout(plHoldT); clearTimeout(plBoxT); plPeekOff(); PD = null; DD = null; plSelect(0); if (PZ && PZ.box) plBoxEnd(); PZ = {...plTwo(), cam: {...PCAM}}; return true;
 }
 function plPanStart(e){
   const now = performance.now(), again = plEmpty && now - plEmpty.t < 320 && Math.hypot(e.clientX - plEmpty.x, e.clientY - plEmpty.y) < 30; plEmpty = {t: now, x: e.clientX, y: e.clientY};
   const p = plAt(e), f = PG.bf; if (p.x < f.x || p.x > f.x + f.w || p.y < f.y || p.y > f.y + f.h) return;
   if (PLS || e.shiftKey){ PZ = {pan: true, box: true, pid: e.pointerId, x: e.clientX, y: e.clientY, cam: {...PCAM}}; return; }
   if (again){ plEmpty = null; plCamHome() && !plCamOut() ? plCamAt(2.2, p) : plCamFit(); plCamDraw(true, true); return; }          // double tap on the empty table: everything in view again, or closer
-  plPan(e);
+  plPan(e, true);
 }
-function plPan(e){ PZ = {pan: true, pid: e.pointerId, x: e.clientX, y: e.clientY, cam: {...PCAM}}; }
+let plBoxT = 0;
+function plPan(e, box){ PZ = {pan: true, pid: e.pointerId, x: e.clientX, y: e.clientY, cam: {...PCAM}}; clearTimeout(plBoxT); if (box) plBoxT = setTimeout(plBoxHold, 300); }
 let plEmpty = null, plCamRaf = 0, plWheelT = 0;
 function plZoomWire(){
   const root = $("#play"), frame = () => { if (!plCamRaf) plCamRaf = requestAnimationFrame(() => { plCamRaf = 0; if (PL && PZ) plCamDraw(); }); };
   root.addEventListener("pointerdown", e => { if (e.pointerType === "touch" && !e.target.closest(".pl-bar,.pl-panel,.pl-look")){ if (e.isPrimary) plPts.clear(); plPts.set(e.pointerId, {x: e.clientX, y: e.clientY}); } }, true);
   addEventListener("pointermove", e => {
     if (plPts.has(e.pointerId)) plPts.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (!PZ || !PL) return;
-    if (PZ.pan){ if (e.pointerId !== PZ.pid) return; if (PZ.box){ plBoxMove(e); return; } PCAM.u = PZ.cam.u - (e.clientX - PZ.x) / (PG.bf.w * PCAM.z); PCAM.v = PZ.cam.v - (e.clientY - PZ.y) / (PG.bf.h * PCAM.z); if (Math.hypot(e.clientX - PZ.x, e.clientY - PZ.y) > 6){ PZ.on = true; plEmpty = null; $("#play").classList.add("dragging"); } if (!PZ.on) return; }
+    if (PZ.pan){ if (e.pointerId !== PZ.pid) return; if (PZ.box){ plBoxMove(e); return; } PCAM.u = PZ.cam.u - (e.clientX - PZ.x) / (PG.bf.w * PCAM.z); PCAM.v = PZ.cam.v - (e.clientY - PZ.y) / (PG.bf.h * PCAM.z); if (Math.hypot(e.clientX - PZ.x, e.clientY - PZ.y) > 6){ PZ.on = true; clearTimeout(plBoxT); plEmpty = null; $("#play").classList.add("dragging"); } if (!PZ.on) return; }
     else { if (plPts.size < 2) return; const t = plTwo(); plCamAt(PZ.cam.z * t.d / PZ.d, PZ.mid, PZ.cam, t.mid); }
     frame();
   });
-  const up = e => { plPts.delete(e.pointerId); if (PZ && (PZ.pan ? e.pointerId === PZ.pid : plPts.size < 2)){ if (PZ.pan && !PZ.on && !PZ.box) plTokClose(); const moved = (!PZ.pan || PZ.on) && !PZ.box; if (PZ.box) plBoxEnd(); PZ = null; plTapped.id = 0; $("#play").classList.remove("dragging"); if (moved && PL && !PL.closing) plCamDraw(true); } };
+  const up = e => { plPts.delete(e.pointerId); if (PZ && (PZ.pan ? e.pointerId === PZ.pid : plPts.size < 2)){ clearTimeout(plBoxT); const tapped = PZ.pan && !PZ.on; if (PZ.pan && !PZ.on && !PZ.box) plTokClose(); const moved = (!PZ.pan || PZ.on) && !PZ.box; if (PZ.box) plBoxEnd(); if (tapped && PLS) plPickEnd(); PZ = null; plTapped.id = 0; $("#play").classList.remove("dragging"); if (moved && PL && !PL.closing) plCamDraw(true); } };
   addEventListener("pointerup", up); addEventListener("pointercancel", up);
   root.addEventListener("wheel", e => {
     if (!PL || PP || PLFX || (PD && PD.moved) || e.target.closest(".die,.pl-panel,.pl-look,.pl-bar,.pl-game")) return; e.preventDefault(); plPeekOff();

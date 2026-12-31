@@ -95,11 +95,11 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - Hand: each card lies over the next one, so the printed cost in the corner stays visible (no extra cost icons: the owner removed them). 
 - Reading a card is the same everywhere: a tap picks it and it grows at its place to `PG.up` (`plGrown`, `plGrownAt`: table, hand, tokens, commander), fast (the owner's wish: no waiting), with its buttons beside it; holding a finger on it does just the same; a mouse resting on
   one shows it at that same size right beside it (`plPeekOn`, `plBeside`). There is no second, bigger zoom (the owner removed it). A double tap must never show the zoom: growing starts `PL_TWICE` after the FIRST press, and the second press stops it (`plDown`, `PD.twice`: recognized by place and time).
-- Few buttons by a card, only for what dragging can't do: table = Tap, Die, Face down / Transform, Copy, Select; hand and command zone = Play (+ cost, Transform); graveyard and exile = Play, Hand, Exile / Graveyard. No More window.
+- Few buttons by a card, only for what dragging can't do: table = Tap, Die, Face down / Transform, Copy; hand and command zone = Play (+ cost, Transform); graveyard and exile = Play, Hand, Exile / Graveyard. No More window.
 - Graveyard and exile open like the hand, not in a window (`plPileOpen`, `PLT.z`, zone "fan"); they stay open however many cards you drag out; while dragging, their bar (Back to hand, Shuffle all in, Exile all) becomes a "To your hand" place, and a card dropped among them joins that pile (`plPileOut`). A long row slides with momentum (`plFanShift`, `plFanFling`); a finger on it while it glides only stops it.
 - Undo and redo: `plAct` and born tokens clear `PL.redo`; `plStepTo` moves between the two.
 - Tokens: `plSameTok` = same token and same artwork (each artwork is its own); `sameToken` ignores the artwork.
-- Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
+- Several at once (pick.js, `PLS`): hold the empty table, then draw a box (`plBoxHold`; computers also Shift + drag / click); only Tap and Done, everything else by dragging one of them (the owner found a Select button with many options too much).
 - Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its extra cost is shown, and corrected with − + by the picked commander: `plTaxSet`).
 - Tapped cards are drawn at `PL_TAP` (78%) and dimmed so they cover no neighbor: use `plTapS(k)` wherever a card's size on the table matters.
 - "How it works" (?) explains the gestures: update `PLP.help` when a gesture changes.

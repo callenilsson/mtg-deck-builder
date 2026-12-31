@@ -37,20 +37,9 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 /* several cards at once */
 .pc.picked .pc-f{box-shadow:0 0 0 calc(3px * var(--ks)) var(--gold),0 0 calc(14px * var(--ks)) rgba(217,171,79,.5)}
 .pl-box{position:absolute;z-index:460;border:1.5px solid var(--gold);border-radius:6px;background:var(--gold-soft);pointer-events:none}
-.pl-pickbar{position:absolute;z-index:5;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 8px;background:#0f121b;overflow:hidden}
-.pl-pickbar[hidden]{display:none}
-.pk-top{display:flex;align-items:center;gap:8px;font-size:calc(13px * var(--plz));white-space:nowrap}
-.pk-top>b{color:var(--gold)}
-.pk-top>span{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
-.pk-top button{flex:none;height:calc(34px * var(--plz));padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);font-weight:600}
-.pk-top .pk-done{border-color:var(--gold);background:var(--gold);color:#1b1407}
-.pk-do{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;transition:opacity .15s}
-.pk-do.off{opacity:.35;pointer-events:none}
-.pk-do button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:min(calc(52px * var(--plz)),50px);padding:0;border:0;border-radius:10px;background:var(--surface-2);color:var(--fg)}
-.pk-do button:hover{background:var(--surface-3)}
-.pk-do small{font-size:min(calc(10.5px * var(--plz)),12px);line-height:1;font-weight:600;color:var(--muted);white-space:nowrap}
-.pk-do svg.i{width:20px;height:20px}
-[data-mode="wide"] .pk-do button{height:56px}[data-mode="wide"] .pl-pickbar{gap:12px}
+.pl-box.dot{border-radius:50%}
+.pl-pickbar{box-sizing:border-box}
+.pl-pickbar span{min-width:0;overflow:hidden}.pl-pickbar small{overflow:hidden;text-overflow:ellipsis}.pl-pickbar .btn{flex:none}
 /* a card without a picture: name, type, size */
 .pc-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;padding:8%;text-align:center;border:1px solid rgba(217,171,79,.35);border-radius:inherit;color:var(--fg)}
 .pc-txt b{font:700 calc(var(--w0) * .115)/1.15 var(--display);overflow-wrap:anywhere}
@@ -84,7 +73,8 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-fit svg.i{width:55%;height:55%}
 #plLibTools button:active{background:var(--surface-3)}
 /* the tokens where the hand was */
-.pl-tokbar{position:absolute;z-index:696;transform:translate(-50%,-100%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 8px);white-space:nowrap}
+.pl-tokbar{position:absolute;z-index:696;transform:translate(-50%,-100%);display:flex;justify-content:center;gap:8px;width:max-content;white-space:nowrap}
+.pl-tokbar>*{zoom:var(--fz,1)}
 .pb.held{transform:scale(.95);box-shadow:0 0 0 2px var(--gold)}
 .pl-tokbar button{display:flex;align-items:center;gap:7px;height:calc(36px * var(--plz));padding:0 13px;border-radius:99px;border:1px solid var(--line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .pl-tokbar button:hover{border-color:var(--gold-line)}
@@ -176,8 +166,8 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 [data-mode="land"] .pl-lbl{left:50%;top:100%;transform:translateX(-50%);height:calc(13px * var(--plz));align-items:center;font-size:calc(9.5px * var(--plz));gap:3px}
 [data-mode="port"] .pl-lbl{left:50%;top:calc(100% + 2px);transform:translateX(-50%);gap:4px;font-size:min(calc(10px * var(--plz)),calc(var(--lw) * .145))}
 /* every button gives a little when pressed */
-#play :is(.pl-b,.pg-life>button,.pg-dice,.pl-tools button,.pp-acts button,.pp-quick button,.pp-step button,.pp-life button,.pk-do button,.pk-top button,.btn,.icon-btn){transition:transform .12s ease-out,background .15s,border-color .15s}
-#play :is(.pl-b,.pg-life>button,.pg-dice,.pl-tools button,.pp-acts button,.pp-quick button,.pp-step button,.pp-life button,.pk-do button,.pk-top button,.btn,.icon-btn):active{transform:scale(.94)}
+#play :is(.pl-b,.pg-life>button,.pg-dice,.pl-tools button,.pp-acts button,.pp-quick button,.pp-step button,.pp-life button,.btn,.icon-btn){transition:transform .12s ease-out,background .15s,border-color .15s}
+#play :is(.pl-b,.pg-life>button,.pg-dice,.pl-tools button,.pp-acts button,.pp-quick button,.pp-step button,.pp-life button,.btn,.icon-btn):active{transform:scale(.94)}
 .pl-lbl b{display:inline-block}
 .pl-pile::after{transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){#play button:active{transform:none!important}}
