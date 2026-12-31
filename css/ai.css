@@ -11,7 +11,7 @@
 .aim .modal-head h2 .i{color:var(--gold)}
 .aim .modal-head h2 small{font-family:var(--body);font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0}
 .aim .modal-head .icon-btn{margin-left:0}
-.ai-cost{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ai-cost{flex:none;border:0;background:none;padding:6px 4px;font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ai-small{font-size:12.5px;color:var(--faint);line-height:1.5;margin:0}
 html.ai-typing :is(#artScrim,#chatScrim){top:var(--ai-top);bottom:var(--ai-kb);padding-top:6px;padding-bottom:6px}
 
@@ -123,7 +123,11 @@ canvas.as-pic{border-radius:14px}
 /* all pictures */
 #picsModal{width:min(1100px,100%)}
 #picsModal .modal-body{overscroll-behavior:contain}
-.pics-bar{zoom:var(--uiz);display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13.5px;color:var(--muted)}.pics-bar .ai-small{flex:1 1 260px;text-align:right}
+.pics-bar{zoom:var(--uiz);display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13.5px;color:var(--muted)}
+.pics-where{zoom:var(--uiz);margin-top:10px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:13px;color:var(--muted)}
+.pics-where>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:7px 0}.pics-where>div+div{border-top:1px solid var(--line-soft)}.pics-where span{flex:1 1 200px}.pics-where a{color:var(--leaf)}.pics-where b{color:var(--fg)}.pics-where.big{border-color:var(--gold-line)}
+.room .rm-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 0;border-top:1px solid var(--line-soft)}.rm-row span{flex:1 1 200px;display:grid;gap:3px}.rm-row small{color:var(--muted);font-size:13px;line-height:1.45}
+.confirm a.btn{text-decoration:none}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(158px * max(1,var(--uiz)))),1fr));gap:18px 12px;align-items:end;margin-top:16px}
 .ap-pic{width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:11px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;outline:1px solid var(--line);outline-offset:-1px}
 .ap.tall .ap-pic{aspect-ratio:63/88}

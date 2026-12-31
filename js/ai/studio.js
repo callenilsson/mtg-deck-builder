@@ -6,7 +6,7 @@ const AS_KINDS = [["frame", "Picture", "New art in the card's normal frame"], ["
 const AS_IDEAS = [["Make it cat themed", "Make this cat themed, but keep the original art as much as possible"], ["Fresh version", "Paint a fresh version of this art: same subject and mood, new details"], ["Darker", "Make it darker and more dramatic"], ["My photo as Magic art", ""]];
 const asName = (s, id) => { const v = verOf(s, id); return id === "card" ? "the card’s art" : id === "none" ? "scratch" : v ? v.mine ? "your picture" : `version ${v.n}` : "the card’s art"; };
 function openArt(){
-  if (!V || !V.editable) return; const s = artOf(cur().id, V.card); AS = s; asOnCard = null;
+  if (!V || !V.editable) return; picsSync(); const s = artOf(cur().id, V.card); AS = s; asOnCard = null;
   // a picture of your own that is on the card now is one of the things to start from
   const im = V.user, on = im && im.src && !s.vers.some(v => v.cid && v.cid === V.cid) && im;
   if (on){ const v = {id: uid(), n: 0, mine: true, from: "none", ask: "Your own picture", kind: V.mode, state: "ok", cid: V.cid, used: true, at: Date.now()}; s.vers.unshift(v); picKeep(v.id, im.src); s.sel = v.id; s.kind = V.mode; artSave(s); }
@@ -15,7 +15,7 @@ function openArt(){
 function closeArt(){ $("#artScrim").hidden = true; const s = AS; AS = null; if (s) artSave(s); artNews(); if (V) renderDetailParts(); }
 function asRender(){
   const s = AS, txt = $("#asText")?.value || ""; if (!verOf(s, s.sel) && s.sel !== "none") s.sel = "card";
-  $("#artModal").innerHTML = `<div class="modal-head"><h2>Create art<small>${esc(s.name.split(" // ")[0])}</small></h2><span class="ai-cost" title="What this has cost since you opened the app, roughly" hidden></span><button class="icon-btn" data-as="pics" title="All AI pictures" aria-label="All AI pictures">${I.photo}</button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
+  $("#artModal").innerHTML = `<div class="modal-head"><h2>Create art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-as="pics" title="All AI pictures" aria-label="All AI pictures">${I.photo}</button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
     <div class="as-main"><div class="as-left"><div class="as-stage" id="asStage"></div><div class="as-strip" id="asStrip" role="listbox" aria-label="What to start from"></div></div>
     <div class="ai-talk">${AI.key ? `<div class="ai-log" id="asLog" aria-live="polite"></div>
       <div class="ai-bar"><div class="as-kinds seg" role="group" aria-label="What to make">${AS_KINDS.map(([k, l, t]) => `<button data-kind="${k}" title="${t}"><i class="kd kd-${k}"></i>${l}</button>`).join("")}</div>

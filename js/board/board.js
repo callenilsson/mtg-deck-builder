@@ -14,13 +14,14 @@ function restTop(el){
 /* The cards a side can hold its place by, best first: the ones you can see from the top down, then the ones above, nearest first. */
 function placesOn(z, moved){
   const sc = scrollOf(z), seen = [], above = []; if (!sc.clientHeight) return seen;
-  const bottom = sc.getBoundingClientRect().bottom, h = HOLD[z];
+  const bottom = sc.getBoundingClientRect().bottom, h = HOLD[z], he = h && tileOf(h.u);
+  // scrolling only goes in whole pixels, so a held place can be half a pixel off: take that off here, or many quick redraws creep
+  let slip = he && he.offsetHeight ? restTop(he) - h.y : 0; if (Math.abs(slip) > 1) slip = 0;
   for (const box of sc.querySelectorAll(".box:not(.collapsed)")){
     const line = box.querySelector(".box-head").getBoundingClientRect().bottom + 8;
     for (const el of box.querySelectorAll(".cw")){
       const u = tileKey(el); if (u === moved) continue;
-      let y = restTop(el); if (y > bottom) return [...seen, ...above];
-      if (h && h.u === u && Math.abs(h.y - y) <= 1) y = h.y;      // no slow creep from rounding over many redraws
+      const y = restTop(el) - slip; if (y > bottom) return [...seen, ...above];
       if (y + el.offsetHeight > line) seen.push({u, y}); else above.unshift({u, y});
     }
   }
@@ -45,7 +46,7 @@ function holdPlace(z){
   document.querySelectorAll("#board .panel-scroll > *").forEach(e => ro.observe(e));
 }
 /* Every card keeps the height it had (its real one once drawn), so a redraw lays both lists out exactly as they were. Sizes changed: forget. */
-function tileHeights(){ return new Map([...document.querySelectorAll(TILE_SEL)].filter(e => e.offsetHeight).map(e => [tileKey(e), e.offsetHeight])); }
+function tileHeights(){ return new Map([...document.querySelectorAll(TILE_SEL)].filter(e => e.offsetHeight).map(e => { const h = e.getBoundingClientRect().height; return [tileKey(e), Math.abs(h - e.offsetHeight) < 1 ? h : e.offsetHeight]; })); }
 function forgetTileHeights(){ document.querySelectorAll(TILE_SEL).forEach(e => e.style.removeProperty("--h")); }
 let CAST = null;
 /* moved: the card that changes place itself (locked, dropped), so nothing is held by it. */

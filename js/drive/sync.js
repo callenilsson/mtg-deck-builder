@@ -91,7 +91,7 @@ async function loadPerms(){
 }
 const LIB_NAME = "MTG Deck Builder.json";
 function useMeta(m){
-  DS.canEdit = !!(m.capabilities && m.capabilities.canEdit);
+  DS.canEdit = !!(m.capabilities && m.capabilities.canEdit); if (m.size != null){ DS.size = +m.size; libCheck(); }
   // libraries made before the rename are called "Command Zone decks.json": rename them once (same file, sharing kept)
   if (/^command zone/i.test(m.name || "") && DS.canEdit && !DS.renaming){
     DS.renaming = true;

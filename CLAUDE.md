@@ -74,7 +74,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
 | play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), tokens (the tokens spread out like a hand), pick (several cards at once), versus (against another deck), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
-| ai/ | deck-text (the deck as text; the copied review prompt), gemini (key, calls, `aiKeep`, shared bits), pictures (each card's art `ART`, the drawing line `AIQ`, the button on the deck, the AI pictures page), studio (Create art, `AS`), changes (what the chat may call; checking, doing and undoing a list), chat (Ask AI, `CH`) |
+| ai/ | deck-text (the deck as text; the copied review prompt), gemini (key, calls, `aiKeep`, shared bits), pictures (each card's art `ART`, the drawing line `AIQ`, the button on the deck, the AI pictures page), drive-pics (the pictures' folder in Drive, size of the deck file, making room, the credit button), studio (Create art, `AS`), changes (what the chat may call; checking, doing and undoing a list), chat (Ask AI, `CH`) |
 
 AI (Google Gemini, straight from the browser with the user's own key; there is no server):
 - The key is typed in every time and lives only in `AI.key` (memory). Never store it, log it, put it in an address, Drive, the repo or a test; sent only to Google in a header.
@@ -87,9 +87,13 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
 - The deck chat never touches a deck. It calls `suggest_changes` / `draw_art`; the app checks every line (`changeSteps`), shows it, and does it only on Yes, with Undo (`runSteps`). Locked cards never move. In someone else's deck those tools aren't offered.
   `contents` must go back to Google exactly as it came (thought signatures), roles alternating, every functionCall answered: a failed question is taken back whole.
 - Text from the AI is escaped before it's shown (`aiMD`); `[[Card]]` becomes a button (`aiPeek`).
-- Kept on the device for a week, encrypted (`aiKeep`, IndexedDB "mtg-ai"): pictures and conversations, never the key; gone at sign-out (`aiForget`). Pictures used on a card are saved with the deck like uploads.
+- Where pictures live: every AI picture goes to the maker's own Drive, `MTG Deck Builder / AI pictures / <deck>` (drive-pics.js; files know what they are by `appProperties.mtg`, so they may be renamed and moved).
+  Only pictures used on a card are in the deck file (shared; with the scope drive.file friends can't open other files), and that file is sent whole with every save: keep it small (`LIB_BIG`, "Make room").
+  On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): conversations and pictures not in Drive yet for two months, the others a week; never the key; gone at sign-out (`aiForget`).
+- Google has no way to ask for the credit left (checked December 2026): the cost in the window is worked out, and a tap on it leads to aistudio.google.com/billing.
+- A Claude subscription can't be used inside this app (Anthropic's terms: other apps need an API key), so the chat stays on Gemini.
 - Uploading, pasting, renaming and power/toughness work without any AI. Without a key both windows offer a text to copy into another AI app.
-- Test: `dev/tests/ai.json` (fake-gemini.js stands in for Google). The real Google can't be reached from the sandbox.
+- Test: `dev/tests/ai.json`, `dev/tests/ai-drive.json` (a pretend Drive), both only "ok:" lines (fake-gemini.js stands in for Google). The real Google can't be reached from the sandbox.
 
 Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
 - Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
@@ -175,7 +179,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences, plus a safety copy
   of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them, the Google sign-in for at
   most its one hour (encrypted, `keptSign` in drive/auth.js), the game on the Play table (`mtg-play-game`, play/keep.js, one day) and AI pictures and
-  conversations (encrypted, `aiKeep`, a week), so the
+  conversations (encrypted, `aiKeep`, at most two months), so the
   phone may close the app at any time. All of it goes at sign-out. Never store decks or the sign-in readable.
 - Data must never be lost or overwritten by an older copy: decks merge by version history (data/decks.js mergeDecks);
   the same deck changed on two devices is combined card by card (merge3). Tests: dev/tests/merge.js, dev/tests/outbox.js.

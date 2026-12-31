@@ -57,7 +57,9 @@
   const free = c => { const r = tileOf(c.uid).querySelector(".ct").getBoundingClientRect(), v = scOf(c.zone).getBoundingClientRect(); return !c.locked && r.bottom > v.top + 130 && r.top < v.bottom - 30; };   // its picture shows, so it can be tapped
   // like a finger or mouse: the first tap opens the card view, the second closes it and moves the card
   async function doubleTap(u, gap = 110){
-    const r = tileOf(u).querySelector(".ct").getBoundingClientRect(), x = r.left + r.width / 2, y = Math.min(r.bottom - 6, scOf(findCard(u).zone).getBoundingClientRect().bottom - 6);
+    const r = tileOf(u).querySelector(".ct").getBoundingClientRect(), x = r.left + r.width / 2, low = Math.min(r.bottom - 6, scOf(findCard(u).zone).getBoundingClientRect().bottom - 6);
+    // neighbors still gliding to their places can lie over a part of it: like a finger, tap where you see this card
+    let y = low; for (let k = 0; k < 9 && document.elementFromPoint(x, y)?.closest(".cw")?.dataset.uid !== u; k++) y = low - (low - Math.max(r.top + 6, 60)) * k / 8;
     const send = e => (document.elementFromPoint(x, y) || document.body).dispatchEvent(e), o = {bubbles: true, cancelable: true, clientX: x, clientY: y};
     send(new MouseEvent("click", o)); await wait(gap);
     send(new PointerEvent("pointerdown", {...o, pointerType: "touch"})); send(new MouseEvent("click", o));

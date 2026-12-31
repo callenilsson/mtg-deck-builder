@@ -45,7 +45,9 @@ function aiSpend(kind, u){
   AI.spent += (Math.max(0, (u.promptTokenCount || 0) - kept) * c.in + kept * c.kept + pics * (c.pic || 0) + (Math.max(0, (u.candidatesTokenCount || 0) - pics) + (u.thoughtsTokenCount || 0)) * c.out) / 1e6;
   document.querySelectorAll(".ai-cost").forEach(e => aiCost(e));
 }
-const aiCost = e => { e.hidden = !(AI.spent > 0); e.textContent = AI.spent < .01 ? "Under $0.01" : `About $${AI.spent.toFixed(2)}`; };
+const aiCostText = () => AI.spent < .01 ? "Under $0.01" : `About $${AI.spent.toFixed(2)}`;
+/* In both windows: what was used, or just "Credit"; a tap shows where to see what is left. */
+const aiCost = e => { e.hidden = !AI.key; e.textContent = AI.spent > 0 ? aiCostText() : "Credit"; };
 const AI_NO = "Google didn’t want to make that. Say it in another way, or leave out what it could be about (real people, brands, violence).";
 const aiParts = j => { const c = (j.candidates || [])[0] || {}; return {parts: (c.content && c.content.parts) || [], finish: c.finishReason || "", block: j.promptFeedback && j.promptFeedback.blockReason}; };
 /* One picture. ratio like "4:3", size "1K" or "2K". Gives {src, text}: src is empty when Google answered in words instead. */
@@ -83,9 +85,10 @@ async function aiSend(src){
 }
 const aiInline = data => ({inlineData: {mimeType: (data.match(/^data:([^;]+)/) || [])[1] || "image/jpeg", data: data.slice(data.indexOf(",") + 1)}});
 
-/* ---------- Kept on this device for a week, so a phone closing the app doesn't lose pictures you paid for or a conversation ----------
+/* ---------- Kept on this device, so a phone closing the app doesn't lose a conversation or a picture on its way to Drive ----------
+   Two months for conversations and pictures Drive doesn't have yet; a week for pictures it has (only so they show at once).
    Encrypted with a key this browser made and never gives out; all of it goes at sign-out. The Gemini key is never in it. */
-const AI_KEEP_MS = 7 * 864e5;
+const AI_KEEP_MS = 60 * 864e5, AI_NEAR_MS = 7 * 864e5;
 const aiKeep = (() => {
   let p, last = Promise.resolve();
   const open = () => p || (p = new Promise((res, rej) => { const q = indexedDB.open("mtg-ai", 1); q.onupgradeneeded = () => q.result.createObjectStore("s"); q.onsuccess = () => res(q.result); q.onerror = () => { p = null; rej(q.error); }; }));
@@ -93,10 +96,11 @@ const aiKeep = (() => {
   const next = fn => (last = last.then(fn).catch(() => null));
   const secret = async () => { let k = await run("readonly", s => s.get("key")); if (!k){ k = await crypto.subtle.generateKey({name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]); await run("readwrite", s => s.put(k, "key")); } return k; };
   return {
-    set: (id, data) => next(async () => { const k = await secret(), iv = crypto.getRandomValues(new Uint8Array(12)), box = await crypto.subtle.encrypt({name: "AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(data))); await run("readwrite", s => s.put({at: Date.now(), iv, box}, "d|" + id)); }),
-    get: id => next(async () => { const b = await run("readonly", s => s.get("d|" + id)); if (!b || Date.now() - b.at > AI_KEEP_MS) return null; return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b.iv}, await secret(), b.box))); }),
+    set: (id, data) => next(async () => { const k = await secret(), iv = crypto.getRandomValues(new Uint8Array(12)), box = await crypto.subtle.encrypt({name: "AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(data))); await run("readwrite", s => s.put({at: Date.now(), ms: AI_KEEP_MS, iv, box}, "d|" + id)); }),
+    fade: id => next(async () => { const b = await run("readonly", s => s.get("d|" + id)); if (b) await run("readwrite", s => s.put({...b, at: Date.now(), ms: AI_NEAR_MS}, "d|" + id)); }),
+    get: id => next(async () => { const b = await run("readonly", s => s.get("d|" + id)); if (!b || Date.now() - b.at > (b.ms || AI_NEAR_MS)) return null; return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b.iv}, await secret(), b.box))); }),
     del: ids => next(() => run("readwrite", s => { for (const i of ids) s.delete("d|" + i); })),
-    old: () => next(async () => { const keys = (await run("readonly", s => s.getAllKeys())).filter(k => String(k).startsWith("d|")); for (const k of keys){ const b = await run("readonly", s => s.get(k)); if (b && Date.now() - b.at > AI_KEEP_MS) await run("readwrite", s => s.delete(k)); } }),
+    old: () => next(async () => { const keys = (await run("readonly", s => s.getAllKeys())).filter(k => String(k).startsWith("d|")); for (const k of keys){ const b = await run("readonly", s => s.get(k)); if (b && Date.now() - b.at > (b.ms || AI_NEAR_MS)) await run("readwrite", s => s.delete(k)); } }),
     wipe: () => next(() => run("readwrite", s => s.clear()))
   };
 })();

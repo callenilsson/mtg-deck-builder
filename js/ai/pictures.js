@@ -14,7 +14,7 @@ function artOf(deck, card){
 }
 /* Which card in which deck this art belongs to, as the card view wants it; null when it's gone. */
 function artSpot(s){
-  const d = S.decks[s.deck]; if (!d || d.deleted) return null; const same = c => c && c.name === s.name;
+  const d = S.decks[s.deck]; if (!d || d.deleted) return null; const same = c => c && sameName(c.name, s.name);
   if (same(d.commander)) return {kind: "commander"}; if (same(d.partner)) return {kind: "partner"};
   const c = d.cards.find(k => same(k.card) && k.zone === "deck") || d.cards.find(k => same(k.card)); if (c) return {kind: "item", uid: c.uid};
   const t = (d.tokens || []).find(k => same(k.card)); return t ? {kind: "token", uid: t.uid} : null;
@@ -23,19 +23,23 @@ function artSpot(s){
 let artLoadP = null; const artLater = new Map();
 function artSave(s){ clearTimeout(artLater.get(s.id)); artLater.set(s.id, setTimeout(() => { artLater.delete(s.id); if (ART.get(s.id) !== s) return; aiKeep.set(s.id, s); aiKeep.set("index", [...ART.values()].filter(a => a.vers.length || a.msgs.length).map(a => a.id)); }, 400)); }
 const picKeep = (id, src) => { PICS.set(id, src); aiKeep.set("pic|" + id, src); };
-async function picGet(id){ if (!PICS.has(id)){ const p = await aiKeep.get("pic|" + id); if (p) PICS.set(id, p); } return PICS.get(id) || ""; }
-/* Once, when it's first needed (or a moment after the start): what was made earlier this week. */
+async function picGet(id){
+  if (!PICS.has(id)){ let p = await aiKeep.get("pic|" + id); if (!p && (p = await picFetchDrive(id))) aiKeep.set("pic|" + id, p).then(() => aiKeep.fade("pic|" + id)); if (p) PICS.set(id, p); }
+  if (PICS.size > 60) for (const k of PICS.keys()){ if (PICS.size <= 40) break; if (k !== id && PDRV.files.has(k)) PICS.delete(k); }          // only so many in memory; Drive has them
+  return PICS.get(id) || "";
+}
+/* Once, when it's first needed (or a moment after the start): what this device kept. The rest comes from Drive (drive-pics.js). */
 function artLoad(){
   return artLoadP || (artLoadP = (async () => {
     aiKeep.old(); for (const id of (await aiKeep.get("index")) || []){
-      const s = await aiKeep.get(id), now = ART.get(id); if (!s || !Array.isArray(s.vers)) continue;
+      const s = await aiKeep.get(id), now = ART.get(id); if (!s || !Array.isArray(s.vers)) continue; s.vers.forEach(v => { if (v.gid) PDRV.files.set(v.id, v.gid); });
       for (const v of s.vers) if (v.state === "wait" || v.state === "draw"){ v.state = "err"; v.err = "The app was closed before this one was ready."; }
       if (now){ now.vers.unshift(...s.vers.filter(v => !verOf(now, v.id))); now.msgs.unshift(...s.msgs); now.refs.push(...s.refs.filter(r => !now.refs.includes(r))); if (now.sel === "card") now.sel = s.sel; } else ART.set(id, s);
     }
     artNews();
   })());
 }
-function artForget(){ AIQ.list = []; AIQ.jobs.forEach(j => j.ctl.abort()); artLater.forEach(clearTimeout); artLater.clear(); ART.clear(); PICS.clear(); AS = null; artLoadP = Promise.resolve(); artNews(); }
+function artForget(){ AIQ.list = []; AIQ.jobs.forEach(j => j.ctl.abort()); artLater.forEach(clearTimeout); artLater.clear(); ART.clear(); PICS.clear(); picsDriveForget(); AS = null; artLoadP = Promise.resolve(); artNews(); }
 
 /* ---------- drawing in the background ----------
    Ask for as many as you like: up to 20 are drawn at the same time, the rest wait in line. When Google says "slow down" fewer go at once
@@ -58,7 +62,7 @@ async function artJob(j){
   const {s, v} = j; j.ctl = new AbortController(); AIQ.jobs.add(j); v.state = "draw";
   try {
     const r = await aiPicture(await artParts(s, v), v.ratio, v.size, j.ctl.signal); if (j.ctl.signal.aborted) return;
-    if (r.src){ picKeep(v.id, r.src); v.state = "ok"; v.at = Date.now(); v.isNew = true; AIQ.max = Math.min(20, AIQ.max + 1); artReady(s, v); } else { v.state = "err"; v.err = r.text.slice(0, 400); }
+    if (r.src){ picKeep(v.id, r.src); v.state = "ok"; v.at = Date.now(); v.isNew = true; AIQ.max = Math.min(20, AIQ.max + 1); artReady(s, v); picsSync(); } else { v.state = "err"; v.err = r.text.slice(0, 400); }
   } catch (e){
     if (e.name === "AbortError") return;
     if (e.slow && ++j.tries <= 8){ v.state = "wait"; AIQ.list.unshift(j); AIQ.max = Math.max(2, Math.min(AIQ.max, AIQ.jobs.size) >> 1); AIQ.until = Math.max(AIQ.until, Date.now() + e.slow); }
@@ -67,7 +71,7 @@ async function artJob(j){
 }
 function artDrop(s, v){
   AIQ.list = AIQ.list.filter(j => j.v !== v); AIQ.jobs.forEach(j => { if (j.v === v) j.ctl.abort(); });
-  s.vers = s.vers.filter(k => k !== v); s.vers.forEach(k => { if (k.from === v.id) k.from = v.from; }); if (s.sel === v.id) s.sel = verOf(s, v.from) ? v.from : "card"; PICS.delete(v.id); aiKeep.del(["pic|" + v.id]); artSave(s); artPump();
+  s.vers = s.vers.filter(k => k !== v); s.vers.forEach(k => { if (k.from === v.id) k.from = v.from; }); if (s.sel === v.id) s.sel = verOf(s, v.from) ? v.from : "card"; PICS.delete(v.id); aiKeep.del(["pic|" + v.id]); picGone(v); artSave(s); artPump();
 }
 /* The picture a version starts from. One that isn't ready (or didn't work) hands on what it started from itself. */
 function artBase(s, id){ for (let v; (v = verOf(s, id)) && v.state !== "ok";) id = v.from; return verOf(s, id) || id === "none" ? id : "card"; }
@@ -120,19 +124,29 @@ $("#aiPill").onclick = () => openPics();
 function openPics(){ artLoad(); showScrim("#picsScrim"); picsDraw(true); }
 function picsDraw(fresh){
   const all = [...ART.values()].filter(s => s.vers.length).sort((a, b) => (b.vers.slice(-1)[0].at || 0) - (a.vers.slice(-1)[0].at || 0)), xs = all.flatMap(s => s.vers), busy = AIQ.jobs.size + AIQ.list.length, bad = xs.filter(v => v.state === "err").length;
-  const head = `<div class="modal-head"><h2>AI pictures</h2><span class="ai-cost" hidden></span><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
+  const head = `<div class="modal-head"><h2>AI pictures</h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
   const tile = (s, v) => `<div class="ap ${v.state}${v.isNew ? " new" : ""}${v.kind === "frame" ? "" : " tall"}" data-s="${esc(s.id)}" data-v="${v.id}"><button class="ap-pic" data-pc="open" title="${esc(v.ask)}">${v.state === "ok" ? `<img alt="" data-pic="${v.id}">` : v.state === "err" ? `<span class="ap-err">${esc(v.err)}</span>` : `<span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span>`}</button>
     <b class="ap-nm">${esc(s.name.split(" // ")[0])}${s.deck !== (cur() || {}).id && S.decks[s.deck] ? `<small>${esc(displayName(S.decks[s.deck]))}</small>` : ""}</b><div class="ap-row">${v.state === "ok" ? `<button class="btn sm" data-pc="use">${v.used ? "✓ On the card" : "Use on card"}</button>` : v.state === "err" ? `<button class="btn sm" data-pc="again">Try again</button>` : ""}<button class="icon-btn" data-pc="drop" title="Throw away" aria-label="Throw away">${I.trash}</button></div></div>`;
   const body = !xs.length ? `<p class="ai-none">No pictures yet. Open a card and press <b>Create art</b>, or ask the deck chat for art on many cards at once.</p>`
-    : `<div class="pics-bar"><span>${[busy && `${busy} being drawn`, xs.filter(v => v.state === "ok").length + " ready", bad && `${bad} didn’t work`].filter(Boolean).join(" · ")}</span>${bad > 1 ? `<button class="btn sm" data-pc="allagain">Try those ${bad} again</button>` : ""}<span class="ai-small">Kept on this device for a week. The ones you use on a card are saved with your deck.</span></div>`
+    : `<div class="pics-bar"><span>${[busy && `${busy} being drawn`, xs.filter(v => v.state === "ok").length + " ready", bad && `${bad} didn’t work`].filter(Boolean).join(" · ")}</span>${bad > 1 ? `<button class="btn sm" data-pc="allagain">Try those ${bad} again</button>` : ""}</div>${picsWhere(xs)}`
     + `<div class="pics">${all.map(s => s.vers.filter(v => !v.mine).map(v => tile(s, v)).join("")).join("")}</div>`;
-  const m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state, v.used])])) + busy; if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
+  const m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state, v.used, !!v.gid])])) + busy + PDRV.err + picsDriveOn() + Math.round((DS.size || 0) / 1e5); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
   m.innerHTML = `${head}<div class="modal-body">${body}</div>`; m.querySelector(".modal-body").scrollTop = top; m.querySelectorAll(".ai-cost").forEach(aiCost); picFill(m);
 }
+/* Where they are, how much room they take, and how to get rid of what you don't need. */
+function picsWhere(xs){
+  const up = xs.filter(v => v.gid), wait = xs.filter(v => v.state === "ok" && !v.gid && !v.mine).length, spare = xs.filter(v => v.state === "ok" && !v.used && !v.mine).length, lib = libBytes(), dir = PDRV.dirs.get("pics"), on = driveUsable();
+  if (dir) dir.then(id => { const l = $("#picsModal [data-picdir]"); if (l) l.href = `https://drive.google.com/drive/folders/${id}`; }).catch(() => {});
+  return `<div class="pics-where${lib > LIB_BIG ? " big" : ""}"><div><span>${!on ? "On this device" : `In your <a data-picdir href="https://drive.google.com/drive/search?q=${encodeURIComponent("AI pictures")}" target="_blank" rel="noopener">Google Drive ↗</a>: ${mb(up.reduce((a, v) => a + (v.bytes || 0), 0))}`}${on && wait ? ` · ${wait} ${picsDriveOn() ? "on the way" : "waiting until you sign in"}` : ""}</span>${spare ? `<button class="btn sm" data-pc="clear">Throw away ${spare} unused</button>` : ""}</div>
+    <div><span>${lib > LIB_BIG ? `<b>The deck file is getting big (${mb(lib)}).</b> It holds the pictures on your cards and is sent with every save.` : `On your cards, saved in the deck file: ${mb(lib)}`}</span><button class="btn sm" data-openroom>Make room</button></div>${PDRV.err ? `<div><span>${esc(PDRV.err)}</span></div>` : ""}</div>`;
+}
 /* Shows the pictures that are kept on this device; those already in memory at once, without a blink. */
-function picFill(root){ root.querySelectorAll("img[data-pic]:not([src])").forEach(im => { const id = im.dataset.pic, p = PICS.get(id) || IMG.get(id); if (p) im.src = p; else picGet(id).then(q => { if (q) im.src = q; else im.replaceWith(Object.assign(document.createElement("span"), {className: "ap-err", textContent: "No longer on this device"})); }); }); }
+const picEye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ picEye.unobserve(e.target); picLoad(e.target); } }), {rootMargin: "300px"});          // only what you scroll to is fetched
+function picFill(root){ root.querySelectorAll("img[data-pic]:not([src])").forEach(im => { const p = PICS.get(im.dataset.pic); if (p) im.src = p; else picEye.observe(im); }); }
+function picLoad(im){ picGet(im.dataset.pic).then(q => { if (q) im.src = q; else im.replaceWith(Object.assign(document.createElement("span"), {className: "ap-err", textContent: picsDriveOn() || !driveUsable() ? "Can’t be loaded" : "Sign in to see it"})); }); }
 $("#picsModal").addEventListener("click", async e => {
   if (e.target.closest("[data-close]")){ closePics(); return; } const b = e.target.closest("[data-pc]"); if (!b) return; const a = b.dataset.pc;
+  if (a === "clear"){ const l = artAll().filter(x => x.v.state === "ok" && !x.v.used && !x.v.mine); confirmTwice([{title: `Throw away ${l.length} pictures?`, text: "Every picture that isn’t on a card. They stay in the trash of your Google Drive for 30 days.", yes: "Throw away"}], () => l.forEach(x => artDrop(x.s, x.v))); return; }
   if (a === "allagain"){ if (!AI.key){ toast("Open a card’s Create art or the deck chat and connect your key first."); return; } artAll().forEach(({s, v}) => artAgain(s, v)); return; }
   const t = b.closest(".ap"), s = ART.get(t.dataset.s), v = s && verOf(s, t.dataset.v); if (!v) return;
   if (a === "drop"){ artDrop(s, v); picsDraw(); return; }
@@ -163,5 +177,5 @@ async function artOnOpen(s, v){
   const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return;
   artUsed(s, v); s.vers.forEach(k => { if (k.cid === V.cid) k.cid = null; }); v.cid = V.cid; toast("On the card. Move or zoom it if you like, then press Save changes");
 }
-function artUsed(s, v){ s.vers.forEach(k => { k.used = k === v; }); v.isNew = false; artSave(s); }
+function artUsed(s, v){ s.vers.forEach(k => { if (!!k.used !== (k === v)) picMark(k, k === v); k.used = k === v; }); v.isNew = false; artSave(s); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ aiAwake = null; artPump(); } });

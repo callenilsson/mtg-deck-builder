@@ -55,16 +55,16 @@ async function buildCust(v, s){
     if (s.mode === "full") await manaReady();
     const keep = V; V = {...v, ...s, user, base, drawCard: s.custBase};
     try { compose(cv.getContext("2d"), false); } finally { V = keep; }
-    const data = cv.toDataURL("image/jpeg", 0.93);
+    const data = cv.toDataURL("image/jpeg", .88);
     key = "img_" + uid(); IMG.set(key, data); await idb.set(key, data);
   }
-  // keep your picture on its own (at most 1600 px), so the version can move to another printing later
+  // keep your picture on its own (at most 1400 px), so the version can move to another printing later
   let artKey = s.userKey;
   if (s.user && !artKey){
-    const sc = Math.min(1, 1600 / Math.max(s.user.width, s.user.height)), c2 = document.createElement("canvas");
+    const sc = Math.min(1, 1400 / Math.max(s.user.width, s.user.height)), c2 = document.createElement("canvas");
     c2.width = Math.round(s.user.width * sc); c2.height = Math.round(s.user.height * sc);
     const x = c2.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(s.user, 0, 0, c2.width, c2.height);
-    try { const art = c2.toDataURL("image/jpeg", .9); artKey = "art_" + uid(); IMG.set(artKey, art); await idb.set(artKey, art); } catch { artKey = null; }
+    try { const art = c2.toDataURL("image/jpeg", .85); artKey = "art_" + uid(); IMG.set(artKey, art); await idb.set(artKey, art); } catch { artKey = null; }
   }
   return {cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box],
           base: plainPrint(s.custBase), ...(s.legacy ? {legacy: true} : {})};

@@ -8,7 +8,7 @@ function signedInAs(user){
     DS.me = {id: DS.user.permissionId, name: DS.user.displayName, photo: DS.user.photoLink || ""};
     LAST_ME = DS.me; try { if (CLOUD()) localStorage.removeItem("command-zone-me"); else localStorage.setItem("command-zone-me", JSON.stringify(DS.me)); } catch {}
   }
-  render();
+  render(); setTimeout(picsSync, 2500);
 }
 async function driveConnect(){
   const p = requestToken();                          // opened straight from the click
@@ -160,6 +160,7 @@ function syncPopHTML(){
     rows.push(["Signed in", `${esc((me && me.name) || "Google")} · ${min > 10 ? `good for ${min} more min` : `renews on your next tap (${min} min left)`}`]);
   }
   if (DS.file) rows.push(["Library", `${DS.link ? `<a href="${esc(DS.link)}" target="_blank" rel="noopener" title="Open in Google Drive (to share it: Share there)">${esc(DS.file.name)} ↗</a>` : esc(DS.file.name)}${DS.token ? ` <span class="drv-role ${DS.canEdit ? "ed" : "vw"}">${DS.canEdit ? "Editor" : "View only"}</span>` : ""}`]);
+  if (DS.token && DS.size > 1e6) rows.push(["Size", `${mb(DS.size)}${DS.size > LIB_BIG ? ` · <button class="link-btn" data-openroom>Make room</button>` : ""}`]);
   return `<div class="sp-head">${syncIcon(s.k)}<b>${head}</b></div><p>${what}</p>
     ${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : ""}
     ${DS.log && DS.log.length ? `<div class="sp-log"><span>Recent</span>${DS.log.slice(0, 5).map(x => `<div><time>${clockText(x.t)}</time>${esc(x.msg)}</div>`).join("")}</div>` : ""}

@@ -51,7 +51,7 @@ function initGoogle(){
   loadScript("https://accounts.google.com/gsi/client").then(() => {
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: GDRIVE.clientId, scope: "https://www.googleapis.com/auth/drive.file",
-      callback: r => { const w = tokWait; tokWait = null; if (r.error){ w && w.rej(new Error(r.error)); return; } DS.token = r.access_token; DS.exp = Date.now() + (+r.expires_in || 3600) * 1000; keptSign.save(); w && w.res(DS.token); },
+      callback: r => { const w = tokWait; tokWait = null; if (r.error){ w && w.rej(new Error(r.error)); return; } if (DS.user) setTimeout(picsSync, 1500); DS.token = r.access_token; DS.exp = Date.now() + (+r.expires_in || 3600) * 1000; keptSign.save(); w && w.res(DS.token); },
       error_callback: e => { const w = tokWait; tokWait = null; w && w.rej(new Error(e && e.type === "popup_closed" ? "Sign-in was closed." : "Couldn’t open Google sign-in. Allow pop-ups for this site.")); }
     });
     renderDrive();
