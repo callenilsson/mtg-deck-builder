@@ -77,12 +77,15 @@ function markDock(){
   const open = isDock() && panelOpen(), p = $("#dockPanel"); if (p){ p.classList.toggle("on", open); p.setAttribute("aria-expanded", String(open)); }
 }
 $("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) setMini(panelOpen()); });
-/* What doesn't fit steps aside: the extra tools, "/100", the cloud (a dot on Decks shows trouble instead), the words, the count. */
-const DOCK_TIGHT = ["k1", "k2", "k3", "k4", "k5"];
+/* What doesn't fit steps aside: the extra tools, air between the buttons, "/100", the cloud (a dot on Decks shows trouble instead), the words, the count.
+   Decided at 100%: a bigger interface never takes a button away (the owner's wish). The bar then grows as far as there is room, and no further. */
+const DOCK_TIGHT = ["k1", "ks", "k2", "k3", "k4", "k5"];
 function fitDock(){
   const dock = $("#dock"); if (!dock.clientWidth) return document.documentElement.style.setProperty("--dockH", "0px");
   dock.classList.remove(...DOCK_TIGHT);
-  for (const c of DOCK_TIGHT){ if (!over(dock)) break; dock.classList.add(c); }
+  const want = Math.max(.7, Math.min(1.4, (+UI.uiz || 100) / 100)), base = Math.min(1, want), zoom = z => dock.style.setProperty("--dkz", z);
+  zoom(base); for (const c of DOCK_TIGHT){ if (!over(dock)) break; dock.classList.add(c); }
+  if (want > base){ zoom(want); if (over(dock)) dock.classList.add("ks"); for (let z = want; over(dock) && z > base;) zoom(z = Math.max(base, z * Math.min(.995, dock.clientWidth / dock.scrollWidth))); }
   document.body.classList.toggle("dockacts", !dock.classList.contains("k1"));          // the tools fit in the bar: then they aren't in the commander panel too
   document.documentElement.style.setProperty("--dockH", Math.round(dock.getBoundingClientRect().height) + "px");   // messages at the bottom sit above it
 }

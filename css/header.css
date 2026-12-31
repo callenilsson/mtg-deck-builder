@@ -49,7 +49,7 @@ body.compact #top.mini .r-thumb img{width:36px}
 body.compact #top.mini .r-acts{gap:3px;margin:0;padding:0;border:0}
 body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;height:31px}
 body.compact .pane-grip{display:block!important}
-body.compact #top.mini + #topGrip,body.drawer #topGrip{display:none!important}
+body.compact #top.mini + #topGrip{display:none!important}
 /* phones held sideways (the card view: card-view.css) */
 @media (orientation:landscape) and (max-height:500px){
   #detailScrim{place-items:stretch}

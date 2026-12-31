@@ -66,6 +66,6 @@ function applyUiZoom(){
   document.documentElement.style.setProperty("--uiz", z); forgetTileHeights();
   $("#uiZoomVal").textContent = Math.round(z * 100) + "%";
   document.querySelectorAll("[data-ustep]").forEach(b => b.disabled = +b.dataset.ustep < 0 ? z <= .4 : z >= 2);
-  if (V) layoutFlow();
+  fitDock(); if (V) layoutFlow();
 }
 $("#uiZoomVal").addEventListener("dblclick", () => { UI.uiz = 100; keepAnchors(applyUiZoom); saveUI(); });

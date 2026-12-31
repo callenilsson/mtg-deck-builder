@@ -25,7 +25,9 @@ const PANE = {min: 250, wide: 640, def: 316};
 const paneCap = () => Math.max(innerWidth * .65, Math.min(560, innerWidth - 150));
 /* Dragged wide, the panel uses the room: commander and count on the left, the stats beside them in columns (commander-panel.css) */
 new ResizeObserver(() => { const t = $("#top"); t.classList.toggle("wide", !t.classList.contains("mini") && !isPhone() && t.clientWidth >= PANE.wide); }).observe($("#top"));
-function applyPanes(){ document.documentElement.style.setProperty("--topW", Math.max(PANE.min, UI.topW || PANE.def) + "px"); }
+/* On phones the panel lies over the cards and has a width of its own (UI.drawW, in screen pixels), nearly up to the whole screen: a strip of the cards stays, to tap it away */
+const DRAW = {min: 240, left: 18};
+function applyPanes(){ const r = document.documentElement.style; if (UI.drawW){ r.setProperty("--drawW", Math.max(DRAW.min, UI.drawW) + "px"); r.setProperty("--drawM", DRAW.left + "px"); } else { r.removeProperty("--drawW"); r.removeProperty("--drawM"); } document.documentElement.style.setProperty("--topW", Math.max(PANE.min, UI.topW || PANE.def) + "px"); }
 (() => {
   const g = $("#topGrip"); let on = false, want = 0, raf = 0, grab = null;
   g.addEventListener("pointerdown", e => {
@@ -36,12 +38,13 @@ function applyPanes(){ document.documentElement.style.setProperty("--topW", Math
   });
   g.addEventListener("pointermove", e => {
     if (!on || !grab) return;
+    if (isPhone()){ want = Math.round(Math.max(DRAW.min, Math.min(innerWidth - DRAW.left, grab.w * grab.scale + e.clientX - grab.x))); if (!raf) raf = requestAnimationFrame(() => { raf = 0; UI.drawW = want; applyPanes(); }); return; }
     want = Math.round(Math.max(PANE.min, Math.min(grab.max, grab.w + (e.clientX - grab.x) / grab.scale)));
     if (!raf) raf = requestAnimationFrame(() => { raf = 0; splitFlip(() => { UI.topW = want; applyPanes(); }); });
   });
   const end = () => { if (!on) return; on = false; g.classList.remove("on"); document.body.classList.remove("pane-resizing"); saveUI(); updateZoomMax(); const d = cur(); if (d && d.commander) renderRail(d); };
   g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
-  g.addEventListener("dblclick", () => { splitFlip(() => { delete UI.topW; applyPanes(); }); saveUI(); });
+  g.addEventListener("dblclick", () => { splitFlip(() => { delete UI[isPhone() ? "drawW" : "topW"]; applyPanes(); }); saveUI(); });
 })();
 applyPanes();
 function applySplit(){ $("#board").style.setProperty("--sp", (UI.split * 100).toFixed(2) + "%"); }
