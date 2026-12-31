@@ -1,5 +1,5 @@
 "use strict";
-/* AI pictures in Google Drive: every picture goes to MTG Deck Builder / AI pictures / who made it / deck, so it stays, is there on all your devices, and never weighs
+/* Your pictures in Google Drive, made by AI or uploaded: every one goes to MTG Deck Builder / Pictures / person / deck, so it stays, is there on all your devices, and never weighs
    on the shared deck file. The folder is the library owner's; friends it is shared with get their own folder in it
    (once they've pointed the app to it, see picsJoin). Nobody's pictures go anywhere else: until then they wait on the device. Also: how big the deck file is, and making room in it. */
 /* The app may only see files it made itself (scope drive.file); it knows them by their appProperties "mtg", so you may rename and move them freely. */
@@ -12,15 +12,15 @@ function driveDir(role, name, parent, from){
     const q = `mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners and appProperties has { key='mtg' and value='${role}' }`, f = ((await driveJson(`${DFILES}?q=${encodeURIComponent(q)}&orderBy=createdTime&pageSize=5&fields=files(id,name,parents)`)).files || [])[0];
     // still where the app used to put it: to its new place (somewhere else = you moved it there: it stays)
     if (f && from && from !== parent && (f.parents || [])[0] === from) await dfetch(`${DFILES}/${f.id}?addParents=${parent}&removeParents=${from}&fields=id`, {method: "PATCH", headers: jsonHead, body: "{}"});
-    if (f){ if (role.startsWith("deck-") && f.name !== name) dfetch(`${DFILES}/${f.id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({name})}).catch(() => {}); return f.id; }
+    if (f){ if ((role.startsWith("deck-") && f.name !== name) || f.name === "AI pictures") dfetch(`${DFILES}/${f.id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({name})}).catch(() => {}); return f.id; }
     return (await driveJson(`${DFILES}?fields=id`, {method: "POST", headers: jsonHead, body: JSON.stringify({name, mimeType: "application/vnd.google-apps.folder", appProperties: {mtg: role}, ...(parent ? {parents: [parent]} : {})})})).id;
   })().catch(e => { PDRV.dirs.delete(role); throw e; }));
   return PDRV.dirs.get(role);
 }
 const ownLibrary = () => !!(DS.owner && DS.owner.me);
-/* The library owner's AI pictures folder; the others are told where it is through the deck file. */
+/* The library owner's Pictures folder; the others are told where it is through the deck file. */
 async function ownPicsDir(){
-  const root = await driveDir("root", "MTG Deck Builder"), pics = await driveDir("pics", "AI pictures", root);
+  const root = await driveDir("root", "MTG Deck Builder"), pics = await driveDir("pics", "Pictures", root);
   tidyLibrary(root); if (DS.canEdit && DS.picsDir !== pics){ DS.picsDir = pics; driveSchedule(); } return pics;
 }
 /* For everybody else: that shared folder, once this person has shown it to the app (Google asks for that) and may add to it. */
@@ -44,8 +44,8 @@ async function picsJoin(){
   try {
     await loadPicker(); const G = google.picker, view = own => { const v = new G.DocsView(G.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes("application/vnd.google-apps.folder"); return own ? v.setFileIds(DS.picsDir) : v.setOwnedByMe(false); }, pb = new G.PickerBuilder();
     if (DS.user && DS.user.emailAddress) pb.setAuthUser(DS.user.emailAddress);
-    pb.addView(view(true)).addView(view(false)).setOAuthToken(DS.token).setDeveloperKey(GDRIVE.apiKey).setAppId(GDRIVE.appId).setOrigin(location.protocol + "//" + location.host).setTitle("Pick the folder “AI pictures”")
-      .setCallback(d => { if (d.action !== G.Action.PICKED || !d.docs || !d.docs[0]) return; if (d.docs[0].id !== DS.picsDir){ toast("That’s another folder. Pick the one called AI pictures"); return; } picsJoined(); }).build().setVisible(true);
+    pb.addView(view(true)).addView(view(false)).setOAuthToken(DS.token).setDeveloperKey(GDRIVE.apiKey).setAppId(GDRIVE.appId).setOrigin(location.protocol + "//" + location.host).setTitle("Pick the folder “Pictures”")
+      .setCallback(d => { if (d.action !== G.Action.PICKED || !d.docs || !d.docs[0]) return; if (d.docs[0].id !== DS.picsDir){ toast("That’s another folder. Pick the one called Pictures"); return; } picsJoined(); }).build().setVisible(true);
   } catch (e){ toast("Couldn’t open the Google folder chooser. " + (e.message || "")); }
 }
 async function picsJoined(){
@@ -68,7 +68,7 @@ const cutBytes = (t, max) => { let s = String(t); while (new TextEncoder().encod
 async function picUpload(s, v){
   const src = await picGet(v.id); if (!src) { v.lost = true; return; }
   const blob = await (await fetch(src)).blob(), dir = await deckDir(s.deck), bd = "cz" + uid(), nm = aiFront(s.name);
-  const meta = {name: `${nm} ${v.n}.${blob.type === "image/png" ? "png" : "jpg"}`.replace(/[\/\\:*?"<>|]/g, " "), parents: [dir], description: v.ask.slice(0, 2000), appProperties: {mtg: "pic", v: v.id, d: s.deck, c: cutBytes(nm, 110), n: String(v.n), k: v.kind, f: v.from, ...(v.used ? {u: "1"} : {})}};
+  const meta = {name: `${nm}${v.mine ? " own" : ""} ${v.n}.${blob.type === "image/png" ? "png" : "jpg"}`.replace(/[\/\\:*?"<>|]/g, " "), parents: [dir], description: v.ask.slice(0, 2000), appProperties: {mtg: "pic", v: v.id, d: s.deck, c: cutBytes(nm, 110), n: String(v.n), k: v.kind, f: v.from, ...(v.used ? {u: "1"} : {}), ...(v.mine ? {m: "1"} : {}), ...(v.cid ? {i: v.cid} : {})}};
   const body = new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: ${blob.type || "image/jpeg"}\r\n\r\n`, blob, `\r\n--${bd}--`]);
   const f = await driveJson("/upload/drive/v3/files?uploadType=multipart&fields=id,size", {method: "POST", headers: {"Content-Type": `multipart/related; boundary=${bd}`}, body});
   v.gid = f.id; v.bytes = +f.size || blob.size; PDRV.files.set(v.id, f.id); if (!verOf(s, v.id)) picGone(v); else { artSave(s); aiKeep.fade("pic|" + v.id); }          // (thrown away while it was on its way)
@@ -83,7 +83,7 @@ async function picsList(){
   for (const f of all){
     const p = f.appProperties || {}; if (!p.v || !p.d || !p.c || PDRV.gone.has(f.id)) continue; PDRV.files.set(p.v, f.id); const id = artKey(p.d, p.c); let s = ART.get(id);
     if (!s){ const d = S.decks[p.d], own = d && !d.deleted && inThisDeck(d, p.c); s = {id, deck: p.d, name: own ? own.name : p.c, msgs: [], vers: [], refs: [], sel: "card", kind: "frame", card: own ? plainPrint(own) : null}; ART.set(id, s); }
-    let v = verOf(s, p.v); if (!v){ v = {id: p.v, n: +p.n || 1, from: p.f || "card", ask: f.description || "", kind: p.k || "frame", refs: [], state: "ok", at: Date.parse(f.createdTime) || 0, used: p.u === "1"}; s.vers.push(v); s.vers.sort((a, b) => a.n - b.n || (a.at || 0) - (b.at || 0)); }
+    let v = verOf(s, p.v); if (!v){ v = {id: p.v, n: +p.n || 1, from: p.f || "card", ask: f.description || "", kind: p.k || "frame", refs: [], state: "ok", at: Date.parse(f.createdTime) || 0, used: p.u === "1", ...(p.m === "1" ? {mine: true} : {}), ...(p.i ? {cid: p.i} : {})}; s.vers.push(v); s.vers.sort((a, b) => !!b.mine - !!a.mine || a.n - b.n || (a.at || 0) - (b.at || 0)); }
     v.gid = f.id; v.bytes = +f.size || 0;
   }
   // thrown away on another device, or by you in Drive
@@ -98,10 +98,36 @@ async function picsSync(){
     await artLoad(); if (!PDRV.gone) PDRV.gone = new Set((await aiKeep.get("gone")) || []);
     if (!PDRV.listed){ await picsList(); if (ownLibrary()) await ownPicsDir(); else await sharedPicsDir(); if (!PDRV.join && artAll().some(x => x.v.gid)){ await personDir(); await decksHome(); } artNews(); }
     for (const g of [...PDRV.gone]){ try { await dfetch(`${DFILES}/${g}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({trashed: true})}); } catch (e){ if (e.status !== 404 && e.status !== 403) throw e; } PDRV.gone.delete(g); aiKeep.set("gone", [...PDRV.gone]); }
-    for (let x; (x = artAll().find(x => x.v.state === "ok" && !x.v.gid && !x.v.mine && !x.v.lost));) await picUpload(x.s, x.v);
+    const marks = !PDRV.old && !PDRV.join && await ownBackfill();
+    for (let x; (x = artAll().find(x => x.v.state === "ok" && !x.v.gid && !x.v.lost));) await picUpload(x.s, x.v);
+    if (marks){ await dfetch(`${DFILES}/${marks}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({appProperties: {old: "1"}})}); PDRV.old = true; }
     PDRV.err = "";
   } catch (e){ ok = false; PDRV.err = e.message === "reconnect" || e.join ? "" : /storageQuota|quotaExceeded/i.test((e.reason || "") + e.message) ? "Your Google Drive is full, so new pictures only stay on this device." : "Google Drive isn’t answering. New pictures are safe on this device and go there by themselves."; if (e.message !== "reconnect") PDRV.t = setTimeout(() => { if (e.join) PDRV.person = null; picsSync(); }, 60e3); }
   PDRV.busy = false; if (!$("#picsScrim").hidden) picsDraw(); if (PDRV.again){ PDRV.again = false; if (ok) picsSync(); }
+}
+/* ---------- pictures you uploaded yourself ---------- */
+/* Adds one to the card's pictures (at most 2560 px, without where a photo was taken). cid: the version of the card it is on. */
+async function ownPicAdd(deck, card, cid, kind, src, used){
+  const s = artOf(deck, card); if (s.vers.some(v => v.mine && v.cid === cid && v.len === src.length)) return null;
+  s.vers.forEach(k => { if (k.cid === cid) k.cid = null; if (used && k.used){ k.used = false; picMark(k, false); } });
+  const v = {id: uid(), n: Math.max(0, ...s.vers.filter(v => v.mine).map(v => v.n || 0)) + 1, mine: true, from: "none", ask: "Uploaded", kind, state: "ok", cid, len: src.length, used, at: Date.now()};
+  picKeep(v.id, src.startsWith("data:image/png") && src.length < 3e6 ? src : await aiSend(src, 2560, .9)); s.vers.unshift(v); artSave(s); return v;
+}
+/* A card was saved: the pictures uploaded for it join the others. */
+async function ownPics(v, chosen){
+  const d = cur(), own = v.own; if (!own || !d) return; v.own = null;
+  for (const k of v.custs) if (own[k.cid]) try { await ownPicAdd(d.id, k.custBase, k.cid, k.mode, own[k.cid], !!chosen && chosen.cid === k.cid); } catch {}
+  artNews(); picsSync();
+}
+/* Once per person: pictures uploaded before there was a folder for them. Gives the folder to mark when they are all there. */
+async function ownBackfill(){
+  if (!ownDecks().some(d => cardsWithArt(d).length)) return null;
+  const dir = await personDir(), f = await driveJson(`${DFILES}/${dir}?fields=appProperties`); if (f.appProperties && f.appProperties.old === "1"){ PDRV.old = true; return null; }
+  for (const d of ownDecks()) for (const c of cardsWithArt(d)) for (const k of c.custs || [c.cust]){
+    const cid = k && (k.cid || k.key), src = k && k.artKey && IMG.get(k.artKey), s = ART.get(artKey(d.id, c.name)); if (!src || (s && s.vers.some(v => v.cid === cid || (v.used && !v.mine && !v.cid)))) continue;
+    try { await ownPicAdd(d.id, plainPrint(k.base || c), cid, k.mode || "frame", src, !!c.custom && (c.custom.cid || c.custom.key) === cid); } catch {}
+  }
+  return dir;
 }
 /* Marks in Drive which picture is on the card, so your other devices know. */
 const picMark = (v, on) => { if (v.gid && picsDriveOn()) dfetch(`${DFILES}/${v.gid}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({appProperties: {u: on ? "1" : null}})}).catch(() => {}); };
@@ -109,7 +135,7 @@ async function picFetchDrive(id){
   const g = PDRV.files.get(id); if (!g || !picsDriveOn()) return "";
   try { const src = await fileUrl(await (await dfetch(`${DFILES}/${g}?alt=media`)).blob()); return src.startsWith("data:image/") ? src : src.replace(/^data:[^;,]*/, "data:image/jpeg"); } catch { return ""; }
 }
-function picsDriveForget(){ clearTimeout(PDRV.t); Object.assign(PDRV, {dirs: new Map(), files: new Map(), gone: null, again: false, err: "", listed: false, person: null, join: false}); tidied = false; }
+function picsDriveForget(){ clearTimeout(PDRV.t); Object.assign(PDRV, {dirs: new Map(), files: new Map(), gone: null, again: false, err: "", listed: false, person: null, join: false, old: false}); tidied = false; }
 
 /* ---------- how big it all is, and making room ---------- */
 const mb = b => b >= 9.95e6 ? `${Math.round(b / 1e6)} MB` : b >= 1e5 ? `${(b / 1e6).toFixed(1)} MB` : b > 0 ? "under 0.1 MB" : "0 MB";
@@ -146,7 +172,7 @@ async function shrinkPics(tell){
   return now.size;
 }
 /* Once, when the deck file has become big; again only when it doubled since. */
-function libCheck(){ const b = DS.size || 0; if (b < LIB_BIG){ if (UI.libBig){ UI.libBig = 0; saveUI(); } return; } if (!DS.canEdit || (UI.libBig && b < UI.libBig * 2)) return; UI.libBig = b; saveUI(); toast(`The deck file is ${mb(b)} because of the pictures on your cards. Make room under AI pictures`); }
+function libCheck(){ const b = DS.size || 0; if (b < LIB_BIG){ if (UI.libBig){ UI.libBig = 0; saveUI(); } return; } if (!DS.canEdit || (UI.libBig && b < UI.libBig * 2)) return; UI.libBig = b; saveUI(); toast(`The deck file is ${mb(b)} because of the pictures on your cards. Make room: tap the cloud`); }
 
 /* ---------- what's left at Google ----------
    Google gives no app your balance (there is no request for it); its own page shows it. */
@@ -154,4 +180,4 @@ function openBalance(){
   C = {report: true}; $("#confirmModal").innerHTML = `<div class="modal-body"><h2>Your credit at Google</h2><p>Google doesn’t let apps read what you have left. Its own page always shows it: your monthly credit, when it runs out, and your own money.</p><p>${AI.spent > 0 ? `Since you opened the app: ${aiCostText().toLowerCase()}, worked out from Google’s prices.` : "Nothing used since you opened the app."}</p>
     <div class="row"><button class="btn" data-c="no">Close</button><a class="btn primary" href="https://aistudio.google.com/billing" target="_blank" rel="noopener">See what’s left ↗</a></div></div>`; showScrim("#confirmScrim");
 }
-document.addEventListener("click", e => { if (e.target.closest(".ai-cost")) openBalance(); else if (e.target.closest("[data-openroom]")) openRoom(); else if (e.target.closest("[data-picsjoin]")) picsJoin(); });
+document.addEventListener("click", e => { if (e.target.closest(".ai-cost")) openBalance(); else if (e.target.closest("[data-openroom]")) openRoom(); else if (e.target.closest("[data-picsjoin]")) picsJoin(); else if (e.target.closest("[data-openpics]")){ closeSyncPop(); openPics(); } });

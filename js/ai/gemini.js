@@ -78,10 +78,10 @@ async function aiWords({system, contents, tools, signal, onText}){
   return {parts, text, calls: parts.filter(p => p.functionCall).map(p => p.functionCall)};
 }
 /* A picture on its way to Google: at most 1536 px, as JPEG (which also leaves out where a photo was taken). */
-async function aiSend(src){
-  const im = await loadImage(src), s = Math.min(1, 1536 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
+async function aiSend(src, max = 1536, q = .92){
+  const im = await loadImage(src), s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
   cv.width = Math.max(1, Math.round(im.naturalWidth * s)); cv.height = Math.max(1, Math.round(im.naturalHeight * s)); const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, cv.width, cv.height);
-  return cv.toDataURL("image/jpeg", .92);
+  return cv.toDataURL("image/jpeg", q);
 }
 const aiInline = data => ({inlineData: {mimeType: (data.match(/^data:([^;]+)/) || [])[1] || "image/jpeg", data: data.slice(data.indexOf(",") + 1)}});
 

@@ -149,6 +149,7 @@ function syncPopHTML(){
     rows.push(["Signed in", `${esc((me && me.name) || "Google")} · ${min > 10 ? `good for ${min} more min` : `renews on your next tap (${min} min left)`}`]);
   }
   if (DS.file) rows.push(["Library", `${DS.link ? `<a href="${esc(DS.link)}" target="_blank" rel="noopener" title="Open in Google Drive (to share it: Share there)">${esc(DS.file.name)} ↗</a>` : esc(DS.file.name)}${DS.token ? ` <span class="drv-role ${DS.canEdit ? "ed" : "vw"}">${DS.canEdit ? "Editor" : "View only"}</span>` : ""}`]);
+  if (DS.token && DS.loaded) rows.push(["Pictures", `<button class="link-btn" data-openpics>See all pictures</button>`]);
   if (DS.token && DS.size > 1e6) rows.push(["Size", `${mb(DS.size)}${DS.size > LIB_BIG ? ` · <button class="link-btn" data-openroom>Make room</button>` : ""}`]);
   return `<div class="sp-head">${syncIcon(s.k)}<b>${head}</b></div><p>${what}</p>
     ${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : ""}

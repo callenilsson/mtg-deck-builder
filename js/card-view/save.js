@@ -78,6 +78,7 @@ async function buildViewCard(v){
     const e = entries()[v.fi];
     const chosen = e && e.t === "c" ? custs.find(c => c.cid === e.cid) : null;
     const baseOf = chosen ? v.custs.find(s => s.cid === chosen.cid).custBase : (e && e.t === "p" ? e.p : v.card);
+    ownPics(v, chosen);
     const ch = (viewTarget(v) || {}).cheap || CHEAP_MEM[baseOf.name];
     return {card: {...plainPrint(baseOf), ...(ch && usesCheapest(baseOf) ? {cheap: ch} : {}), ...(chosen ? {custom: {key: chosen.key, name: chosen.name || null, cid: chosen.cid, ...(chosen.pt ? {pt: chosen.pt} : {})}} : {}), ...(custs.length ? {custs} : {})}, custs, chosen};
   } catch { toast("Couldn’t build your custom card (an image didn’t load). Try again."); return null; }

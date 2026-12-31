@@ -31,7 +31,8 @@ function newVersion(){
   else { ensureCust(); setTimeout(() => $("#artName2")?.focus(), 50); }
 }
 const fileUrl = file => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
-const useUserFile = async file => useUserPicture(await fileUrl(file));
+/* From a file, pasted or dropped. Once the card is saved, the picture itself goes to your folder in Drive too (ownPics). */
+const useUserFile = async file => { const url = await fileUrl(file); await useUserPicture(url); if (V && V.cid && V.user && V.user.src === url) V.own = {...V.own, [V.cid]: url}; };
 /* mode: "frame", "full" or "whole" (left as it is when not given). */
 async function useUserPicture(url, mode){
   try {

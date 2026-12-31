@@ -1,5 +1,5 @@
 "use strict";
-/* AI pictures: what was made for each card (its versions and conversation), the line of pictures being drawn in the background,
+/* Pictures: what was made or uploaded for each card (its versions and conversation), the line of pictures being drawn in the background,
    the small button on the deck, and the page with all of them. The art studio (studio.js) is the window for one card. */
 /* A card's art: {id, deck, name, card, msgs, vers, refs, sel, kind}. vers: {id, n, from, ask, kind, ratio, size, state: "wait" | "draw" | "ok" | "err", err, isNew, used}.
    from: "card" (the card's own art), "none" (from scratch) or another version. The pictures themselves are in PICS by id. */
@@ -47,7 +47,7 @@ function artForget(){ AIQ.list = []; AIQ.jobs.forEach(j => j.ctl.abort()); artLa
 const AIQ = {list: [], jobs: new Set(), max: 20, until: 0, t: 0};
 let aiAwake = null;
 function artDraw(s, ask, {from, kind, ratio, size, refs = [], n = 1, talk = "", nm = "", pt = ""}){
-  const made = []; for (let i = 0; i < n; i++){ const v = {id: uid(), n: Math.max(0, ...s.vers.map(v => v.n || 0)) + 1, from, ask, kind, ratio, size, refs: [...refs], talk, nm, pt, state: "wait"}; s.vers.push(v); made.push(v); AIQ.list.push({s, v, tries: 0}); }
+  const made = []; for (let i = 0; i < n; i++){ const v = {id: uid(), n: Math.max(0, ...s.vers.filter(v => !v.mine).map(v => v.n || 0)) + 1, from, ask, kind, ratio, size, refs: [...refs], talk, nm, pt, state: "wait"}; s.vers.push(v); made.push(v); AIQ.list.push({s, v, tries: 0}); }
   artSave(s); artPump(); return made;
 }
 function artAgain(s, v){ if (v.state !== "err") return; v.state = "wait"; v.err = ""; AIQ.list.push({s, v, tries: 0}); artSave(s); artPump(); }
@@ -124,20 +124,20 @@ $("#aiPill").onclick = () => openPics();
 function openPics(){ artLoad(); showScrim("#picsScrim"); picsDraw(true); }
 function picsDraw(fresh){
   const all = [...ART.values()].filter(s => s.vers.length).sort((a, b) => (b.vers.slice(-1)[0].at || 0) - (a.vers.slice(-1)[0].at || 0)), xs = all.flatMap(s => s.vers), busy = AIQ.jobs.size + AIQ.list.length, bad = xs.filter(v => v.state === "err").length;
-  const head = `<div class="modal-head"><h2>AI pictures</h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
+  const head = `<div class="modal-head"><h2>Pictures</h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
   const tile = (s, v) => `<div class="ap ${v.state}${v.isNew ? " new" : ""}${v.kind === "frame" ? "" : " tall"}" data-s="${esc(s.id)}" data-v="${v.id}"><button class="ap-pic" data-pc="open" title="${esc(v.ask)}">${v.state === "ok" ? `<img alt="" data-pic="${v.id}">` : v.state === "err" ? `<span class="ap-err">${esc(v.err)}</span>` : `<span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span>`}</button>
-    <b class="ap-nm">${esc(s.name.split(" // ")[0])}${s.deck !== (cur() || {}).id && S.decks[s.deck] ? `<small>${esc(displayName(S.decks[s.deck]))}</small>` : ""}</b><div class="ap-row">${v.state === "ok" ? `<button class="btn sm" data-pc="use">${v.used ? "✓ On the card" : "Use on card"}</button>` : v.state === "err" ? `<button class="btn sm" data-pc="again">Try again</button>` : ""}<button class="icon-btn" data-pc="drop" title="Throw away" aria-label="Throw away">${I.trash}</button></div></div>`;
-  const body = !xs.length ? `<p class="ai-none">No pictures yet. Open a card and press <b>Create art</b>, or ask the deck chat for art on many cards at once.</p>`
+    <b class="ap-nm"><span>${esc(s.name.split(" // ")[0])}</span>${v.mine ? "<small>uploaded</small>" : ""}${s.deck !== (cur() || {}).id && S.decks[s.deck] ? `<small>${esc(displayName(S.decks[s.deck]))}</small>` : ""}</b><div class="ap-row">${v.state === "ok" ? `<button class="btn sm" data-pc="use">${v.used ? "✓ On the card" : "Use on card"}</button>` : v.state === "err" ? `<button class="btn sm" data-pc="again">Try again</button>` : ""}<button class="icon-btn" data-pc="drop" title="Throw away" aria-label="Throw away">${I.trash}</button></div></div>`;
+  const body = !xs.length ? `<p class="ai-none">No pictures yet. Open a card and press <b>Create art</b> or <b>Upload</b>, or ask the deck chat for art on many cards at once.</p>`
     : `<div class="pics-bar"><span>${[busy && `${busy} being drawn`, xs.filter(v => v.state === "ok").length + " ready", bad && `${bad} didn’t work`].filter(Boolean).join(" · ")}</span>${bad > 1 ? `<button class="btn sm" data-pc="allagain">Try those ${bad} again</button>` : ""}</div>${picsWhere(xs)}`
-    + `<div class="pics">${all.map(s => s.vers.filter(v => !v.mine).map(v => tile(s, v)).join("")).join("")}</div>`;
+    + `<div class="pics">${all.map(s => s.vers.map(v => tile(s, v)).join("")).join("")}</div>`;
   const m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state, v.used, !!v.gid])])) + busy + PDRV.err + PDRV.join + picsDriveOn() + Math.round((DS.size || 0) / 1e5); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
   m.innerHTML = `${head}<div class="modal-body">${body}</div>`; m.querySelector(".modal-body").scrollTop = top; m.querySelectorAll(".ai-cost").forEach(aiCost); picFill(m);
 }
 /* Where they are, how much room they take, and how to get rid of what you don't need. */
 function picsWhere(xs){
-  const up = xs.filter(v => v.gid), wait = xs.filter(v => v.state === "ok" && !v.gid && !v.mine).length, spare = xs.filter(v => v.state === "ok" && !v.used && !v.mine).length, lib = libBytes(), dir = PDRV.person, on = driveUsable();
+  const up = xs.filter(v => v.gid), wait = xs.filter(v => v.state === "ok" && !v.gid).length, spare = xs.filter(v => v.state === "ok" && !v.used && !v.mine).length, lib = libBytes(), dir = PDRV.person, on = driveUsable();
   if (dir) dir.then(id => { const l = $("#picsModal [data-picdir]"); if (l) l.href = `https://drive.google.com/drive/folders/${id}`; }).catch(() => {});
-  return `<div class="pics-where${lib > LIB_BIG ? " big" : ""}"><div><span>${!on ? "On this device" : `In your <a data-picdir href="https://drive.google.com/drive/search?q=${encodeURIComponent("AI pictures")}" target="_blank" rel="noopener">Google Drive ↗</a>: ${mb(up.reduce((a, v) => a + (v.bytes || 0), 0))}`}${on && wait ? ` · ${wait} ${!picsDriveOn() ? "waiting until you sign in" : ownLibrary() || !(PDRV.join || !DS.picsDir) ? "on the way" : "waiting on this device for the shared folder"}` : ""}</span>${spare ? `<button class="btn sm" data-pc="clear">Throw away ${spare} unused</button>` : ""}</div>
+  return `<div class="pics-where${lib > LIB_BIG ? " big" : ""}"><div><span>${!on ? "On this device" : `In your <a data-picdir href="https://drive.google.com/drive/search?q=${encodeURIComponent("Pictures")}" target="_blank" rel="noopener">Google Drive ↗</a>: ${mb(up.reduce((a, v) => a + (v.bytes || 0), 0))}`}${on && wait ? ` · ${wait} ${!picsDriveOn() ? "waiting until you sign in" : ownLibrary() || !(PDRV.join || !DS.picsDir) ? "on the way" : "waiting on this device for the shared folder"}` : ""}</span>${spare ? `<button class="btn sm" data-pc="clear">Throw away ${spare} unused</button>` : ""}</div>
     <div><span>${lib > LIB_BIG ? `<b>The deck file is getting big (${mb(lib)}).</b> It holds the pictures on your cards and is sent with every save.` : `On your cards, saved in the deck file: ${mb(lib)}`}</span><button class="btn sm" data-openroom>Make room</button></div>${PDRV.join ? `<div><span>${esc(((DS.owner || {}).displayName || "The owner").split(" ")[0])} has one folder for everyone’s pictures. Pick it once and yours are saved there. Not in the list? Ask for the folder to be shared with you as Editor.</span><button class="btn sm" data-picsjoin>Pick folder</button></div>` : ""}${PDRV.err ? `<div><span>${esc(PDRV.err)}</span></div>` : ""}</div>`;
 }
 /* Shows the pictures that are kept on this device; those already in memory at once, without a blink. */
@@ -170,11 +170,11 @@ const artPutOn = (s, v) => artPutP = artPutP.then(async () => {
   if (S.active !== s.deck){ S.active = s.deck; save(false); render(); } if (guard()) return;
   const user = await loadImage(src), keep = V, w = initView(o), base = w.card, cid = uid(), now = w.custs.find(k => "c:" + k.cid === w.selKey) || {};          // your own name and power/toughness stay
   V = w; w.custs.push({cid, name: now.name || "", pt: now.pt || "", userKey: null, user, mode: v.kind, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true}); w.selKey = "c:" + cid; w.fi = entries().findIndex(e => entryKey(e) === w.selKey); V = keep;
-  const before = viewTarget(w); await commitView(w); if (viewTarget(w) !== before) artUsed(s, v);
+  const before = viewTarget(w); await commitView(w); if (viewTarget(w) !== before){ v.cid = cid; artUsed(s, v); }
 }).catch(() => toast("Couldn’t put that picture on the card. Try again."));
 /* On the card that is open in the card view; Save changes keeps it. */
 async function artOnOpen(s, v){
-  const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return;
+  const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return; if (V.own) delete V.own[V.cid];
   artUsed(s, v); s.vers.forEach(k => { if (k.cid === V.cid) k.cid = null; }); v.cid = V.cid; toast("On the card. Move or zoom it if you like, then press Save changes");
 }
 function artUsed(s, v){ s.vers.forEach(k => { if (!!k.used !== (k === v)) picMark(k, k === v); k.used = k === v; }); v.isNew = false; artSave(s); }

@@ -8,14 +8,13 @@ const asName = (s, id) => { const v = verOf(s, id); return id === "card" ? "the 
 function openArt(){
   if (!V || !V.editable) return; picsSync(); const s = artOf(cur().id, V.card); AS = s; asOnCard = null;
   // a picture of your own that is on the card now is one of the things to start from
-  const im = V.user, on = im && im.src && !s.vers.some(v => v.cid && v.cid === V.cid) && im;
-  if (on){ const v = {id: uid(), n: 0, mine: true, from: "none", ask: "Your own picture", kind: V.mode, state: "ok", cid: V.cid, used: true, at: Date.now()}; s.vers.unshift(v); picKeep(v.id, im.src); s.sel = v.id; s.kind = V.mode; artSave(s); }
+  const im = V.user, cid = V.cid; if (im && im.src && !s.vers.some(v => v.cid && v.cid === cid)) ownPicAdd(s.deck, V.card, cid, V.mode, im.src, true).then(v => { if (!v) return; s.sel = v.id; s.kind = v.kind; if (AS === s) asUpdate(); picsSync(); }).catch(() => {});
   showScrim("#artScrim"); asRender(); artLoad().then(() => { if (AS === s && !$("#artScrim").hidden) asUpdate(); });
 }
 function closeArt(){ $("#artScrim").hidden = true; const s = AS; AS = null; if (s) artSave(s); artNews(); if (V) renderDetailParts(); }
 function asRender(){
   const s = AS, txt = $("#asText")?.value || ""; if (!verOf(s, s.sel) && s.sel !== "none") s.sel = "card";
-  $("#artModal").innerHTML = `<div class="modal-head"><h2>Create art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-as="pics" title="All AI pictures" aria-label="All AI pictures">${I.photo}</button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
+  $("#artModal").innerHTML = `<div class="modal-head"><h2>Create art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-as="pics" title="All pictures" aria-label="All pictures">${I.photo}</button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
     <div class="as-main"><div class="as-left"><div class="as-stage" id="asStage"></div><div class="as-strip" id="asStrip" role="listbox" aria-label="What to start from"></div></div>
     <div class="ai-talk">${AI.key ? `<div class="ai-log" id="asLog" aria-live="polite"></div>
       <div class="ai-bar"><div class="as-kinds seg" role="group" aria-label="What to make">${AS_KINDS.map(([k, l, t]) => `<button data-kind="${k}" title="${t}"><i class="kd kd-${k}"></i>${l}</button>`).join("")}</div>
@@ -30,7 +29,7 @@ const asPut = (el, html, sig = html) => { if (!el || el._sig === sig) return fal
 function asUpdate(){
   const s = AS; if (!s) return; asStage(); const art = sfPic(s.card.art) || s.card.img;
   const tile = (id, inner, label, more = "") => `<button class="as-t${s.sel === id ? " on" : ""}${more}" data-sel="${id}" role="option" aria-selected="${s.sel === id}"><span class="as-th">${inner}</span><small>${label}</small></button>`, strip = $("#asStrip"), n0 = strip._n || 0;
-  if (asPut(strip, tile("card", `<img src="${esc(art)}" alt="">`, "Card’s art") + tile("none", `<b>+</b>`, "From scratch") + s.vers.map(v => tile(v.id, v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`, v.mine ? "Yours" : v.n, `${v.isNew ? " new" : ""}${v.state === "err" ? " err" : ""}`)).join(""))){ picFill(strip); if (s.vers.length > n0 && strip._n != null) strip.scrollTo({left: strip.scrollWidth, behavior: REDUCED.matches ? "auto" : "smooth"}); strip._n = s.vers.length; }
+  if (asPut(strip, tile("card", `<img src="${esc(art)}" alt="">`, "Card’s art") + tile("none", `<b>+</b>`, "From scratch") + s.vers.map(v => tile(v.id, v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`, v.mine ? v.n > 1 ? `Yours ${v.n}` : "Yours" : v.n, `${v.isNew ? " new" : ""}${v.state === "err" ? " err" : ""}`)).join(""))){ picFill(strip); if (s.vers.length > n0 && strip._n != null) strip.scrollTo({left: strip.scrollWidth, behavior: REDUCED.matches ? "auto" : "smooth"}); strip._n = s.vers.length; }
   const log = $("#asLog"); if (!log) return;
   const bub = m => m.r === "me" ? `<div class="msg me">${(m.refs || []).length ? `<span class="ai-refs">${m.refs.map(r => `<img data-pic="${r}" alt="Your photo">`).join("")}</span>` : ""}${esc(m.t)}</div>${(m.v || []).length ? `<div class="msg pics">${m.v.map(id => verOf(s, id)).filter(Boolean).map(v => `<button class="as-t${s.sel === v.id ? " on" : ""}${v.kind === "frame" ? "" : " tall"}" data-sel="${v.id}" title="Version ${v.n}"><span class="as-th">${v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`}</span></button>`).join("")}</div>` : ""}`
     : m.r === "err" ? `<div class="msg err">${esc(m.t)}</div>` : `<div class="msg ai">${m.t ? aiMD(m.t) : `<span class="ai-dots"><i></i><i></i><i></i></span>`}</div>`;

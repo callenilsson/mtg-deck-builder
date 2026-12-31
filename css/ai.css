@@ -134,7 +134,7 @@ canvas.as-pic{border-radius:14px}
 .ap-pic img{width:100%;height:100%;object-fit:cover;display:block;animation:fade .25s ease-out}
 .ap.new .ap-pic{outline:2px solid var(--gold-line)}
 .ap-err{font-size:12.5px;color:var(--muted);padding:10px;line-height:1.4;overflow:hidden;max-height:100%}
-.ap-nm{zoom:var(--uiz);display:block;margin-top:7px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ap-nm small{margin-left:7px;color:var(--faint);font-weight:500}
+.ap-nm{zoom:var(--uiz);display:flex;align-items:baseline;gap:7px;margin-top:7px;font-size:13px;font-weight:600;white-space:nowrap}.ap-nm span{overflow:hidden;text-overflow:ellipsis;min-width:0}.ap-nm small{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--faint);font-weight:500}
 .ap-row{zoom:var(--uiz);display:flex;align-items:center;gap:4px;margin-top:6px}.ap-row .btn{flex:1;justify-content:center;min-width:0}.ap-row .icon-btn{margin-left:auto;width:32px;height:32px}
 .ai-none{color:var(--muted);text-align:center;margin:12vh auto;max-width:420px}
 
