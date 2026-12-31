@@ -34,8 +34,10 @@ function plDown(e){
   if (e.target.closest("#plShade")){ plPanelClose(); return; }
   // the second tap of two means the same card, also when that card is just growing away from under your finger
   const near = plTapped.id && performance.now() - plTapped.t < 340 && Math.hypot(e.clientX - plTapped.x, e.clientY - plTapped.y) < 26 && plC(plTapped.id), hit = near ? {id: plTapped.id, zone: plZoneOf(plTapped.id)} : plPick(e);
+  if (near){ clearTimeout(plGrowT); clearTimeout(plToolsT); plGrow(0); }          // so the zoom never gets in the way of a double tap
+  plDownT = performance.now();
   if (!hit){ plSelect(0); plPanStart(e); return; }
-  PD = {pid: e.pointerId, id: hit.id, zone: hit.zone, pile: hit.pile, x0: e.clientX, y0: e.clientY, moved: false, mod: e.shiftKey || e.ctrlKey || e.metaKey, slop: e.pointerType === "mouse" ? 4 : 7};
+  PD = {twice: !!near, pid: e.pointerId, id: hit.id, zone: hit.zone, pile: hit.pile, x0: e.clientX, y0: e.clientY, moved: false, mod: e.shiftKey || e.ctrlKey || e.metaKey, slop: e.pointerType === "mouse" ? 4 : 7};
   if (hit.zone === "bf" && !PLS && plFront(hit.id)) plLayout();
   // holding a card shows it just like a tap does (moving on then drags it)
   if (hit.zone === "lib"){ clearTimeout(plHoldT); plHoldT = setTimeout(() => { if (PD && !PD.moved){ PD.peek = true; PD.slop = 12; plLibTools(); navigator.vibrate?.(8); } }, 330); return; }
@@ -132,7 +134,7 @@ function plUp(e, cancel){
 let plSnackIds = [];
 function plLibSnack(ids){ plSnackIds = ids; plSnack(ids.length > 1 ? `${ids.length} cards on top` : "On top of the library", [["To the bottom", "snackbottom"], ["Shuffle in", "snackshuffle"]]); }
 function plTapOn(h){
-  const now = performance.now(), twice = h.id && plTapped.id === h.id && now - plTapped.t < 340;
+  const now = performance.now(), twice = h.twice;
   if (h.zone === "bf" && h.id && (PLS || h.mod)){ if (PLS) plPickTap(h.id); else { const s = plSel; plPickStart(s && plZoneOf(s) === "bf" ? s : 0); PLS.add(h.id); plPickDraw(); } return; }
   if (PLS) plPickEnd();
   if (h.zone === "lib"){ plLibDraw(); return; }
@@ -149,12 +151,16 @@ function plTapOn(h){
   plSelect(h.id);
 }
 const plPlay = id => { if (id < 0){ plTokPlay(id); return; } plSelect(0); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
-/* Picked: it grows at once until you can read it, and its buttons follow. The same on the table, in the hand, in the command zone, for tokens and in an open graveyard.
-   (A double tap just turns it back on the way.) tools false: only the edge. */
-let plToolsT = 0;
+/* Picked: a gold edge at once; as soon as it can't be a double tap any more it grows until you can read it, and its buttons follow. The same on the table, in the hand, in the command zone, for tokens and in an open graveyard.
+   tools false: only the edge. */
+let plToolsT = 0, plGrowT = 0, plDownT = -1e4;
+const PL_TWICE = 240;      // counted from the first press: by then the second press of a double tap has come
 function plSelect(id, tools = true){
-  clearTimeout(plToolsT);
-  const later = () => { if (id && tools){ if (plC(id) && !plC(id).down) plGrow(id); plToolsT = setTimeout(plToolsShow, 170); } else plGrow(0); };
+  clearTimeout(plToolsT); clearTimeout(plGrowT);
+  const later = () => {
+    if (!id || !tools){ plGrow(0); return; } if (plGrown !== id) plGrow(0);
+    const go = () => { if (!PL || plSel !== id || !plC(id)) return; if (!plC(id).down) plGrow(id); plToolsT = setTimeout(plToolsShow, 150); }, wait = PL_TWICE - (performance.now() - plDownT); wait > 0 ? plGrowT = setTimeout(go, wait) : go();
+  };
   if (id === plSel){ later(); return; }
   if (id) plDieSelect(0);
   const was = plSel; plSel = id; plToolsHide();

@@ -26,7 +26,7 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pc-back{opacity:0}.pc.down .pc-back{opacity:1}
 .pc:is(.in-hand,.in-fan,.in-cz){--ks:var(--ku)}
 .pc.grown{--ks:var(--ku)}
-.pc.quick,.pc.quick .pc-in{transition-duration:.18s}
+.pc.quick,.pc.quick .pc-in{transition-duration:.16s}
 .pc.grown .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold),0 calc(18px * var(--ks)) calc(44px * var(--ks)) rgba(0,0,0,.7)!important}
 .pc.grown .pc-face::after{opacity:0!important}
 .pc.sel .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold),0 8px 20px rgba(0,0,0,.55)}
@@ -97,20 +97,21 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .tk-c b{position:absolute;inset:0;display:grid;place-items:center;padding:3px;text-align:center;font-size:8px;line-height:1.1;font-weight:600;color:var(--fg);overflow:hidden}
 /* turn, life and dice, by the piles */
 .pl-game{position:absolute;z-index:474}
-.pg-in{display:flex;align-items:stretch;justify-content:space-between;gap:8px;height:58px;box-sizing:border-box}
+/* always the whole width, without gaps: life, dice, next turn (two life boxes against another deck) */
+.pg-in{display:grid;grid-template-columns:minmax(118px,1.25fr) minmax(90px,1fr) minmax(98px,1.2fr);align-items:stretch;gap:8px;height:58px;box-sizing:border-box}
 .pg-in button{padding:0;border:0;background:none;color:var(--fg)}
-.pg-life{position:relative;flex:1 1 0;min-width:118px;max-width:210px;display:grid;grid-template-columns:38px minmax(0,1fr) 38px;border-radius:14px;border:1px solid #74323d;background:linear-gradient(180deg,#54202b,#381620);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 10px rgba(0,0,0,.35)}
+.pg-life{position:relative;min-width:0;display:grid;grid-template-columns:minmax(34px,1fr) auto minmax(34px,1fr);border-radius:14px;border:1px solid #74323d;background:linear-gradient(180deg,#54202b,#381620);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 10px rgba(0,0,0,.35)}
 .pg-life>button{font-size:22px;font-weight:600;color:#e9a9ae;border-radius:13px}
 .pg-life>button:hover{color:#fff}
-.pg-life>.pl-num{width:auto;min-width:62px;padding:0 1px;display:flex;align-items:center;justify-content:center;gap:5px;color:#fff}
+.pg-life>.pl-num{width:auto;min-width:54px;padding:0 1px;display:flex;align-items:center;justify-content:center;gap:5px;color:#fff}
 .pl-num svg.i{width:19px;height:19px;color:#ef5f69}
 .pl-num b{font:700 27px/1 var(--display);font-variant-numeric:tabular-nums}
 .pl-num.low b{color:#ff8d92}
 .pg-delta{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);padding:3px 11px;border-radius:99px;background:rgba(18,21,33,.95);border:1px solid var(--line);font:700 17px/1.2 var(--display);color:#ff8d92;white-space:nowrap;pointer-events:none}
 .pg-delta.up{color:var(--ok)}
 /* the dice: a heap in a tray, bigger than the tray so it looks like something you pick up */
-.pg-in .pg-dice{position:relative;flex:none;width:94px;border-radius:14px;border:1px solid #2a3049;background:radial-gradient(120% 90% at 50% 100%,#232a43,#121624 75%);box-shadow:inset 0 3px 9px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.05);touch-action:none;cursor:grab}
-.pg-dice span{position:absolute;left:0;right:0;bottom:14px;height:44px;pointer-events:none}
+.pg-in .pg-dice{position:relative;min-width:0;border-radius:14px;border:1px solid #2a3049;background:radial-gradient(120% 90% at 50% 100%,#232a43,#121624 75%);box-shadow:inset 0 3px 9px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.05);touch-action:none;cursor:grab}
+.pg-dice span{position:absolute;left:50%;width:94px;margin-left:-47px;bottom:14px;height:44px;pointer-events:none}
 .pg-dice canvas{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));transition:opacity .12s}
 .pg-dice canvas:nth-of-type(1){width:42px;height:42px;right:3px;bottom:-2px}
 .pg-dice canvas:nth-of-type(2){width:46px;height:46px;left:1px;bottom:-3px}
@@ -122,20 +123,20 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 /* until you dragged one: now and then the front die jumps up towards the table */
 @media (prefers-reduced-motion:no-preference){.pg-dice.nudge canvas:nth-of-type(3){animation:die-nudge 5s 2.5s 4}}
 @keyframes die-nudge{0%,72%,100%{transform:none}79%{transform:translateY(-30px) rotate(12deg)}84%{transform:translateY(-32px) rotate(14deg)}91%{transform:translateY(0) rotate(0)}94%{transform:translateY(-5px)}}
-.pg-in .pg-next{flex:0 1 auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 13px;border-radius:14px;color:#1b1407;background:linear-gradient(180deg,#efc974,#cf9c3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 12px rgba(0,0,0,.4);transition:filter .15s,transform .1s}
+.pg-in .pg-next{min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 13px;border-radius:14px;color:#1b1407;background:linear-gradient(180deg,#efc974,#cf9c3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 12px rgba(0,0,0,.4);transition:filter .15s,transform .1s}
 .pg-next:hover{filter:brightness(1.07)}
 .pg-next:active{transform:scale(.97)}
 .pg-next span{display:grid;text-align:center;line-height:1.12;white-space:nowrap}
 .pg-next small{font-size:11.5px;font-weight:600;opacity:.72}
 .pg-next b{font-size:16px;font-weight:700}
-.pg-in.g1{gap:5px}.pg-in.g1 .pg-next{padding:0 9px}
-.pg-in.g2 .pg-life{grid-template-columns:29px minmax(0,1fr) 29px;min-width:108px}.pg-in.g2 .pg-dice{width:78px}.pg-in.g2 .pl-num{min-width:58px}.pg-in.g2 .pg-next b{font-size:14.5px}
-[data-mode="land"] .pg-in{height:46px;padding:4px 8px;background:#0f121b;border-bottom:1px solid var(--line-soft)}
+.pg-in.g1{gap:5px}.pg-in.g1 .pg-next{padding:0 6px}
+.pg-in.g2{grid-template-columns:minmax(104px,1.25fr) minmax(78px,1fr) minmax(84px,1.1fr)}.pg-in.g2 .pg-next b{font-size:14.5px}
+[data-mode="land"] .pg-in{display:flex;height:46px;padding:4px 8px;background:#0f121b;border-bottom:1px solid var(--line-soft)}
 [data-mode="land"] .pg-in .pg-dice{width:132px}
 [data-mode="land"] .pg-life{flex:none;width:122px;min-width:0;grid-template-columns:32px minmax(0,1fr) 32px}
 [data-mode="land"] .pg-in .pl-num{min-width:0}
 #play[data-mode="land"]:has(.pc.in-fan.grown) .pl-tokbar{visibility:hidden}
-[data-mode="land"] .pg-dice span{right:62px;bottom:0;height:36px}
+[data-mode="land"] .pg-dice span{left:0;right:62px;width:auto;margin:0;bottom:0;height:36px}
 [data-mode="land"] .pg-dice canvas:nth-of-type(1),[data-mode="land"] .pg-dice canvas:nth-of-type(2){width:34px;height:34px;bottom:0}
 [data-mode="land"] .pg-dice canvas:nth-of-type(3){width:46px;height:46px;left:calc(50% - 23px);bottom:-5px}
 [data-mode="land"] .pg-dice small{left:68px;right:4px;bottom:50%;transform:translateY(50%)}
@@ -187,28 +188,29 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-divide b::before{content:"";flex:none;border:calc(4.5px * var(--plz)) solid transparent;border-top:0;border-bottom:calc(6.5px * var(--plz)) solid #1b1407;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #play[data-who="0"] .pl-divide b::before{transform:rotate(180deg)}
 /* two life boxes: name and hand on top, a gold edge for whose turn it is */
-.vs .pg-life{grid-template:17px minmax(0,1fr)/27px minmax(0,1fr) 27px;min-width:102px;transition:box-shadow .3s,border-color .3s}
-.vs .pg-in .pg-life>.pl-num{min-width:0;gap:3px}
-.vs .pl-num b{font-size:22px}.vs .pl-num svg.i{width:14px;height:14px}
+.vs .pg-in{gap:6px;grid-template-columns:minmax(84px,1fr) minmax(84px,1fr) minmax(76px,.93fr) minmax(94px,1.16fr)}
+.vs .pg-in.g2{gap:4px;grid-template-columns:minmax(76px,1fr) minmax(76px,1fr) minmax(64px,.85fr) minmax(82px,1.1fr)}
+.vs .pg-life{grid-template:18px minmax(0,1fr)/minmax(24px,1fr) auto minmax(24px,1fr);transition:box-shadow .3s,border-color .3s}
+.vs .pg-in .pg-life>.pl-num{min-width:0}
+.vs .pl-num b{font-size:23px}
+.vs .pl-num svg.i{display:none}          /* (two red boxes with a name and a number say enough) */
 .vs .pg-life>button:not(.pg-who){margin-top:-3px}
-.pg-in .pg-life>.pg-who{grid-column:1/-1;width:auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 8px 0;font-size:11.5px;line-height:1;font-weight:600;color:#d9b3b6;white-space:nowrap}
+.pg-in .pg-life>.pg-who{grid-column:1/-1;width:auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 7px 0;font-size:11.5px;line-height:1;font-weight:600;color:#d9b3b6;white-space:nowrap}
 .pg-who b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;line-height:1.2}
 .pg-who span{flex:none;display:inline-flex;align-items:center;gap:2px;opacity:.75;font-variant-numeric:tabular-nums}
 .pg-who svg.i{width:12px;height:12px}
 .pg-life.seat .pg-who span{opacity:1;color:#fff}
 .pg-life.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 3px 10px rgba(0,0,0,.35)}
 .pg-life.on .pg-who{color:var(--gold)}
-.vs .pg-in{gap:6px}
-.vs .pg-in .pg-dice{width:66px}
-.vs .pg-dice small{font-size:10.5px}
-.vs .pg-dice canvas:nth-of-type(1){width:32px;height:32px;right:0}.vs .pg-dice canvas:nth-of-type(2){width:34px;height:34px;left:-1px}.vs .pg-dice canvas:nth-of-type(3){width:52px;height:52px;left:calc(50% - 26px)}
-.vs .pg-in .pg-next{padding:0 8px}
-.vs .pg-next b{font-size:14.5px}
-[data-mode="land"].vs .pg-life{grid-template-rows:13px minmax(0,1fr);width:108px}
+.vs .pg-dice span{width:80px;margin-left:-40px}
+.vs .pg-dice canvas:nth-of-type(1){width:37px;height:37px;right:1px}.vs .pg-dice canvas:nth-of-type(2){width:40px;height:40px;left:0}.vs .pg-dice canvas:nth-of-type(3){width:58px;height:58px;left:calc(50% - 29px)}
+.vs .pg-in .pg-next{padding:0 6px}
+[data-mode="land"].vs .pg-life{grid-template-rows:13px minmax(0,1fr);width:98px}
 [data-mode="land"].vs .pg-in .pg-who{padding-top:2px;font-size:10px}
 [data-mode="land"].vs .pl-num b{font-size:18px}
-[data-mode="land"].vs .pg-in .pg-dice{width:54px}[data-mode="land"].vs .pg-dice small{display:none}[data-mode="land"].vs .pg-dice span{right:0}
-[data-mode="land"].vs .pg-dice canvas:nth-of-type(1),[data-mode="land"].vs .pg-dice canvas:nth-of-type(2){width:28px;height:28px}[data-mode="land"].vs .pg-dice canvas:nth-of-type(3){width:42px;height:42px;left:calc(50% - 21px)}
+[data-mode="land"].vs .pg-in .pg-dice{width:72px}[data-mode="land"].vs .pg-dice small{display:none}[data-mode="land"].vs .pg-dice span{left:0;right:0;width:auto;margin:0}
+[data-mode="land"].vs .pg-dice canvas:nth-of-type(1),[data-mode="land"].vs .pg-dice canvas:nth-of-type(2){width:32px;height:32px}[data-mode="land"].vs .pg-dice canvas:nth-of-type(3){width:45px;height:45px;left:calc(50% - 22px)}
+[data-mode="land"].vs .pg-in .pg-next{padding:0 12px}
 /* mine, both, theirs */
 .pl-view .pl-b{color:var(--muted)}
 .pl-view .pl-b:not(:first-child):not(:last-child){border-radius:0;margin-left:-1px}
