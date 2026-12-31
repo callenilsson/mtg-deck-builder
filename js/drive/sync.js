@@ -13,7 +13,7 @@ function libraryPayload(){
   const members = {...(DS.members || {})};
   if (DS.me) members[DS.me.id] = {name: DS.me.name, photo: DS.me.photo, seen: Date.now()};
   DS.members = members;
-  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, pics, pins, ...(Object.keys(images).length ? {pin: true} : {}), ...(DS.bak ? {bak: DS.bak} : {}), members, ...(DS.picsDir ? {picsDir: DS.picsDir} : {})});
+  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, pics, pins, ...(Object.keys(images).length ? {pin: true} : {}), ...(DS.bak ? {bak: DS.bak} : {}), members});
 }
 /* Versions the library has, from its decks. */
 function knowDecks(decks){ DS.known = new Set(); for (const d of Object.values(decks || {})){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); } }
@@ -146,7 +146,7 @@ async function drivePull(){
   knowDecks(data.decks);
   DS.remote = data.decks || {};
   DS.check = data.basedOn ? {rev, parent: data.basedOn} : null;
-  DS.members = data.members || {}; DS.picsDir = typeof data.picsDir === "string" && /^[\w-]+$/.test(data.picsDir) ? data.picsDir : DS.picsDir || "";       // the shared folder for AI pictures (drive-pics.js)
+  DS.members = data.members || {}; friendSoon();
   DS.rev = rev;
   if (fresh){
     DS.loaded = true;

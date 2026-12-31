@@ -20,6 +20,7 @@ async function driveConnect(){
     DS.deny = ""; if (LIBRARY.id){ if (!DS.file || DS.file.id !== LIBRARY.id) useLibraryFile({id: LIBRARY.id, name: LIB_NAME}); }
     else if (!DS.file){ const f = await findLibrary(); if (f) useLibraryFile(f); }
     if (DS.file){ DS.rev = null; await driveSync(false); if (DS.status === "ok") toast(`Synced with ${DS.file.name}`); }
+    if (!DS.file || DS.deny === "none") driveOpen();          // the first time: Google wants everybody to confirm the file once, so its window comes by itself
   } catch (e){ if (e.message !== "reconnect") toast(e.message); renderDrive(); }
 }
 // A library this person already opened (on any device) or created stays reachable for their Google account,
@@ -32,7 +33,7 @@ async function findLibrary(){
     return fs.find(f => f.name === LIB_NAME) || fs.find(f => /deck/i.test(f.name)) || null;
   } catch { return null; }
 }
-function useLibraryFile(f){ DS.picsDir = ""; DS.pics = {}; DS.pins = []; DS.bak = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
+function useLibraryFile(f){ DS.pics = {}; DS.pins = []; DS.bak = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
 async function driveOpen(){
   if (!DS.token) return;
   if (!DS.file && !LIBRARY.id){ const f = await findLibrary(); if (f){ useLibraryFile(f); await driveSync(false); if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`); return; } }
@@ -46,7 +47,7 @@ async function driveOpen(){
     const picker = pb
       .addView(shared).addView(own)          // (with the one library set, the first list holds just that file)
       .setOAuthToken(DS.token).setDeveloperKey(GDRIVE.apiKey).setAppId(GDRIVE.appId).setOrigin(location.protocol + "//" + location.host)
-      .setTitle("Pick the “MTG Deck Builder” file")
+      .setTitle("Tap “MTG Deck Builder”, then Select (only this once)")
       .setCallback(async d => {
         if (d.action !== google.picker.Action.PICKED || !d.docs || !d.docs[0]) return;
         if (LIBRARY.id && d.docs[0].id !== LIBRARY.id){ toast("That’s another file. This app only works with the deck library that was shared with you"); return; }
