@@ -166,6 +166,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
 - `dev/tests/sim.json`: Simulate against exact odds, and its window.
+- `dev/tests/keyboard.json` (phone size): windows stay open when the keyboard moves them; Add cards comes back after a restart (`addKeep`, this tab only); typing never starts Google's sign-in renewal.
 - `dev/tests/keep.json`: the game comes back after a restart. `dev/races.sh`: the saving stress test.
 - `dev/tests/play.json` — the Play table: every gesture, no card lost or doubled, mulligan / restart / undo, all interface sizes,
   the board exactly as before after leaving, the deck unchanged. Must print only "ok:" lines.

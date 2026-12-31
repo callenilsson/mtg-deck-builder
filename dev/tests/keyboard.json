@@ -1,0 +1,58 @@
+[
+{
+"wait": 1000
+},
+{
+"jsfile": "dev/tests/fake-scryfall.js"
+},
+{
+"js": "(async()=>{openAdd('Land','deck');const q=document.querySelector('#addQ');q.value='Swamp';q.dispatchEvent(new Event('input',{bubbles:true}));for(let i=0;i<60&&!document.querySelector('#addBody [data-addto]');i++)await sleep(100);document.querySelector('#addBody [data-addto]').click();await sleep(600);const m=document.querySelector('#addModal');document.querySelector('#addQ').blur();document.querySelector('#addQ').addEventListener('focus',()=>{m.style.transform='translateY(-600px)'});document.querySelector('#addQ').addEventListener('blur',()=>{m.style.transform=''})})()",
+"wait": 4500
+},
+{
+"tapjs": "(()=>{const r=document.querySelector('#addQ').getBoundingClientRect();return{x:r.left+60,y:r.top+r.height/2}})()"
+},
+{
+"wait": 500
+},
+{
+"js": "(!$('#addScrim').hidden&&document.activeElement.id==='addQ'?'ok: ':'FAIL: ')+'tapping the search box after adding a card keeps the window open, also when the keyboard moves it'",
+"log": "k1"
+},
+{
+"js": "document.querySelector('#addModal').style.transform='';document.querySelector('#addModal').style.maxHeight='60%'",
+"wait": 200
+},
+{
+"tapjs": "({x:195,y:838})"
+},
+{
+"wait": 400
+},
+{
+"js": "(!$('#addScrim').hidden&&document.activeElement.id!=='addQ'?'ok: ':'FAIL: ')+'a tap beside it first only puts the keyboard away '+document.elementFromPoint(195,838).id",
+"log": "k2"
+},
+{
+"tapjs": "({x:195,y:838})"
+},
+{
+"wait": 400
+},
+{
+"js": "($('#addScrim').hidden?'ok: ':'FAIL: ')+'the next one closes it'",
+"log": "k3"
+},
+{
+"js": "openAdd('Creature','deck');A.q='Swamp';addKeep();sessionStorage.setItem('chk','1');location.reload()",
+"wait": 9000
+},
+{
+"js": "(!$('#addScrim').hidden&&$('#addQ').value==='Swamp'&&A.bucket==='Creature'&&A.side==='deck'?'ok: ':'FAIL: ')+'the app was restarted by the phone: the same search is there again '+[$('#addScrim').hidden,A.q,A.bucket]",
+"log": "k4"
+},
+{
+"js": "hideScrim('#addScrim');addKeep();let n=0;const k=[renewSoon];renewSoon=()=>{n++};document.querySelector('#simBtn,.dk-decks').dispatchEvent(new MouseEvent('click',{bubbles:true}));const a=n;openAdd('Any');document.querySelector('#addQ').dispatchEvent(new MouseEvent('click',{bubbles:true}));document.querySelector('#addQ').dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}));renewSoon=k[0];(a===1&&n===1&&!sessionStorage.getItem('mtg-add')?'ok: ':'FAIL: ')+'typing never brings up Google '+[a,n]",
+"log": "k5"
+}
+]

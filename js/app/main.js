@@ -13,6 +13,6 @@ renderDrive();
 DS.resuming = keptSign.likely(); if (DS.resuming) renderDrive();
  initGoogle();
 resumeSignIn();
-if (!gated()) plComeBack();
+if (!gated()){ plComeBack(); addComeBack(); }
 setTimeout(artLoad, 3000);
 idb.loadAll().then(() => { if (IMG.size) render(); });

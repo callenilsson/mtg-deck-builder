@@ -63,7 +63,7 @@ async function driveSignOut(now){
   if (now !== true && DS.token && artUnsaved()){ toast("Saving your pictures first…"); picsSync(); for (let i = 0; i < 80 && artUnsaved(); i++) await sleep(500); const n = artUnsaved(); if (n){ confirmTwice([{title: `${n} picture${n > 1 ? "s aren’t" : " isn’t"} saved yet`, text: "Google Drive isn’t answering. If you sign out now, they are gone for good.", yes: "Sign out anyway"}], () => driveSignOut(true)); return; } }
   // (the permission at Google stays, or everybody would have to pick the deck file again after signing out; this device forgets everything)
   DS.token = null; DS.user = null; DS.hint = null; DS.art = {}; DS.artKnown = {}; keptSign.drop(); plGameForget(); aiForget();
-  if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); }
+  if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); } addKeep();
   setDrive("off"); render(); toast("Signed out");
 }
 function driveForget(){
@@ -103,8 +103,10 @@ function renderDrive(){
 }
 setInterval(() => { if (DS.status === "ok" && DS.file) renderDrive(); }, 30000);
 // renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
-addEventListener("click", () => renewSoon(), true);
-addEventListener("keydown", () => renewSoon(), true);
+// (never from a text box: on a phone Google's window covers the app for a moment, and what you were typing would be interrupted)
+const typingIn = e => !!(e.target && e.target.closest && e.target.closest("input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select,.search"));
+addEventListener("click", e => { if (!typingIn(e)) renewSoon(); }, true);
+addEventListener("keydown", e => { if (!typingIn(e)) renewSoon(); }, true);
 /* ---------- Sync status: always visible (the cloud in the commander panel, rail or bottom bar; your name in the Decks window), details on a tap ----------
    ok = everything on this page is in the library file · busy = uploading · wait = not in Drive yet but kept safe on this device
    (offline, signed out, Drive error: it retries by itself) · bad = not even the safety copy could be written · off = not syncing */

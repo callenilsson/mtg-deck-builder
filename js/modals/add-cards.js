@@ -1,6 +1,15 @@
 "use strict";
 /* Add cards window: opening it (cards, commander, partner, tokens) and drawing the results. */
 const A = {mode: "cards", bucket: "Any", side: "options", q: "", colors: true, results: [], loading: false, error: "", page: 1, more: false, token: 0, isNew: false, addedNow: new Set()};
+/* The phone may close the app any moment (or Google's sign-in covers it): then Add cards is there again, with the same search. Only for this tab, ten minutes at most. */
+function addKeep(){ try { if (!$("#addScrim").hidden && A.mode === "cards" && cur()) sessionStorage.setItem("mtg-add", JSON.stringify({at: Date.now(), deck: S.active, bucket: A.bucket, side: A.side, q: A.q, hl: A.hl || null})); else sessionStorage.removeItem("mtg-add"); } catch {} }
+let addCameBack = false;
+function addComeBack(){
+  if (addCameBack) return; addCameBack = true; let k = null; try { k = JSON.parse(sessionStorage.getItem("mtg-add") || "null"); sessionStorage.removeItem("mtg-add"); } catch {}
+  const d = k && S.decks[k.deck]; if (!d || d.deleted || !d.commander || roDeck(d) || PL || Date.now() - k.at > 6e5) return;
+  if (S.active !== d.id){ S.active = d.id; save(false); render(); } openAdd(k.bucket, k.side); A.hl = k.hl; if (k.q){ A.q = k.q; $("#addQ").value = k.q; $("#clearQ").hidden = false; loadAdd(); }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") addKeep(); }); addEventListener("pagehide", addKeep);
 function openAdd(bucket, side){
   const d = cur(); if (!d || guard(d)) return;
   if (!d.commander){ openCommanderPicker(); return; }

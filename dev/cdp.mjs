@@ -36,6 +36,8 @@ for (const s of steps){
   // finger taps: {x, y, count, gap}
   if (s.tapjs){ const pt = await ev(s.tapjs); for (let k = 0; k < (pt.count || 1); k++){ await send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: pt.x, y: pt.y}]}); await sleep(40); await send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); if (k < (pt.count || 1) - 1) await sleep(pt.gap || 150); } console.log("tapped", JSON.stringify(pt)); }
   if (s.swipejs){ const pt = await ev(s.swipejs); const steps = 12; await send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: pt.x, y: pt.y}]}); for (let k = 1; k <= steps; k++){ await send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: pt.x + pt.dx * k / steps, y: pt.y + (pt.dy || 0) * k / steps}]}); await sleep(16); } await send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); console.log("swiped", JSON.stringify(pt)); }
+  // another screen size meanwhile, e.g. a keyboard that takes room: {"size": [w, h]}
+  if (s.size) await send("Emulation.setDeviceMetricsOverride", {width: s.size[0], height: s.size[1], deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile});
   if (s.wait) await sleep(s.wait);
   if (s.shot) await shot(s.shot + (mobile ? "-m" : ""));
 }

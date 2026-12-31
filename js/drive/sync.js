@@ -167,7 +167,7 @@ async function drivePull(){
   if (DS.owner && DS.owner.me && DS.me) for (const d of Object.values(S.decks)) if (!d.owner && !d.deleted){ d.owner = {...DS.me}; touch(d); }
   if (drag){ DS.renderAfterDrag = true; return {ahead: aheadNow()}; }
   if (fresh || sig() !== before){ save(false); render(); }
-  if (fresh) plComeBack();
+  if (fresh){ plComeBack(); addComeBack(); }
   return {ahead: aheadNow()};
 }
 /* Did another save land between a save (rev) and the version it was based on (parent)? Then the library doesn't have it: get it from the
