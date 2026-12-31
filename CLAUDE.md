@@ -63,7 +63,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 ## Where things are (js/, in load order)
 | Folder | Files |
 |---|---|
-| core/ (no app state) | constants, icons (`I`), dom (`$`, esc, toast), cards (mana, qty helpers), prefs (`UI`), identity (who/owner, `guard`), screen (`isPhone`, compact), images (IndexedDB art, image loading) |
+| core/ (no app state) | constants, icons (`I`), dom (`$`, esc, toast), cards (mana, qty helpers), prefs (`UI`), keep (`aiKeep`: encrypted store on the device), identity (who/owner, `guard`), screen (`isPhone`, compact), images (IndexedDB art, image loading) |
 | data/ | scryfall (`sf`, rate limit), prices, edhrec, game-changers, decks (`S`, merge, load/save, `cur`), deck-actions (lock, move, qty, remove), files (JSON backup/import) |
 | app/ | render (`render()`), deck-list (the Decks window: everyone's decks), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
@@ -71,7 +71,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
 | modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), full-art (the app writes the text over a picture that fills the card), art-gestures, events (buttons/keys), save |
-| drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
+| drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), card-pics (the pictures on cards, outside the deck file), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
 | play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), tokens (the tokens spread out like a hand), pick (several cards at once), versus (against another deck), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
 | ai/ | deck-text (the deck as text; the copied review prompt), gemini (key, calls, `aiKeep`, shared bits), pictures (each card's art `ART`, the drawing line `AIQ`, the button on the deck, the Pictures page: from the pill, the studio and the cloud window), drive-pics (the pictures' folder in Drive, size of the deck file, making room, the credit button), studio (Create art, `AS`), changes (what the chat may call; checking, doing and undoing a list), chat (Ask AI, `CH`) |
@@ -90,7 +90,7 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
 - Where pictures live, AI-made and uploaded alike (drive-pics.js; `v.mine` = uploaded, added when its card is saved: `ownPics`): `MTG Deck Builder / Pictures / <person> / <deck>` in the library owner's Drive, next to the deck file. The owner shares that folder in Drive; the deck file tells the others its id (`picsDir`).
   Google lets the app into a shared folder only after that person picked it once (`picsJoin`); until then their pictures wait on the device. Never anyone else's own Drive (the owner's rule).
   Picking a folder doesn't open the files in it: in the app everyone sees only their own pictures, in Drive all of them. Files know what they are by `appProperties.mtg`, so they may be renamed and moved.
-  Only pictures used on a card are in the deck file (shared; with the scope drive.file friends can't open other files), and that file is sent whole with every save: keep it small (`LIB_BIG`, "Make room").
+  How the pictures on cards reach everybody: see Pictures below.
   On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): conversations and pictures not in Drive yet for two months, the others a week; never the key; gone at sign-out (`aiForget`).
 - Google has no way to ask for the credit left (checked December 2026): the cost in the window is worked out, and a tap on it leads to aistudio.google.com/billing.
 - A Claude subscription can't be used inside this app (Anthropic's terms: other apps need an API key), so the chat stays on Gemini.
@@ -166,6 +166,13 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
 
 ## Pictures
+- Pictures on cards (drive/card-pics.js). Never store what the internet has: a customized card is drawn again on every device (`drawCust`) from the official card, the user's own picture and the settings;
+  such a version has `re: 1`. `storedKeys(d)` = what really has to be stored. The user's pictures travel inside a *pinned* version of the deck file (`keepRevisionForever`); afterwards the file only says
+  where each one is (`DS.pics`: picture → version, `DS.pins`: versions the app pinned). A picture leaves the file only after `isPinned` said yes; if pinning fails it just stays in the file.
+  Google's rules this rests on: only Editors can read old versions, only pinned ones can be downloaded (`revGet` pins first when needed), at most 200 pinned, unpinning = deleting (`packPins`).
+  Why so: with the scope drive.file friends' apps can't open other files in the shared folder, but everybody who may open the deck file may read its versions.
+- Show a card's own picture only through `imgOf` / `largeOf` / `custPic`: until it's there they give a quiet empty card (`picBlank`) that is swapped wherever it is shown. Before using pictures in bulk (print, backup): `custsReady`, `needPics`.
+- Tests: dev/tests/card-pics.json, and dev/races.sh (its pretend Drive is as strict as Google's).
 - Scryfall changed its picture addresses on 1 January 2027 (big ones and artworks are WebP, `normal` JPEG stays). Saved decks can hold old ones:
   show `.large` / `.art` only through `sfPic` (or `largeOf`), load data with `picFetch` / `picJpeg` (core/images.js). Test: dev/tests/pictures.js.
 

@@ -1,0 +1,137 @@
+"use strict";
+/* The pictures on cards, kept out of the way of the deck file.
+   1. What the internet has is never stored: a card with your art, name or power/toughness is drawn again on every device (drawCust) from the official card, your picture
+      and its settings. Such a version is marked `re`. Only when that can't give the same card (very old ones) the finished picture stays stored.
+   2. Your pictures themselves travel inside a version of the deck file that Drive keeps forever ("pinned"); from then on the deck file only says where each one is
+      (DS.pics: picture → version of the file). So everybody who may open the deck file gets the pictures too, and the file sent with every change is only text.
+      A picture leaves the file only when it is certain that its version is pinned. Google lets the app read old versions only when they are pinned, and allows 200 of them. */
+const mb = b => b >= 9.95e6 ? `${Math.round(b / 1e6)} MB` : b >= 1e5 ? `${(b / 1e6).toFixed(1)} MB` : b > 0 ? "under 0.1 MB" : "0 MB";
+/* From here on the deck file gets slow to save on a phone. */
+const LIB_BIG = 30e6;
+const cardsWithArt = d => [d.commander, d.partner, ...d.cards.map(c => c.card), ...(d.tokens || []).map(c => c.card)].filter(c => c && (c.custs || c.cust || c.custom));
+const ownDecks = () => Object.values(S.decks).filter(d => !d.deleted && isMine(d));
+const REVS = () => `/drive/v3/files/${DS.file.id}/revisions`;
+/* Every picture that has to be stored for a deck (a finished card that can be drawn again isn't one). */
+function storedKeys(d){
+  const keys = new Set();
+  for (const c of cardsWithArt(d)){
+    const vs = custList(c); for (const k of vs){ if (k.artKey) keys.add(k.artKey); if (k.key && !k.re) keys.add(k.key); }
+    if (c.custom && !vs.some(k => k.key === c.custom.key)) keys.add(c.custom.key);
+  }
+  return keys;
+}
+/* ---------- showing them ---------- */
+/* Until a card's own picture is here, a quiet empty card stands in for it; it carries the picture's key, so wherever it is shown it is swapped at once. */
+const picBlank = key => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='488' height='680'%3E%3Crect width='488' height='680' rx='22' fill='%23252939'/%3E%3C/svg%3E#ck=${key}`;
+const blankKey = src => (/#ck=([\w-]+)$/.exec(src || "") || [])[1] || "";
+const PWANT = new Map(), PLOST = new Map();         // being fetched: key → promise; couldn't: key → when
+/* The picture of a card with your own art, for showing: the real one, or the stand-in while it's on its way ("" = there's nothing to wait for: the official card). */
+function custPic(c){
+  const key = c.custom && c.custom.key; if (!key) return ""; if (IMG.has(key)) return IMG.get(key);
+  if (Date.now() - (PLOST.get(key) || 0) < 60e3) return ""; if (!PWANT.has(key)) custGet(c.custom, c); return picBlank(key);
+}
+function picShown(key, src){
+  document.querySelectorAll(`img[src$="#ck=${key}"]`).forEach(im => { im.src = src; }); document.querySelectorAll(`[data-img$="#ck=${key}"]`).forEach(e => { e.dataset.img = src; });
+}
+/* Finds or draws one finished card. k: the version (or {key}), card: the card it is on. */
+function custGet(k, card){
+  const key = k.key; if (IMG.has(key)) return Promise.resolve(IMG.get(key)); if (PWANT.has(key)) return PWANT.get(key);
+  const v = custList(card).find(x => x.key === key) || k, p = (async () => {
+    let src = await aiKeep.get("card|" + key);
+    if (!src){ if (v.re){ if (v.artKey) await needPics([v.artKey]); src = await custLine(() => drawCust(v)); } else { await needPics([key]); src = IMG.get(key); } if (src) aiKeep.set("card|" + key, src, 30 * 864e5); }
+    if (!src) throw new Error("not here"); IMG.set(key, src); PLOST.delete(key); return src;
+  })();
+  PWANT.set(key, p); p.then(src => { PWANT.delete(key); picShown(key, src); }, () => { PWANT.delete(key); PLOST.set(key, Date.now()); picShown(key, card.img || ""); }); return p;
+}
+/* Before printing: every card of the deck as it should be. */
+const custsReady = d => Promise.allSettled(cardsWithArt(d).filter(c => c.custom).map(c => custGet(c.custom, c)));
+/* One after the other: drawing is heavy for a phone. */
+let custLast = Promise.resolve(); const custLine = fn => (custLast = custLast.catch(() => {}).then(fn));
+/* The finished card at print size, from the official card, your picture and the settings. */
+async function drawCust(k, userIm, baseIm){
+  const card = k.base, user = userIm || (k.artKey ? await loadImage(IMG.get(k.artKey)) : null), base = baseIm || (k.mode === "whole" && user ? null : await corsImage(card.large || card.img)); if (k.mode === "full") await manaReady();
+  const cv = document.createElement("canvas"); cv.width = 672 * ART_SCALE; cv.height = 936 * ART_SCALE; const keep = V;
+  V = {card, drawCard: card, custBase: card, hasCust: true, name: k.name || "", pt: String(k.pt || ""), mode: k.mode || "frame", zoom: k.zoom || 1, pan: {...(k.pan || {x: 0, y: 0})}, box: [...(k.box || frameOf(card).box)], user, base};
+  try { compose(cv.getContext("2d"), false); } finally { V = keep; } return cv.toDataURL("image/jpeg", .88);
+}
+/* ---------- fetching them ---------- */
+const REVGET = new Map();
+/* What a version of the deck file holds. Not pinned yet (someone's save that slipped past another): pinned first, or Google doesn't hand it out. */
+function revGet(id){
+  if (!REVGET.has(id)) REVGET.set(id, (async () => {
+    const get = async () => JSON.parse(await (await dfetch(`${REVS()}/${id}?alt=media`)).text());
+    try { return await get(); }
+    catch (e){ if (!/downloadRestricted|keep ?forever/i.test((e.reason || "") + (e.message || ""))) throw e; await dfetch(`${REVS()}/${id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({keepForever: true})}); madePin(id); return get(); }
+  })().finally(() => setTimeout(() => REVGET.delete(id), 20e3)));
+  return REVGET.get(id);
+}
+const madePin = id => { DS.pins = [...new Set([...(DS.pins || []), id])]; };
+/* Makes sure these pictures are in memory: from this device, else from the version of the file that holds them. Quietly leaves out what can't be found. */
+async function needPics(keys){
+  keys = [...new Set(keys)].filter(k => k && !IMG.has(k)); if (!keys.length) return;
+  await Promise.all(keys.map(async k => { const src = await aiKeep.get("card|" + k); if (src && !IMG.has(k)) IMG.set(k, src); }));
+  const by = new Map(); for (const k of keys) if (!IMG.has(k) && (DS.pics || {})[k]) by.set(DS.pics[k], [...(by.get(DS.pics[k]) || []), k]);
+  for (const [rev, ks] of by) try { takePics((await revGet(rev)).images, ks); } catch (e){ if (e.status === 404) for (const k of ks) if (DS.pics[k] === rev) delete DS.pics[k]; }
+  const lost = keys.filter(k => !IMG.has(k)); if (lost.length && picsReadable()) await findPics(lost);
+}
+const picsReadable = () => !!(DS.token && DS.file && DS.canEdit && DS.loaded);
+function takePics(images, want){ for (const k of want){ const src = (images || {})[k]; if (typeof src === "string" && src.startsWith("data:image/") && !IMG.has(k)){ IMG.set(k, src); aiKeep.set("card|" + k, src, 30 * 864e5); } } }
+/* The deck file doesn't say where they are (an old copy of the app saved it): look through the pinned versions, newest first. At most once every few minutes. */
+let foundAt = 0;
+async function findPics(keys){
+  if (Date.now() - foundAt < 180e3) return; foundAt = Date.now();
+  try { for (const r of (await revList()).filter(r => r.keepForever).reverse()){ if (keys.every(k => IMG.has(k))) return; let j; try { j = await revGet(r.id); } catch { continue; } for (const k of Object.keys(j.images || {})) if (!(DS.pics || {})[k]) DS.pics = {...DS.pics, [k]: r.id}; takePics(j.images, keys); } } catch {}
+}
+const revList = async () => (await driveJson(`${REVS()}?fields=revisions(id,modifiedTime,keepForever,size)&pageSize=1000`)).revisions || [];
+/* ---------- saving them (sync.js) ---------- */
+/* For the deck file: where each picture is, and the ones that are nowhere else yet. */
+function picsPayload(keys){
+  const images = {}, all = DS.packAll; for (const k of keys) if (IMG.has(k) && (all || !(DS.pics || {})[k])) images[k] = IMG.get(k);
+  return {images, pics: {...(DS.pics || {})}, pins: DS.pins || []};
+}
+/* What a downloaded deck file says about pictures. rev: its version. */
+async function picsFrom(data, rev){
+  if (data.pics && typeof data.pics === "object") DS.pics = {...DS.pics, ...data.pics}; if (Array.isArray(data.pins)) DS.pins = [...new Set([...(DS.pins || []), ...data.pins])]; if (data.bak) DS.bak = data.bak;
+  const ks = Object.keys(data.images || {}); if (data.pin && ks.length && rev && ks.some(k => !(DS.pics || {})[k]) && await isPinned(rev)) knowPics(ks, rev);
+}
+const knowPics = (ks, rev) => { DS.pics = {...DS.pics, ...Object.fromEntries(ks.map(k => [k, rev]))}; madePin(rev); };
+async function isPinned(rev){ try { return (await driveJson(`${REVS()}/${rev}?fields=id,keepForever`)).keepForever === true; } catch (e){ if (e.message === "reconnect") throw e; return false; } }
+/* Sends the deck file. With new pictures in it that version is pinned; once that is certain, the next one is sent without them. */
+async function sendLibrary(body){
+  const j = JSON.parse(body), ks = Object.keys(j.images), url = pin => `/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true${pin ? "&keepRevisionForever=true" : ""}`, put = pin => driveJson(url(pin), {method: "PATCH", headers: jsonHead, body});
+  let m, pin = ks.length > 0 && !(DS.noPin > 1);          // (twice not possible: not tried again until the app opens anew)
+  try { m = await put(pin); } catch (e){ if (!pin || !e.status || e.status >= 500 || e.message === "reconnect" || /storageQuota/i.test(e.reason || "")) throw e; pin = false; m = await put(false); }          // (no more versions can be pinned: the pictures simply stay in the file)
+  const rev = m.headRevisionId; if (pin && rev && await isPinned(rev)){ if (DS.packAll){ DS.pics = {}; DS.packAll = false; } knowPics(ks, rev); DS.light = true; DS.noPin = 0; } else if (ks.length) DS.noPin = (DS.noPin || 0) + 1; return {m, sent: j.decks || {}};
+}
+/* ---------- housekeeping, a little while after opening ---------- */
+let tidyRan = false;
+async function cardPicsTidy(){
+  if (tidyRan) return; if (!picsReadable() || DS.busy || pendingChanges()){ setTimeout(cardPicsTidy, 20e3); return; } tidyRan = true;
+  try { await cardPicsTidyNow(); } catch { tidyRan = false; }
+}
+async function cardPicsTidyNow(){ await oldCusts(); if (ownLibrary()) await packPins(); }
+/* Far from Google's limit of 200: all pictures in use move into one new pinned version, and long-unused ones of the app's own are deleted. */
+async function packPins(){
+  const inUse = new Set(Object.values(DS.pics || {})); if (inUse.size > 110){ const keys = Object.values(S.decks).filter(d => !d.deleted).flatMap(d => [...storedKeys(d)]); await needPics(keys); if (keys.every(k => IMG.has(k))){ DS.packAll = true; await driveSync(true); } return; }
+  const list = await revList(), mine = new Set(DS.pins || []), now = Date.now(), full = list.filter(r => r.keepForever).length > 160;
+  for (const r of list.filter(r => r.keepForever && mine.has(r.id) && !inUse.has(r.id) && r.id !== DS.rev && now - Date.parse(r.modifiedTime) > (full ? 3 : 30) * 864e5).slice(0, 25)){ await dfetch(`${REVS()}/${r.id}`, {method: "DELETE"}); DS.pins = DS.pins.filter(x => x !== r.id); }
+}
+/* Versions from before `re`: draws each one again and compares. The same card: its finished picture needn't be stored any more. Otherwise it stays (`keep`).
+   Before the first of these the owner's app puts a full copy of the deck file next to it. */
+async function oldCusts(){
+  const old = ds => ds.flatMap(d => cardsWithArt(d).flatMap(c => (c.custs || []).filter(k => k.key && k.base && !k.re && !k.keep && !k.legacy).map(k => ({d, c, k})))), todo = old(ownDecks()); if (!old(Object.values(S.decks).filter(d => !d.deleted)).length) return;
+  if (!DS.bak){ if (!ownLibrary()) return; const root = await driveDir("root", "MTG Deck Builder"); DS.bak = (await driveJson(`${DFILES}/${DS.file.id}/copy?fields=id`, {method: "POST", headers: jsonHead, body: JSON.stringify({name: `Safety copy of all decks ${new Date().toISOString().slice(0, 10)}.json`, parents: [root], appProperties: {mtg: "copy"}})})).id; driveSchedule(); }
+  await needPics(todo.flatMap(({k}) => [k.key, k.artKey])); const hit = new Set();
+  for (const {d, k} of todo){
+    if (!IMG.has(k.key) || (k.artKey && !IMG.has(k.artKey))) continue; let same;
+    try { same = await looksSame(await custLine(() => drawCust(k)), IMG.get(k.key)); } catch { continue; }          // the official card couldn't be loaded: another time
+    if (same) k.re = 1; else k.keep = 1; hit.add(d); await sleep(30);
+  }
+  hit.forEach(touch); if (hit.size) syncLog("Made the deck file smaller");
+}
+/* Two pictures of a card, compared at a small size: tiny differences (letters, JPEG) are fine, another picture isn't. */
+async function looksSame(a, b){
+  const px = async s => { const c = document.createElement("canvas"); c.width = 42; c.height = 58; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; const im = await loadImage(s); let w = im.naturalWidth, h = im.naturalHeight, cur = im; while (w > 168){ const t = document.createElement("canvas"); t.width = w >> 1; t.height = h >> 1; t.getContext("2d").drawImage(cur, 0, 0, t.width, t.height); cur = t; w = t.width; h = t.height; } x.drawImage(cur, 0, 0, 42, 58); return x.getImageData(0, 0, 42, 58).data; };
+  const [p, q] = await Promise.all([px(a), px(b)]); let sum = 0, far = 0; for (let i = 0; i < p.length; i += 4){ const e = (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2])) / 3; sum += e; if (e > 45) far++; }
+  const n = p.length / 4; return sum / n < 7 && far / n < .03;
+}

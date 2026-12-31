@@ -8,12 +8,12 @@ const isLater = (a, b) => !!a && !!b && a.ver !== b.ver && (a.past || []).includ
 function libraryPayload(){
   const decks = {};
   for (const [id, d] of Object.entries(S.decks)){ const lib = DS.remote && DS.remote[id]; decks[id] = lib && (isLater(lib, d) || (!isMine(d) && !isLater(d, lib))) ? lib : d; }
-  const images = {}, keys = usedImageKeys(); for (const d of Object.values(decks)) if (!d.deleted) for (const k of deckImageKeys(d)) keys.add(k);
-  for (const k of keys) if (IMG.has(k)) images[k] = IMG.get(k);
+  const keys = new Set(); for (const d of [...Object.values(decks), ...Object.values(S.decks)]) if (!d.deleted) for (const k of storedKeys(d)) keys.add(k);
+  const {images, pics, pins} = picsPayload(keys);          // only pictures that aren't in a pinned version yet (card-pics.js)
   const members = {...(DS.members || {})};
   if (DS.me) members[DS.me.id] = {name: DS.me.name, photo: DS.me.photo, seen: Date.now()};
   DS.members = members;
-  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, members, ...(DS.picsDir ? {picsDir: DS.picsDir} : {})});
+  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, pics, pins, ...(Object.keys(images).length ? {pin: true} : {}), ...(DS.bak ? {bak: DS.bak} : {}), members, ...(DS.picsDir ? {picsDir: DS.picsDir} : {})});
 }
 /* Versions the library has, from its decks. */
 function knowDecks(decks){ DS.known = new Set(); for (const d of Object.values(decks || {})){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); } }
@@ -41,7 +41,7 @@ async function writeOutboxNow(){
   try {
     if (!pend.length){ await outbox.del(OUT_KEY); DS.outboxErr = false; renderSyncUI(); return; }
     const images = {}, bases = {};
-    for (const d of pend){ for (const k of deckImageKeys(d)) if (IMG.has(k)) images[k] = IMG.get(k); if (DS.remote && DS.remote[d.id]) bases[d.id] = DS.remote[d.id]; }
+    for (const d of pend){ for (const k of storedKeys(d)) if (IMG.has(k) && !(DS.pics || {})[k]) images[k] = IMG.get(k); if (DS.remote && DS.remote[d.id]) bases[d.id] = DS.remote[d.id]; }
     await outbox.set(OUT_KEY, {at: Date.now(), decks: Object.fromEntries(pend.map(d => [d.id, d])), bases, images});
     DS.outboxErr = false;
   } catch { DS.outboxErr = true; }
@@ -56,7 +56,7 @@ async function fetchBases(incoming, more){
   if (!needBase(incoming, more).length) return;
   try {
     const F = `/drive/v3/files/${DS.file.id}/revisions`, revs = ((await (await dfetch(`${F}?fields=revisions(id,modifiedTime)&pageSize=1000`)).json()).revisions || []).reverse();
-    for (const x of revs.slice(0, 30)){ if (!needBase(incoming, more).length) return; try { keepBasesFor(incoming, JSON.parse(await (await dfetch(`${F}/${x.id}?alt=media`)).text()).decks || {}); } catch (e){ if (!(e instanceof SyntaxError)) throw e; } }
+    for (const x of revs.slice(0, 30)){ if (!needBase(incoming, more).length) return; try { keepBasesFor(incoming, (await revGet(x.id)).decks || {}); } catch (e){ if (!(e instanceof SyntaxError)) throw e; } }
   } catch (e){ if (e.message === "reconnect") throw e; if (e.status !== 403 && e.status !== 404) throw e; }        // a lost connection: the whole sync is tried again
 }
 /* Keeps from an old version of the file only what helps here. */
@@ -123,7 +123,7 @@ async function drivePull(){
     try { data = JSON.parse(txt); } catch { const e = new Error("The library file couldn't be read (it may be damaged). Nothing was changed. Open its version history in Drive to restore an earlier version."); e.status = 422; throw e; }
     if (!data || typeof data !== "object" || (data.decks && typeof data.decks !== "object")){ const e = new Error("The library file doesn't look like a deck library. Nothing was changed."); e.status = 422; throw e; }
   }
-  await storeImages(data.images);
+  await storeImages(data.images); await picsFrom(data, rev);
   const sig = () => Object.values(S.decks).map(d => d.id + d.ver).sort().join();
   const fresh = CLOUD() && !DS.loaded;
   if (fresh){ const keep = S.active; S.decks = {}; S.active = keep; }
@@ -158,6 +158,7 @@ async function drivePull(){
       if (rep2.added.length || rep2.conflicts.length) setTimeout(() => toast(`Decks that were only in this browser were added to the library: ${[...rep2.added, ...rep2.conflicts].join(", ")}`), 400);
     }
     if (!cur()) S.active = liveDecks()[0]?.id || null;
+    setTimeout(cardPicsTidy, 15e3);
     if (!LEGACY) setTimeout(() => { try { ["command-zone-me", PKEY, KEY].forEach(k => localStorage.removeItem(k)); } catch {} idb.wipe(); }, 3000);
   }
   claimNewDecks();
@@ -179,12 +180,12 @@ async function healSlipped(){
   if (i < 0){ if ((c.tries = (c.tries || 0) + 1) > 5) DS.check = null; return false; }           // not in the list yet
   const at = Date.parse(revs[i].modifiedTime) || 0, slipped = revs.slice(p < 0 ? Math.max(0, i - 5) : p + 1, i).filter(x => !at || !x.modifiedTime || at - Date.parse(x.modifiedTime) < 300e3);
   if (slipped.length){
-    const get = async id => JSON.parse(await (await dfetch(`${F}/${id}?alt=media`)).text()); let base = {};
+    const get = revGet; let base = {};
     try {
       if (p >= 0) try { base = (await get(c.parent)).decks || {}; } catch (e){ if (e.message === "reconnect") throw e; }
       for (const x of slipped){
         let data; try { data = await get(x.id); } catch (e){ if (e instanceof SyntaxError) continue; throw e; }
-        await storeImages(data.images); await fetchBases(data.decks, base); const rep = mergeDecks(data.decks || {}, base); keepBases(data.decks);
+        await storeImages(data.images); await picsFrom(data, x.id); await fetchBases(data.decks, base); const rep = mergeDecks(data.decks || {}, base); keepBases(data.decks);
         if (rep.combined.length) syncLog(`Combined a save that landed at the same moment: ${rep.combined.join(", ")}`);
         if (["added", "updated", "conflicts", "restored", "combined", "kept"].some(k => rep[k].length)) changed = true;
         for (const [id, mm] of Object.entries(data.members || {})) if (!DS.members[id]) DS.members[id] = mm;
@@ -208,10 +209,9 @@ async function drivePushNow(){
     const basedOn = DS.rev, saving = Object.values(S.decks).filter(d => DS.known && !DS.known.has(d.ver) && isMine(d)).map(displayName);
     const body = libraryPayload();
     // safety stop: an upload must keep every deck the library has (deleted ones stay as markers), never fewer
-    const sent = JSON.parse(body).decks || {}, lost = Object.keys(DS.remote || {}).filter(id => !sent[id]);
+    const will = JSON.parse(body).decks || {}, lost = Object.keys(DS.remote || {}).filter(id => !will[id]);
     if (!DS.loaded || lost.length){ const e = new Error(`Safety stop: that save would have removed ${lost.length || "all"} deck(s) from the library, so it wasn't sent. Your decks in Drive are untouched; refresh the page.`); e.status = 409; throw e; }
-    const r = await dfetch(`/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body});
-    const m = await r.json(); useMeta(m);
+    const {m, sent} = await sendLibrary(body); useMeta(m);
     DS.remote = sent; knowDecks(sent); keepBases(sent);
     DS.rev = m.headRevisionId || m.modifiedTime; DS.pushedAt = Date.now();
     if (saving.length) syncLog(`Saved ${saving.join(", ")}`);
@@ -229,6 +229,7 @@ async function driveSync(push){
     if (DS.check && await healSlipped()) ahead = aheadNow();
     if (!DS.permsAt || Date.now() - DS.permsAt > 120000){ DS.permsAt = Date.now(); loadPerms(); }
     if ((push || ahead) && DS.canEdit) await drivePushNow();
+    if (DS.light){ DS.light = false; await drivePushNow(); }          // the pictures are safe in their pinned version: on with a file of only text
     DS.last = Date.now(); DS.fatal = ""; setDrive("ok");
   } catch (e){
     if (e.message !== "reconnect"){

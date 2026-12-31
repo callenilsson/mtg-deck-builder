@@ -32,7 +32,7 @@ async function findLibrary(){
     return fs.find(f => f.name === LIB_NAME) || fs.find(f => /deck/i.test(f.name)) || null;
   } catch { return null; }
 }
-function useLibraryFile(f){ DS.picsDir = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
+function useLibraryFile(f){ DS.picsDir = ""; DS.pics = {}; DS.pins = []; DS.bak = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
 async function driveOpen(){
   if (!DS.token) return;
   if (!DS.file && !LIBRARY.id){ const f = await findLibrary(); if (f){ useLibraryFile(f); await driveSync(false); if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`); return; } }

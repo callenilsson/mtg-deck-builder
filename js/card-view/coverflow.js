@@ -5,7 +5,7 @@
    existing cards stay where they are and glide to new places. A new card stays hidden until its picture is decoded,
    then slides out from behind the card in the middle into its place ("dealt"), one after another. */
 function flSrc(e, i){
-  if (e.t === "c"){ const s = slotOf(e.cid), live = V.cid === e.cid; return (live ? V.snap : s.snap) || (live ? V.custBase : s.custBase).img; }
+  if (e.t === "c"){ const s = slotOf(e.cid), live = V.cid === e.cid; const o = live ? V : s, bk = blankKey(o.snap); if (bk && IMG.has(bk)) o.snap = s.snap = IMG.get(bk); return o.snap || (live ? V.custBase : s.custBase).img; }
   return V.back && e.p.back && i === V.fi ? sfPic(e.p.back.large) : e.p.img;
 }
 function flMake(e, i, src){

@@ -8,10 +8,11 @@ function download(name, text, type){
 /* The backup is one JSON file: every deck plus their custom pictures. "Import decks" reads it back
    (and still reads the older .html files that had the decks inside). */
 function fileJSON(){
-  const images = {}; for (const k of usedImageKeys()) if (IMG.has(k)) images[k] = IMG.get(k);
+  const images = {}; for (const d of Object.values(S.decks)) if (!d.deleted) for (const k of storedKeys(d)) if (IMG.has(k)) images[k] = IMG.get(k);
   return JSON.stringify({version: 2, savedAt: Date.now(), decks: S.decks, images});
 }
-function saveFile(){
+async function saveFile(){
+  await needPics(Object.values(S.decks).filter(d => !d.deleted).flatMap(d => [...storedKeys(d)]));
   download(`mtg-deck-builder-${new Date().toISOString().slice(0, 10)}.json`, fileJSON(), "application/json");
   S.lastFileSave = Date.now(); save(false);
   toast("Saved. Send this one file to your partner.");

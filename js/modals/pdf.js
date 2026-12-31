@@ -38,7 +38,7 @@ function openPdf(){
 async function buildPdf(onProgress){
   const d = cur();
   if (!window.jspdf) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-  const faces = pdfFaces(d);
+  await custsReady(d); const faces = pdfFaces(d);
   const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4", orientation: "portrait", compress: true});
   const PW = 210, PH = 297, W = 63, H = 88, mx = (PW - 3 * W) / 2, my = (PH - 3 * H) / 2;
   const cache = new Map(), failed = [];

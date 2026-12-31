@@ -5,9 +5,9 @@
 /* The app may only see files it made itself (scope drive.file); it knows them by their appProperties "mtg", so you may rename and move them freely. */
 const PDRV = {dirs: new Map(), files: new Map(), gone: null, busy: false, again: false, err: "", listed: false, t: 0, bytes: 0, join: false};
 function picsDriveOn(){ return !!(driveUsable() && DS.token && DS.exp > Date.now() + 60e3); }
-const DFILES = "/drive/v3/files", jsonHead = {"Content-Type": "application/json"}, driveJson = async (path, opts) => (await dfetch(path, opts)).json();
 /* A folder of the app, found again by its role, made when it isn't there. The same request is never made twice at once. */
 function driveDir(role, name, parent, from){
+  if ((role === "root" || role === "pics") && !ownLibrary()) return Promise.reject(new Error("only in the library owner's Drive"));          // never a folder of its own in a friend's Drive
   if (!PDRV.dirs.has(role)) PDRV.dirs.set(role, (async () => {
     const q = `mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners and appProperties has { key='mtg' and value='${role}' }`, f = ((await driveJson(`${DFILES}?q=${encodeURIComponent(q)}&orderBy=createdTime&pageSize=5&fields=files(id,name,parents)`)).files || [])[0];
     // still where the app used to put it: to its new place (somewhere else = you moved it there: it stays)
@@ -124,7 +124,7 @@ async function ownBackfill(){
   if (!ownDecks().some(d => cardsWithArt(d).length)) return null;
   const dir = await personDir(), f = await driveJson(`${DFILES}/${dir}?fields=appProperties`); if (f.appProperties && f.appProperties.old === "1"){ PDRV.old = true; return null; }
   for (const d of ownDecks()) for (const c of cardsWithArt(d)) for (const k of c.custs || [c.cust]){
-    const cid = k && (k.cid || k.key), src = k && k.artKey && IMG.get(k.artKey), s = ART.get(artKey(d.id, c.name)); if (!src || (s && s.vers.some(v => v.cid === cid || (v.used && !v.mine && !v.cid)))) continue;
+    if (k && k.artKey) await needPics([k.artKey]); const cid = k && (k.cid || k.key), src = k && k.artKey && IMG.get(k.artKey), s = ART.get(artKey(d.id, c.name)); if (!src || (s && s.vers.some(v => v.cid === cid || (v.used && !v.mine && !v.cid)))) continue;
     try { await ownPicAdd(d.id, plainPrint(k.base || c), cid, k.mode || "frame", src, !!c.custom && (c.custom.cid || c.custom.key) === cid); } catch {}
   }
   return dir;
@@ -138,19 +138,14 @@ async function picFetchDrive(id){
 function picsDriveForget(){ clearTimeout(PDRV.t); Object.assign(PDRV, {dirs: new Map(), files: new Map(), gone: null, again: false, err: "", listed: false, person: null, join: false, old: false}); tidied = false; }
 
 /* ---------- how big it all is, and making room ---------- */
-const mb = b => b >= 9.95e6 ? `${Math.round(b / 1e6)} MB` : b >= 1e5 ? `${(b / 1e6).toFixed(1)} MB` : b > 0 ? "under 0.1 MB" : "0 MB";
-/* From here on the deck file gets slow to save on a phone. */
-const LIB_BIG = 30e6;
 const libBytes = () => DS.size || [...usedImageKeys()].reduce((a, k) => a + (IMG.get(k) || "").length, 0);
-const cardsWithArt = d => [d.commander, d.partner, ...d.cards.map(c => c.card), ...(d.tokens || []).map(c => c.card)].filter(c => c && (c.custs || c.cust || c.custom));
-const ownDecks = () => Object.values(S.decks).filter(d => !d.deleted && isMine(d));
 /* Versions saved on your cards that aren't the one in use. */
 const spareVersions = () => ownDecks().flatMap(d => cardsWithArt(d).filter(c => c.custs).flatMap(c => c.custs.filter(k => !c.custom || (k.cid || k.key) !== (c.custom.cid || c.custom.key)).map(k => ({d, c, k}))));
-const bigPics = () => { const m = new Set(); for (const d of ownDecks()) for (const k of deckImageKeys(d)) if ((IMG.get(k) || "").length > 9e5) m.add(k); return [...m]; };
+const bigPics = () => { const m = new Set(); for (const d of ownDecks()) for (const k of deckImageKeys(d)) if ((IMG.get(k) || "").length > 9e5 && (k.startsWith("art_") || !cardsWithArt(d).some(c => custList(c).some(v => v.key === k && v.re)))) m.add(k); return [...m]; };
 function openRoom(){
   const spare = spareVersions(), sb = spare.reduce((a, {k}) => a + [k.key, k.artKey].reduce((b, i) => b + (IMG.get(i) || "").length, 0), 0), big = bigPics(), bb = big.reduce((a, k) => a + IMG.get(k).length, 0); C = {report: true};
   $("#confirmModal").innerHTML = `<div class="modal-body room"><h2>Make room in the deck file</h2><p>It’s ${mb(libBytes())} now. The whole file is sent with every save, so a smaller one saves faster, above all on a phone.</p>
-    <div class="rm-row"><span><b>Store pictures smaller</b><small>${big.length ? `${big.length} pictures (${mb(bb)}) take about half the room. You won’t see a difference on screen or in print.` : "All your pictures are already stored small."}</small></span><button class="btn" data-room="small" ${big.length ? "" : "disabled"}>Do it</button></div>
+    <div class="rm-row"><span><b>Store pictures smaller</b><small>${big.length ? `${big.length} pictures (${mb(bb)}) can be stored smaller, so they load faster. You won’t see a difference on screen or in print.` : "All your pictures are already stored small."}</small></span><button class="btn" data-room="small" ${big.length ? "" : "disabled"}>Do it</button></div>
     <div class="rm-row"><span><b>Remove versions you don’t use</b><small>${spare.length ? `${spare.length} saved versions that aren’t on a card (${mb(sb)}). The ones on your cards stay.` : "There are none."}</small></span><button class="btn" data-room="spare" ${spare.length ? "" : "disabled"}>Remove</button></div>
     <div class="row"><button class="btn primary" data-c="no">Done</button></div></div>`; showScrim("#confirmScrim");
 }

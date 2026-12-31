@@ -92,3 +92,4 @@ async function dfetch(path, opts = {}){
   }
   return r;
 }
+const DFILES = "/drive/v3/files", jsonHead = {"Content-Type": "application/json"}, driveJson = async (path, opts) => (await dfetch(path, opts)).json();

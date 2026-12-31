@@ -28,7 +28,7 @@ function slotFrom(c, card){
   const base = plainPrint(c.base || card);
   return {cid: c.cid || uid(), name: c.name || "", pt: c.pt || "", userKey: c.artKey || null, user: null, mode: c.mode || "frame", zoom: c.zoom || 1,
     pan: c.pan ? {...c.pan} : {x: 0, y: 0}, box: c.box ? [...c.box] : [...frameOf(base).box], custBase: base,
-    legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, snap: (c.key && IMG.get(c.key)) || "", changed: false};
+    legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, snap: (c.key && custPic({custom: {key: c.key}, custs: [c], img: card.img})) || "", changed: false};
 }
 function initView(o){
   const card = o.kind === "add" ? o.card : o.kind === "token" ? cur().tokens.find(k => k.uid === o.uid).card : (o.kind === "item" ? findCard(o.uid).card : o.kind === "commander" ? cur().commander : cur().partner);

@@ -41,9 +41,11 @@ async function saveInPlace(){
   renderDetailParts();
 }
 /* Save: the card in the middle becomes the one the deck uses; every version is stored with it. */
+const viewCust = (v, cid) => { const c = viewTarget(v); return c && custList(c).find(k => k.cid === cid); };
 async function buildCust(v, s){
   let key = s.custKey;
-  if (s.changed || !key || !IMG.get(key)){
+  if (s.userKey && !s.user && (s.changed || !key)){ await needPics([s.userKey]); if (!IMG.has(s.userKey)) throw new Error("picture not here"); }
+  if (s.changed || !key){
     let base = v.cid === s.cid && v.base && v.baseFor === (s.legacy && s.legacyKey ? "legacy:" + s.legacyKey : s.custBase.id) ? v.base : null;
     if (!base){
       const src = s.legacy && s.legacyKey && IMG.get(s.legacyKey) ? IMG.get(s.legacyKey) : (s.custBase.large || s.custBase.img);
@@ -66,7 +68,10 @@ async function buildCust(v, s){
     const x = c2.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(s.user, 0, 0, c2.width, c2.height);
     try { const art = c2.toDataURL("image/jpeg", .85); artKey = "art_" + uid(); IMG.set(artKey, art); await idb.set(artKey, art); } catch { artKey = null; }
   }
-  return {cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box],
+  if (IMG.has(key)) aiKeep.set("card|" + key, IMG.get(key), 30 * 864e5);
+  // everybody can draw it again from the official card and the picture: the finished one isn't stored (card-pics.js)
+  const old = s.custKey === key ? (viewCust(v, s.cid) || {}) : null, re = old ? old.re : !s.legacy && (!s.user || artKey);
+  return {...(re ? {re: 1} : {}), ...(old && old.keep ? {keep: 1} : {}), cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box],
           base: plainPrint(s.custBase), ...(s.legacy ? {legacy: true} : {})};
 }
 /* The card exactly as set up in the view: the one in the middle, plus every version. Null if an image couldn't load. */

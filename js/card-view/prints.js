@@ -3,6 +3,7 @@
 /* the picture the customization is drawn on: the chosen printing (or, for older customizations, their finished image) */
 async function loadBase(){
   if (!V || !V.editable || !V.hasCust) return;
+  if (V.legacy && V.legacyKey && !IMG.has(V.legacyKey)){ const v0 = V, c0 = V.cid; await needPics([V.legacyKey]); if (V !== v0 || V.cid !== c0) return; }
   const tok = V.token, cid = V.cid, target = V.rebase ? V.card : V.custBase;
   const useLegacy = V.legacy && V.legacyKey && IMG.get(V.legacyKey) && !V.rebase;
   const key = useLegacy ? "legacy:" + V.legacyKey : target.id;
@@ -15,8 +16,8 @@ async function loadBase(){
   } catch (e){ if (V && V.token === tok) toast(e.message); }
 }
 async function loadUserArt(){
-  if (!V || V.user || !V.userKey || !IMG.get(V.userKey)) return;
-  const tok = V.token, cid = V.cid;
+  if (!V || V.user || !V.userKey) return;
+  const tok = V.token, cid = V.cid; if (!IMG.has(V.userKey)){ await needPics([V.userKey]); if (!V || V.token !== tok || V.cid !== cid || V.user || !IMG.get(V.userKey)) return; }
   try { const im = await loadImage(IMG.get(V.userKey)); if (V && V.token === tok && V.cid === cid){ V.user = im; drawArt(); updateOverlay(); renderDetailParts(); } } catch {}
 }
 async function loadPrints(){

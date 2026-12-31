@@ -3,7 +3,7 @@
 /* srcset: normal (488px) for small cards, large (672px) when shown big or on sharp screens */
 function tilePx(){ return Math.round(parseFloat($("#board").style.getPropertyValue("--tile")) || 180); }
 function srcsetAttr(c){
-  if ((c.custom && IMG.get(c.custom.key)) || !c.img || !c.large || c.img === c.large) return "";
+  if ((c.custom && custPic(c)) || !c.img || !c.large || c.img === c.large) return "";
   return `srcset="${esc(c.img)} 488w, ${esc(sfPic(c.large))} 672w" sizes="(max-width:820px) 46vw, ${tilePx()}px"`;
 }
 function lateHTML(c, d){

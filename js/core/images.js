@@ -17,8 +17,8 @@ const idb = (() => {
     loadAll: async () => { try { const keys = await run("readonly", st => st.getAllKeys()); const vals = await run("readonly", st => st.getAll()); keys.forEach((k, i) => IMG.set(k, vals[i])); } catch {} }
   };
 })();
-const imgOf = c => (c.custom && IMG.get(c.custom.key)) || c.img;
-const largeOf = c => (c.custom && IMG.get(c.custom.key)) || sfPic(c.large) || c.img;
+const imgOf = c => (c.custom && custPic(c)) || c.img;
+const largeOf = c => (c.custom && custPic(c)) || sfPic(c.large) || c.img;
 /* Since January 2027 Scryfall serves its big pictures and artworks only at new addresses (WebP); the normal one (488 px JPEG) stays where it was.
    Saved decks may still hold the old addresses: always show a card's .large and .art through sfPic. */
 const SF_PIC = {small: "thumb", large: "display", png: "display", art_crop: "art", border_crop: "crop"};
