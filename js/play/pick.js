@@ -32,6 +32,6 @@ function plBoxEnd(){ $("#play .pl-box")?.remove(); if (PLS && !PLS.size) plPickE
 /* ---------------- Dragging one of them takes the others along ---------------- */
 function plMates(id){ if (!PLS || !PLS.has(id)) return []; const at = plBfPos(plC(id)); return plPicked().filter(x => x !== id && !PLS.has(plC(x).on)).map(x => { const p = plBfPos(plC(x)); return {id: x, dx: p.x - at.x, dy: p.y - at.y}; }); }
 function plMatesFollow(){
-  const put = (x, p, z) => { const el = PLE.get(x), k = plC(x); if (!el || !el._t) return; el.classList.add("still"); el.style.zIndex = z; plPut(el, {...el._t, ...p}); if (PL.dice.some(d => d.on === x)) plDiceFollow(x, p, plTapS(k), k.tap ? 90 : 0); };
+  const put = (x, p, z) => { const el = PLE.get(x), k = plC(x); if (!el || !el._t) return; el.classList.add("still", "lift"); el.style.zIndex = z; plPut(el, {...el._t, ...p, up: 1}); if (PL.dice.some(d => d.on === x)) plDiceFollow(x, p, plTapS(k), k.tap ? 90 : 0); };
   PD.mates.forEach((m, i) => { const p = {x: PD.c.x + m.dx, y: PD.c.y + m.dy}; plHangs(m.id).forEach((x, j) => put(x, {x: p.x, y: p.y - plHangUp(plC(x)) * PG.bh}, 2000 + i * 12 + j)); put(m.id, p, 2010 + i * 12); });
 }

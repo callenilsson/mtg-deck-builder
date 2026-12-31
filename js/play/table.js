@@ -127,7 +127,7 @@ function plMeasure(){
    The table has no edges: move around and zoom like on a map. Places and cards grow together, so nothing starts to overlap.
    A place is 0–1 on the part you see when the game starts, and may lie anywhere outside it. PCAM: z = how close, u, v = the place at the
    left and top edge of the view. PG.vf: where 0–1 lies on the screen now; PG.bf: the part of the screen the table shows in. */
-const PCAM = {z: 1, u: 0, v: 0}, PL_ZMIN = .3, PL_ZMAX = 4;
+const PCAM = {z: 1, u: 0, v: 0}, PL_ZMIN = .15, PL_ZMAX = 6;
 const plCamHome = () => PL && PL.o ? plAtView() : Math.abs(PCAM.z - 1) < .01 && Math.abs(PCAM.u) < .004 && Math.abs(PCAM.v) < .004;
 const plAtView = () => { const c = plVsCam(PL.view); return Math.abs(PCAM.z - c.z) < .01 && Math.abs(PCAM.u - c.u) < .01 && Math.abs(PCAM.v - c.v) < .01; };
 /* Everything on the table, with the starting part: {x0, y0, x1, y1} in places. */
@@ -143,7 +143,7 @@ function plCamSet(){
   const s = 1 / c.z; c.u = plClamp(b.x0 - s * .8, c.u, b.x1 - s * .2); c.v = plClamp(b.y0 - s * .8, c.v, b.y1 - s * .2);
   g.vf = {x: g.bf.x - c.u * g.bf.w * c.z, y: g.bf.y - c.v * g.bf.h * c.z, w: g.bf.w * c.z, h: g.bf.h * c.z};
   g.bw = g.bw1 * c.z; g.bh = g.bw * 88 / 63; g.dr = plClamp(20, g.bw1 * .28, 35) * c.z;
-  const l = $("#play .pl-line"); if (l){ const st = 46 * c.z * (c.z < .6 ? 2 : c.z > 2 ? .5 : 1); l.style.setProperty("--gs", st.toFixed(2) + "px"); l.style.setProperty("--gx", ((g.vf.x - g.bf.x) % st).toFixed(1) + "px"); l.style.setProperty("--gy", ((g.vf.y - g.bf.y) % st).toFixed(1) + "px"); }
+  const l = $("#play .pl-line"); if (l){ const st = 46 * c.z * 2 ** Math.round(-Math.log2(c.z)); l.style.setProperty("--gs", st.toFixed(2) + "px"); l.style.setProperty("--gx", ((g.vf.x - g.bf.x) % st).toFixed(1) + "px"); l.style.setProperty("--gy", ((g.vf.y - g.bf.y) % st).toFixed(1) + "px"); }
 }
 /* The whole table: everything that lies on it. */
 function plCamFit(){ if (PL.o){ Object.assign(PCAM, plVsCam(PL.view)); return; } const b = plCamAll(); if (plCamOut()){ b.x0 -= .02; b.x1 += .02; b.y0 -= .02; b.y1 += .02; } const z = Math.min(1, 1 / (b.x1 - b.x0), 1 / (b.y1 - b.y0)); PCAM.z = z; PCAM.u = (b.x0 + b.x1 - 1 / z) / 2; PCAM.v = (b.y0 + b.y1 - 1 / z) / 2; }
@@ -158,7 +158,7 @@ function plCamDraw(done, glide){
   if (done) plGameLater();
   plCamSet(); $("#play").style.setProperty("--dr", PG.dr + "px"); plToolsHide(); $("#plDieTools").hidden = true;
   clearTimeout(plCamT); if (glide && !REDUCED.matches) plCamT = setTimeout(() => { if (PL && !PL.closing && !PZ && !(PD && PD.moved) && !(DD && DD.moved)) plCamDraw(true); }, 330); else if (done) plMeasure();
-  plLayout(glide ? {} : {still: true}); plFitMark();
+  plLayout(glide ? {} : {still: true}); plFitMark(); if (done) plSharpView();
 }
 const plCamOut = () => { if (PL.o) return false; const b = plCamAll(); return b.x0 < -.02 || b.y0 < -.02 || b.x1 > 1.02 || b.y1 > 1.02; };
 /* Are there cards you can't see now? Then a small button shows them all. */
@@ -191,25 +191,28 @@ let plGrownWas = 0, plGrown = 0;          // the picked card that is shown big, 
 /* Where it lies then: as close to its own place as the screen allows, upright, with room for its buttons. */
 function plGrownAt(id){
   const g = PG, hh = g.up * 44 / 63, z = plZoneOf(id), k = plC(id), p = z === "bf" ? plBfPos(k) : g.pile.cz, hi = g.H - hh - 6, lo = Math.min(g.bf.y + hh + (z === "bf" ? 66 * plUiz() : 4), hi);
-  return {x: plClamp(g.up / 2 + 6, p.x, g.W - g.up / 2 - 6), y: plClamp(lo, z === "bf" ? p.y : p.y + g.pw * 44 / 63 - hh, hi), r: 0, s: g.up / g.W0, z: 712, down: false, zone: z};
+  return {x: plClamp(g.up / 2 + 6, p.x, g.W - g.up / 2 - 6), y: plClamp(lo, z === "bf" ? p.y : p.y + g.pw * 44 / 63 - hh, hi), r: 0, s: g.up / g.W0, z: 712, up: .55, down: false, zone: z};
 }
 /* Big and still small print: the large picture takes the place of the normal one. */
-function plSharp(id){
-  const el = PLE.get(id), im = el && el._f.firstChild.querySelector("img"), src = plLarge(plC(id)); if (!im || !src || im.src === src || PG.up * (devicePixelRatio || 1) < 500) return;
-  const q = new Image(); q.onload = () => { if (im.isConnected && el._src === plImg(plC(id) || {card: {}})) im.src = src; }; q.src = src;
+function plSharp(id, w = PG.up){
+  const el = PLE.get(id), im = el && el._f.firstChild.querySelector("img"), src = plLarge(plC(id)); if (!im || !src || im.src === src || el._big === src || w * (devicePixelRatio || 1) < 500) return; el._big = src;
+  const q = new Image(); q.onload = () => { if (im.isConnected && el._src === plImg(plC(id) || {card: {}})) im.src = src; }; q.onerror = () => { el._big = null; }; q.src = src;
 }
+/* Zoomed in far: the same for every card on the table in view. */
+function plSharpView(){ const f = PG.bf; if (PG.bw * (devicePixelRatio || 1) < 500) return; for (const id of PL.z.bf){ const k = plC(id), p = plBfPos(k); if (!k.down && p.x > f.x - PG.bh / 2 && p.x < f.x + f.w + PG.bh / 2 && p.y > f.y - PG.bh / 2 && p.y < f.y + f.h + PG.bh / 2) plSharp(id, PG.bw); } }
 function plGrow(id){ if (plGrown === id) return; plGrownWas = plGrown || plGrownWas; plGrown = id; if (id) plSharp(id); if (PL && PG){ plLayout(); plPlaceTools(); } }
 function plWant(){
   const g = PG, w = new Map(), z = PL.z, dragging = PD && PD.moved ? PD.id : 0;
-  z.bf.forEach((id, i) => { const k = plC(id); if (id === plGrown){ w.set(id, plGrownAt(id)); return; } const p = plBfPos(k); w.set(id, {...p, r: k.tap ? 90 : 0, s: g.bw * plTapS(k) / g.W0, z: 20 + i, down: k.down, zone: "bf"}); });
+  const seen = [], under = new Set(); for (const id of [...z.bf].reverse()){ const p = plBfPos(plC(id)); if (seen.some(q => Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < g.bw * .08)) under.add(id); else seen.push(p); }          // (right under another card: together they throw one shadow, not a black one)
+  z.bf.forEach((id, i) => { const k = plC(id); if (id === plGrown){ w.set(id, plGrownAt(id)); return; } const p = plBfPos(k); w.set(id, {...p, r: k.tap ? 90 : 0, s: g.bw * plTapS(k) / g.W0, z: 20 + i, low: under.has(id), down: k.down, zone: "bf"}); });
   if (!plHold){
     const list = z.hand.filter(id => id !== dragging), gap = PD && PD.moved && PD.over === "hand" ? PD.slot : -1, pos = plHandPos(list.length + (gap >= 0 ? 1 : 0));
     // each card lies over the next one, so you see what they all cost
-    const lay = (id, p, i, zone, dy = 0) => { const up = id === plGrown; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y + dy, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, z: up ? 712 : 690 - Math.min(i, 80), down: false, zone}); };
+    const lay = (id, p, i, zone, dy = 0) => { const up = id === plGrown; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y + dy, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, up: up ? .55 : 0, z: up ? 712 : 690 - Math.min(i, 80), down: false, zone}); };
     list.forEach((id, i) => lay(id, pos[gap >= 0 && i >= gap ? i + 1 : i], i, "hand", PLT ? g.hand.h + g.hw * .5 : 0));          // (out of sight while the tokens are out)
     if (PLT){ const l = plFanIds().filter(id => id !== dragging), tp = plTokPos(l.length); l.forEach((id, i) => lay(id, tp[i], i, "fan")); }
   }
-  for (const q of ["gy", "ex"]) if (!PLT || PLT.z !== q) z[q].filter(id => id !== dragging).slice(-2).forEach((id, i) => w.set(id, {...g.pile[q], r: plTilt(id), s: g.pw / g.W0, z: 480 + i, down: plC(id).down, zone: q}));
+  for (const q of ["gy", "ex"]) if (!PLT || PLT.z !== q) z[q].filter(id => id !== dragging).slice(-2).forEach((id, i, a) => w.set(id, {...g.pile[q], low: i < a.length - 1, r: plTilt(id), s: g.pw / g.W0, z: 480 + i, down: plC(id).down, zone: q}));
   const cz = z.cz.filter(id => id !== dragging);
   cz.slice(-3).forEach((id, i, a) => { if (id === plGrown){ w.set(id, plGrownAt(id)); return; } w.set(id, {x: g.pile.cz.x + (a.length > 1 ? (i - (a.length - 1) / 2) * g.pw * .3 : 0), y: g.pile.cz.y, r: 0, s: g.pw / g.W0, z: 480 + i, down: false, zone: "cz"}); });
   return w;
@@ -223,21 +226,28 @@ function plFaceHTML(k){
 }
 function plNewEl(k){
   const el = document.createElement("div"); el.className = "pc"; el.dataset.pc = k.id;
-  el.innerHTML = `<div class="pc-in"><div class="pc-f"><div class="pc-face">${plFaceHTML(k)}</div><div class="pc-back"></div></div></div>`;
-  el._tok = k.tok; el._in = el.firstChild; el._f = el._in.firstChild; el._back = el._f.children[1]; el._src = plImg(k);
+  el.innerHTML = `<i class="pc-sh"></i><div class="pc-in"><div class="pc-f"><div class="pc-face">${plFaceHTML(k)}</div><div class="pc-back"></div></div></div>`;
+  el._tok = k.tok; el._sh = el.firstChild; el._in = el.children[1]; el._f = el._in.firstChild; el._back = el._f.children[1]; el._src = plImg(k);
   PLE.set(k.id, el); $("#plStage").appendChild(el); return el;
 }
+/* The shadow is its own flat shape under the card: it turns and grows with it, but always falls the same way (down and a little to the right, like under the dice). up: how far the card is off the table, 0–1. */
+function plShade(el, r, s, up = 0){ const w = s * PG.W0; el._sh.style.transform = `translate(${(w * (.02 + .06 * up)).toFixed(2)}px,${(w * (.05 + .13 * up)).toFixed(2)}px) rotate(${r}deg) scale(${s.toFixed(4)})`; }
+/* When it starts to move (cards that follow each other wait their turn). */
+function plWait(el, ms){ el.style.transitionDelay = el._in.style.transitionDelay = el._sh.style.transitionDelay = ms ? ms + "ms" : ""; }
+/* A card that appears or goes without a place to come from: the card shrinks or grows a little, its shadow only fades. */
+function plPop(el, show){ const o = show ? {duration: 220, easing: EASE} : {duration: 200, fill: "forwards"}, k = [{opacity: 0, transform: "scale(.7)"}, {opacity: 1, transform: "none"}], q = [{opacity: 0}, {opacity: 1}]; if (!show){ k.reverse(); q.reverse(); } el._f.animate(k, o); el._sh.animate(q, o); }
 function plPut(el, t){
-  el._t = t;
+  el._t = t; plShade(el, t.r, t.s, t.up || 0);
   el.style.transform = `translate(${(t.x - PG.W0 / 2).toFixed(2)}px,${(t.y - PG.H0 / 2).toFixed(2)}px)`;
   el._in.style.transform = `rotate(${t.r}deg) scale(${t.s.toFixed(4)})`;
 }
 /* Turning a card over: a quick 3D flip; the picture (or the back) changes when the card stands on its edge. */
 function plFlip(el, down, k, delay = 0){
   const face = el._f.firstChild, src = plImg(k), other = src !== el._src;
-  el._down = down; el._src = src;
+  el._down = down; el._src = src; if (other) el._big = null;
   if (REDUCED.matches){ el.classList.toggle("down", down); if (other) face.innerHTML = plFaceHTML(k); return; }
   const o = {duration: 300, delay, easing: "ease-in-out", fill: "backwards"}, P = "perspective(900px) ";
+  el._sh.animate([{opacity: 1}, {opacity: 0, offset: .4}, {opacity: 0, offset: .55}, {opacity: 1}], {duration: 320, delay});          // (standing on its edge it hardly throws one)
   if (other && !down && !el.classList.contains("down")){           // to its other face
     el._f.animate([{transform: P + "rotateY(0deg)"}, {transform: P + "rotateY(90deg)"}], {duration: 150, easing: "ease-in"}).onfinish = () => { face.innerHTML = plFaceHTML(k); el._f.animate([{transform: P + "rotateY(-90deg)"}, {transform: P + "rotateY(0deg)"}], {duration: 170, easing: "ease-out"}); };
     return;
@@ -257,8 +267,9 @@ function plLayout(o = {}){
     const k = plC(id), el = plNewEl(k), was = PLAT.get(id), p = plFrom && plFrom.id === id ? plFrom : plPileAt(was);
     el.classList.add("still"); el._zone = was;
     if (plSeatFx && !p && !still && t.zone === "hand"){ plPut(el, {...t, y: t.y + PG.hand.h * 1.1}); el._down = false; el.style.zIndex = t.z; }        // the other player's hand comes up
-    else if (p && !still){ plPut(el, {x: p.x, y: p.y, r: 0, s: p.s}); el._down = was === "lib" || (was === "ex" && t.down); el.style.zIndex = 900; }
-    else { plPut(el, t); el._down = t.down; if (!still && !REDUCED.matches) el._f.animate([{opacity: 0, transform: "scale(.7)"}, {opacity: 1, transform: "none"}], {duration: 220, easing: EASE}); }
+    else if (t.zone === "fan" && !still && !plFanSeen(t)) plPut(el, t);          // (further along the row than you can see: it just lies there)
+    else if (p && !still){ plPut(el, {x: p.x, y: p.y, r: t.zone === "fan" && PLT.z !== "tk" ? plTilt(PLT.ids[0]) : 0, s: p.s}); el._down = was === "lib" || (was === "ex" && t.down); el.style.zIndex = 900; }
+    else { plPut(el, t); el._down = t.down; if (!still && !REDUCED.matches) plPop(el, true); }
     el.classList.toggle("down", el._down); fresh.push(el);
   }
   plFrom = null; if (fresh.length){ $("#plStage").offsetWidth; fresh.forEach(el => el.classList.remove("still")); }       // one single measure for all of them
@@ -273,26 +284,30 @@ function plLayout(o = {}){
     if (!t){                                        // deeper in a pile, back in the library, or gone
       if (el._gone) continue;
       const zn = k ? plZoneOf(id) : el._tok ? "tk" : null, p = plPileAt(zn), wait_ = still ? 0 : late(el);
-      el.style.transitionDelay = el._in.style.transitionDelay = wait_ ? wait_ + "ms" : "";
+      plWait(el, wait_);
       el._gone = setTimeout(() => { el.remove(); if (PLE.get(id) === el) PLE.delete(id); }, REDUCED.matches || still ? 0 : 300 + wait_);
-      if (p && el._zone !== zn){ el.style.zIndex = 900; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s}); if (zn === "lib" && !el._down) plFlip(el, true, k); }
+      if (el._zone === "fan" && p && !still){          // back into its pile, in the order it lay in
+        if (!plFanSeen(el._t)){ clearTimeout(el._gone); el.remove(); PLE.delete(id); continue; }
+        el.style.zIndex = plFanSeen(el._t) < 2 ? el._t.z : 290 + el._t.z; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s});
+      }
+      else if (p && el._zone !== zn){ el.style.zIndex = 900; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s}); if (zn === "lib" && !el._down) plFlip(el, true, k); }
       else if (k && !zn && PL.o && !still && el._zone === "hand" && plSeatFx) plPut(el, {...el._t, y: el._t.y + PG.hand.h * 1.1});          // the other player's hand goes down
       else if (k && !zn && PL.o && !still && !plSeatFx){ const q = plScoreAt(k.p || 0); el.style.zIndex = 900; plPut(el, {...q, r: 0, s: .12}); }                        // to a pile of its owner that isn't on the screen
-      else if (!p && !REDUCED.matches && !still) el._f.animate([{opacity: 1}, {opacity: 0, transform: "scale(.7)"}], {duration: 200, fill: "forwards"});
+      else if (!p && !REDUCED.matches && !still) plPop(el, false);
       el._zone = zn; continue;
     }
     if (el._gone){ clearTimeout(el._gone); el._gone = 0; }
     const i = t.zone === "hand" ? PL.z.hand.indexOf(id) - dealFrom : -1, delay = i > 0 ? Math.min(i, 9) * 42 : i === 0 ? 0 : t.zone === "fan" && el._zone !== "fan" ? Math.min(PLT.ids.indexOf(id), 9) * 26 : late(el);
-    el.style.transitionDelay = el._in.style.transitionDelay = delay ? delay + "ms" : "";
-    if (el._zone !== t.zone && !still){ el._busy = performance.now() + 300 + delay; el.style.zIndex = 900 + (t.z % 100); clearTimeout(el._zT); el._zT = setTimeout(() => { el.style.zIndex = el._t.z; }, 300 + delay); }
+    plWait(el, delay);
+    if (el._zone !== t.zone && !still){ el._busy = performance.now() + 300 + delay; el.style.zIndex = t.zone === "hand" || (t.zone === "fan" && plFanSeen(t) < 2) ? t.z : 900 + (t.z % 100); clearTimeout(el._zT); el._zT = setTimeout(() => { el.style.zIndex = el._t.z; el.classList.remove("fly"); }, t.zone === "fan" ? 540 : 300 + delay); }          // (a row keeps its order from the start: each card lies over the next one)
     else if (!el._zT || el._zone === t.zone){ clearTimeout(el._zT); el.style.zIndex = t.z; }
-    el._zone = t.zone; el.className = `pc in-${t.zone}${still ? " still" : ""}${el._down ? " down" : ""}${id === plSel ? " sel" : ""}${id === plGrown ? " grown quick" : id === plGrownWas ? " quick" : ""}${k.tap && t.zone === "bf" ? " tapped" : ""}`;
+    el._zone = t.zone; el.className = `pc in-${t.zone}${still ? " still" : ""}${el._down ? " down" : ""}${id === plSel ? " sel" : ""}${id === plGrown ? " grown quick" : id === plGrownWas ? " quick" : ""}${k.tap && t.zone === "bf" ? " tapped" : ""}${t.low ? " low" : ""}${el._busy > performance.now() ? " fly" : ""}`;
     plPut(el, t); if (PLS && PLS.has(id)) el.classList.add("picked");
     const tax = k.cast && t.zone === "cz" ? "+" + 2 * k.cast : ""; if ((el._f.dataset.tax || "") !== tax) el._f.dataset.tax = tax;
     if (el._down !== t.down || el._src !== plImg(k)) plFlip(el, t.down, k, delay);
   }
   plDiceLayout(still || o.drag); plVsLine(still);
-  { const b = $("#plHandBtn"), n = PL.z.hand.length, on = n && !PLT && !plHold; if (on){ const g = PG, z = plUiz(), p = plHandPos(n)[0]; b.style.left = plClamp(g.hand.x + 17 * z, p.x - g.hw * .5 + 5, g.hand.x + g.hand.w) + "px"; b.style.top = g.H - 17 * z + "px"; } if (!!on === b.hidden) on ? plShow(b) : b.hidden = true; }
+  { const b = $("#plHandBtn"), n = PL.z.hand.length, on = n && !PLT && !plHold; if (on){ const g = PG, z = plUiz(), p = plHandPos(n)[0]; b.style.left = plClamp(g.hand.x + 17 * z, p.x - g.hw * .5 + 5, g.hand.x + g.hand.w) + "px"; b.style.top = g.H - 17 * z + "px"; } if (!!on === b.hidden){ if (on){ plShow(b); if (!still && !REDUCED.matches) b.animate([{opacity: 0}, {opacity: 1}], {duration: 200, delay: o.deal > 1 ? 320 : 120, fill: "backwards"}); } else plHide(b, "", 90); } }
   PLAT.clear(); for (const zn in PL.z) for (const id of PL.z[zn]) PLAT.set(id, zn);
   if (still){ $("#plStage").offsetWidth; PLE.forEach(el => el.classList.remove("still")); PLD.forEach((el, id) => { if (!(DD && DD.id === id)) el.classList.remove("still"); }); }       // (measured first: nothing glides)
   else PLD.forEach((el, id) => { if (el.classList.contains("still") && !(DD && DD.id === id) && !(PD && PD.moved)) requestAnimationFrame(() => el.classList.remove("still")); });
@@ -302,7 +317,7 @@ function plDraw(o){
   if (!PL) return; plGameLater(); plVsSync();
   if (plSel && !(plC(plSel) && (plInFan(plSel) || ["bf", "hand", "cz", "tk"].includes(plZoneOf(plSel))))) plSelect(0); if (PLT && PLT.z !== "tk" && !PL.z[PLT.z].length) plTokClose();
   if (plDieSel && !plDie(plDieSel)) plDieSelect(0);
-  plLayout(o); plMarks(); if (PLS) plPickDraw(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh();
+  plLayout(o); plMarks(); if (PLS) plPickDraw(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh(); plSharpView();
 }
 function plMarks(){
   const z = PL.z, n = {lib: z.lib.length + (plHold ? z.hand.length : 0), gy: z.gy.length, ex: z.ex.length, cz: z.cz.length, tk: plTokPile().length};

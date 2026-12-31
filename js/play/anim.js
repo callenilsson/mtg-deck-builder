@@ -13,9 +13,12 @@ function plFlier(layer, w, front){
 }
 const plT = p => `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,${(p.z || 0).toFixed(1)}px) rotateX(${(p.rx || 0).toFixed(1)}deg) rotateY(${(p.ry || 0).toFixed(1)}deg) rotateZ(${(p.rz || 0).toFixed(1)}deg) scale(${(p.s == null ? 1 : p.s).toFixed(4)})`;
 /* The flight from a to b along one bow, sampled finely: up towards you, turning over on the way. */
-function plArc(a, b, t0, ms, spin, high){
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, bow = Math.min(130, len * .3) * spin.side, mx = (a.x + b.x) / 2 - dy / len * bow;
-  const bend = mx < 40 || mx > innerWidth - 40 ? -bow : bow, nx = -dy / len * bend, ny = dx / len * bend, out = [], N = 14;             // (never bowing out of the screen)
+function plArc(a, b, t0, ms, spin, high, w = 80){
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, bow = Math.min(130, len * .3) * plRnd(.3, 1.1) * spin.side, out = [], N = 14, sa = a.s == null ? 1 : a.s, sb = b.s == null ? 1 : b.s;
+  high *= Math.min(1, innerWidth / 1300);          // (lower on small screens: close to the eye a card would grow past the edge)
+  // how far a card sticks out of the screen on its way, at the most; the bow that keeps it in view wins
+  const past = q => { let far = 0; for (const u of [.2, .35, .5, .65, .8, .92]){ const e = FLY_EASE(u), h = Math.sin(Math.PI * u), k = 1200 / (1200 - h * high), S = w * (sa + (sb - sa) * e) * k, W = innerWidth / 2, H = innerHeight / 2, x = (a.x + dx * e - dy / len * q * h - W) * k, y = (a.y + dy * e + dx / len * q * h - h * 14 - H) * k; far = Math.max(far, Math.abs(x) + S * .52 - W, Math.abs(y) + S * .74 - H); } return far; };
+  const bend = [bow, -bow, bow * .4, -bow * .4, 0].map(q => [q, past(q)]).reduce((m, q) => q[1] < m[1] - 6 ? q : m)[0], nx = -dy / len * bend, ny = dx / len * bend;
   for (let i = 0; i <= N; i++){
     const u = i / N, e = FLY_EASE(u), h = Math.sin(Math.PI * u), m = (p, q) => (p || 0) + ((q || 0) - (p || 0)) * e;
     out.push([t0 + ms * u, {x: a.x + dx * e + nx * h, y: a.y + dy * e + ny * h - h * 14, z: m(a.z, b.z) + h * high, rx: m(a.rx, b.rx) + h * spin.rx, ry: m(a.ry, b.ry), rz: m(a.rz, b.rz) + h * spin.rz, s: m(a.s, b.s)}]);
@@ -31,8 +34,8 @@ function plRun(el, steps, total){
 const plRnd = (a, b) => a + Math.random() * (b - a);
 /* Gathers cards into a pile, shuffles it with a riffle and slides it to the library.
    src: [{x, y, w, rz, ry (180 = face down), s, front, o}] in screen px. at: where the pile forms. f: speed (1 = the opening). */
-function plGather(src, {at, lib, pileW, f = 1, tumble = 1}){
-  if (REDUCED.matches || !src.length) return Promise.resolve();
+function plGather(src, {at, lib, pileW, f = 1, tumble = 1, also = []}){
+  if (REDUCED.matches || (!src.length && !also.length)) return Promise.resolve();
   const layer = plLayer(), n = src.length, far = Math.max(1, ...src.map(s => Math.hypot(s.x - at.x, s.y - at.y)));
   const list = src.map(s => ({...s, d: (Math.random() * .6 + .4 * (1 - Math.hypot(s.x - at.x, s.y - at.y) / far)) * 190 * f})).sort((a, b) => a.d - b.d);
   const FLY = 480 * f, tIn = 190 * f + FLY, tSplit = tIn + 110 * f, tMerge = tSplit + 200 * f, tNeat = tMerge + 50 * f, total = tNeat + 170 * f, EZ = "cubic-bezier(.45,0,.25,1)";
@@ -40,9 +43,9 @@ function plGather(src, {at, lib, pileW, f = 1, tumble = 1}){
     const el = plFlier(layer, s.w, s.front), sc = pileW / s.w, up = i * .35, home = {x: at.x, y: at.y - i * .12, z: up, ry: 180, s: sc};
     const turns = tumble && Math.random() < .5 ? -1 : 1, a = {x: s.x, y: s.y, rz: s.rz || 0, ry: s.ry || 0, s: s.s || 1, o: s.o};
     // it always ends face down: half a turn, or a whole one more if it was face down already
-    const b = {...home, x: at.x + plRnd(-9, 9), y: at.y + plRnd(-8, 8), rz: plRnd(-15, 15), ry: s.ry ? 180 + 360 * tumble * turns : (tumble && Math.random() < .6 ? 540 : 180) * turns, rx: tumble && Math.random() < .5 ? 360 * (Math.random() < .5 ? -1 : 1) : 0};
+    const b = {...home, x: at.x + plRnd(-9, 9), y: at.y + plRnd(-8, 8), rz: plRnd(-15, 15), ry: s.ry ? 180 + 360 * tumble * turns : (tumble && Math.random() < .3 ? 540 : 180) * turns, rx: tumble && Math.random() < .22 ? 360 * (Math.random() < .5 ? -1 : 1) : 0};
     const steps = [[0, a]]; if (s.d > 1) steps.push([s.d, a]);
-    plArc(a, b, s.d, FLY, {side: Math.random() < .5 ? -1 : 1, rx: plRnd(-35, 35), rz: plRnd(-30, 30)}, 90 + Math.random() * 170 * tumble).forEach((k, j) => { if (j) steps.push(k); });
+    plArc(a, b, s.d, FLY, {side: Math.random() < .5 ? -1 : 1, rx: plRnd(-35, 35), rz: plRnd(-22, 22)}, 60 + Math.random() * 120 * tumble, s.w).forEach((k, j) => { if (j) steps.push(k); });
     // from here on the same turns stay in the numbers (rotating back would show), only the pile moves
     const N = o => ({...b, x: at.x, y: home.y, rz: 0, z: up, ...o}), side = i < half ? -1 : 1, r = i < half ? i / half : (i - half) / Math.max(1, n - half);
     const flip = Math.round(b.ry / 180) % 2 ? -1 : 1, lean = side * flip * 9;
@@ -54,7 +57,7 @@ function plGather(src, {at, lib, pileW, f = 1, tumble = 1}){
     const k = lib.w / s.w; steps.push([total, N({x: lib.x, y: lib.y, z: 0, s: k})]);
     return plRun(el, steps, total);
   });
-  return plPlaying(anims, layer);
+  return plPlaying([...anims, ...also], layer);
 }
 /* Keeps track of what's on screen; resolves when it is over (or skipped). */
 function plPlaying(anims, layer, fade){
@@ -62,7 +65,20 @@ function plPlaying(anims, layer, fade){
   return Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => { if (PLFX === fx) PLFX = null; if (!fade) layer.remove(); });
 }
 /* ---------------- The board's side ---------------- */
-const PL_SPOTS = '#board .panel[data-zone="deck"] .cw[data-uid] .ct';
+const plSpots = uids => [...uids].map(u => `#board .panel[data-zone="deck"] .cw[data-uid="${u}"] .ct`).join(",");
+/* While cards fly from or to them, exactly their places on the board are empty. Everything else on the board stays and fades with it. */
+let plSpotsOff = [];
+function plClearSpots(list){ plSpotsOff.forEach(x => hideSpot(x, false)); plSpotsOff = list.filter(Boolean); plSpotsOff.forEach(x => hideSpot(x)); }
+/* The table itself: its ground, and what lies around it (the bar, life and dice, the piles). Coming in they follow the ground, going out they leave first, so you never see the buttons of two screens through each other. */
+function plShell(on){
+  const root = $("#play"), out = [], add = (el, from, delay, ms) => { if (!el || el.hidden) return; const k = [{opacity: 0, ...(from ? {transform: from} : {})}, {opacity: 1, ...(from ? {transform: "none"} : {})}]; out.push(el.animate(on ? k : k.reverse(), {duration: ms, delay, easing: on ? EASE : "ease-out", fill: on ? "backwards" : "forwards"})); };
+  out.push(root.animate(on ? [{opacity: 0}, {opacity: 1}] : [{opacity: 1}, {opacity: 0}], {duration: on ? 280 : 300, delay: on ? 0 : 60, easing: "ease-in-out", fill: on ? "backwards" : "forwards"}));
+  add($("#plBar"), "translateY(-100%)", on ? 170 : 0, on ? 320 : 170); add($("#plGame"), "translateY(28px)", on ? 200 : 0, on ? 340 : 150);
+  PL_PILES.forEach((z, i) => add($(`#plStage [data-pz="${z}"]`), "translateY(28px)", on ? 230 + i * 24 : 0, on ? 340 : 150));
+  if (!on) for (const el of [...PLE.values(), ...PLD.values(), $("#plHandBtn"), $("#plFitBtn"), $("#plKeep")]) if (el && el._part) out.push(el.animate([{opacity: 1}, {opacity: 1, offset: .9}, {opacity: 0}], {duration: 110, fill: "forwards"})); else if (el && el.style.visibility !== "hidden") add(el, "", 0, 170);
+  else for (const id of PL.z.cz) add(PLE.get(id), "", 260, 300);
+  return out;
+}
 /* The deck's cards you can see on the board now (not the ones under the heading or below the screen). */
 function plBoardTiles(){
   const panel = panelOf("deck"), sc = panel && panel.querySelector(".panel-scroll"); if (!sc || !sc.clientHeight || $("#board").hidden) return [];
@@ -87,58 +103,72 @@ const plCmdSpot = kind => [$(`#cmds [data-cmd="${kind}"]`), ...(kind === "comman
 const plCap = () => isCompact() ? 34 : 46;
 /* Opening: the cards fly from the board; resolves when the library lies in its place. */
 function plOpenFlight(){
-  const tiles = plBoardTiles(), cap = plCap(), lib = {x: PG.ox + PG.pile.lib.x, y: PG.oy + PG.pile.lib.y, w: PG.pw};
-  const src = plMix(tiles.map(t => ({...t, front: plTileCopy(t.ct)}))).slice(0, cap), seen = new Set(tiles.map(t => t.uid)), door = plDeckDoor(), w = tiles[0] ? tiles[0].w : Math.min(tilePx(), 150);
+  // the cards you can see whole fly; what is half under a heading or the bar (or beyond the limit) fades with the board
+  const tiles = plBoardTiles().filter(t => !t.cut), cap = plCap(), lib = {x: PG.ox + PG.pile.lib.x, y: PG.oy + PG.pile.lib.y, w: PG.pw + 3};
+  const src = plMix(tiles.map(t => ({...t, front: plTileCopy(t.ct)}))).slice(0, cap), seen = new Set(plBoardTiles().map(t => t.uid)), door = plDeckDoor(), w = tiles[0] ? tiles[0].w : Math.min(tilePx(), 150), empty = src.map(t => t.uid);
   // a few more from further down the deck, so the pile is a real pile
   const more = [...PL.cards.values()].filter(k => k.uid && !k.cmd && !seen.has(k.uid)).slice(0, Math.max(0, Math.min(cap, 26) - src.length));
   for (const k of more){ const im = document.querySelector(`#board .cw[data-uid="${k.uid}"] .ct img`); src.push({x: door.x(), y: door.y, w, s: door.s, o: door.s < 1 ? 0 : 1, rz: plRnd(-10, 10), front: im && im.complete && im.naturalWidth ? imgOf(k.card) : null}); }
-  const at = {x: PG.ox + PG.W / 2, y: PG.oy + PG.bf.y + PG.bf.h * .52}, pileW = Math.min(Math.max(PG.bw * 1.35, PG.hw), PG.bf.h * .5);
-  plCmdFlight();
-  const done = plGather(src, {at, lib, pileW});
-  hideSpot(PL_SPOTS); for (const k of ["commander", "partner"]) hideSpot(`#cmds [data-cmd="${k}"]`);
+  const at = {x: PG.ox + PG.W / 2, y: PG.oy + PG.bf.y + PG.bf.h * .52}, pileW = Math.min(Math.max(PG.bw * 1.35, PG.hw), PG.bf.h * .5), shell = plShell(true);
+  const cmd = plCmdFlight(), done = plGather(src, {at, lib, pileW, f: .72, also: shell});
+  plClearSpots([plSpots(empty), ...cmd]);
   return done;
 }
-/* The commander takes its own way to the command zone, turning once around. */
+/* The commander takes its own way to the command zone, turning once around. Returns the places it left. */
 function plCmdFlight(){
-  if (REDUCED.matches) return;
+  const left = [];
   for (const id of PL.z.cz){
     const k = plC(id), from = plCmdSpot(k.uid), el = PLE.get(id); if (!from || !el) continue;
-    const r = from.getBoundingClientRect(), w = Math.min(r.width, 260), layer = plLayer(), f = plFlier(layer, w, plImg(k)), to = el._t;
-    const a = {x: r.left + r.width / 2, y: r.top + r.height / 2, s: 1}, b = {x: PG.ox + to.x, y: PG.oy + to.y, ry: 360, s: PG.pw / w};
-    el.style.visibility = "hidden"; const an = plRun(f, plArc(a, b, 0, 720, {side: 1, rx: 12, rz: -8}, 140), 720);
+    const r = from.getBoundingClientRect(), w = Math.min(r.width, 260), layer = plLayer(), f = plFlier(layer, w, plImg(k)), to = el._t, slot = from.matches("[data-cmd]"), ms = 620;
+    const a = {x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / w}, b = {x: PG.ox + to.x, y: PG.oy + to.y, ry: 360, s: PG.pw / w}, steps = plArc(a, b, 0, ms, {side: 1, rx: 10, rz: -7}, 110, w);
+    if (slot) left.push(`#cmds [data-cmd="${k.uid}"]`); else steps.forEach((s, i) => { s[1].o = Math.min(1, i / 3); });          // (from its small picture in the bar: it appears out of it)
+    el.style.visibility = "hidden"; const an = plRun(f, steps, ms);
     layer._a = an; an.onfinish = an.oncancel = () => { layer.remove(); el.style.visibility = ""; };
     PL.cmdA = PL.cmdA || []; PL.cmdA.push(an);
   }
+  return left;
 }
+/* Where a card really is at this moment, also halfway through a movement. */
+function plSeen(el){ const m = new DOMMatrix(getComputedStyle(el).transform), n = new DOMMatrix(getComputedStyle(el._in).transform); return {x: PG.ox + m.e + PG.W0 / 2, y: PG.oy + m.f + PG.H0 / 2, w: Math.hypot(n.a, n.b) * PG.W0, rz: Math.atan2(n.b, n.a) * 180 / Math.PI, down: !!el._down, z: el.style.zIndex | 0}; }
 /* Leaving: every card flies from the table, hand or library back to its own place on the board. */
 function plReturnFlight(){
-  const tiles = plBoardTiles(), cap = plCap(), byUid = new Map(), layer = plLayer(), anims = [], libAt = PG.pile.lib;
-  const pose = (id) => { const el = PLE.get(id), t = el && !el._gone && el._t; return t ? {x: PG.ox + t.x, y: PG.oy + t.y, w: t.s * PG.W0, rz: t.r, down: !!el._down, z: el.style.zIndex | 0} : null; };
-  for (const k of PL.cards.values()) if (k.uid && !k.tok && !k.p){ const p = pose(k.id); if (!byUid.has(k.uid)) byUid.set(k.uid, []); byUid.get(k.uid).push({k, p}); }
-  const total = 780, FLY = 500, spread = 190, list = plMix([...tiles]).slice(0, cap), used = new Set(), left = new Set();
-  const add = (w, front, a, b, d, fadeOut) => {
-    const el = plFlier(layer, w, front), side = Math.random() < .5 ? -1 : 1, steps = [[0, a]]; if (d > 1) steps.push([d, a]);
-    plArc(a, b, d, FLY, {side, rx: plRnd(-30, 30), rz: plRnd(-20, 20)}, 80 + Math.random() * 120).forEach((s, j) => { if (j){ if (fadeOut && s[0] > d + FLY * .7) s[1].o = 0; steps.push(s); } });
-    steps.push([total, {...b, o: fadeOut ? 0 : 1}]); anims.push(plRun(el, steps, total));
-  };
+  const all = plBoardTiles(), tiles = all.filter(t => !t.cut), cut = new Map(all.filter(t => t.cut).map(t => [t.uid, t])), cap = plCap(), byUid = new Map(), layer = plLayer(), anims = [], libAt = PG.pile.lib, f = PG.bf;
+  const pose = k => { const el = PLE.get(k.id); if (!el || !el._t) return null; const p = plSeen(el), h = p.w * 44 / 63, y = p.y - PG.oy;
+    p.el = el; p.part = !p.down && plZoneOf(k.id) === "bf" && (y - h < f.y - 4 || y + h > f.y + f.h + 4); p.tap = k.tap && plZoneOf(k.id) === "bf"; return p; };          // part: partly under the bar or the hand (its copy then comes in softly, as it would lie over them)
+  for (const k of PL.cards.values()) if (k.uid && !k.tok && !k.p){ if (!byUid.has(k.uid)) byUid.set(k.uid, []); byUid.get(k.uid).push({k, p: pose(k)}); }
+  const FLY = 450, spread = 140, total = FLY + spread, list = plMix([...tiles]).slice(0, cap), used = new Set(), empty = [], go = [];
+  const add = (w, k, tile, p, b, d, out) => go.push({w, k, tile, p, b, d, out, z: p.z || 0});
   for (const t of list){
-    const opts = byUid.get(t.uid); if (!opts) continue;                    // added to the deck meanwhile: it just appears
-    const o = opts.find(x => x.p) || opts[0], p = o.p || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0, down: true}; used.add(o.k.id); if (!t.cut) left.add(t.uid);
-    add(t.w, plTileCopy(t.ct), {x: p.x, y: p.y, rz: p.rz, ry: p.down ? 180 : 0, s: p.w / t.w}, {x: t.x, y: t.y, ry: p.down ? (Math.random() < .5 ? 360 : 0) : (Math.random() < .4 ? 360 : 0), s: 1}, Math.random() * spread, t.cut);          // (half under a heading or the bar: it fades into its place)
+    const opts = byUid.get(t.uid); if (!opts) continue;                    // added to the deck meanwhile: it lies there already
+    const o = opts.find(x => x.p) || opts[0], p = o.p || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0, down: true, lib: true}; used.add(o.k.id); empty.push(t.uid);
+    add(t.w, o.k, t, p, {x: t.x, y: t.y, ry: p.down ? (Math.random() < .5 ? 360 : 0) : (Math.random() < .25 ? 360 : 0), s: 1}, Math.random() * spread);
   }
-  // cards whose place isn't in view leave towards it
+  // cards whose place isn't in view leave towards it; half in view: they fade into it
   const door = plDeckDoor(); let extra = 0;
   for (const el of PLE.values()){
-    const id = +el.dataset.pc, k = plC(id); if (!k || !k.uid || k.tok || k.p || used.has(id) || !el._t || el._gone || k.cmd) continue;
-    if (extra++ > 16) break; const p = pose(id), w = p.w;
-    add(w, plImg(k), {x: p.x, y: p.y, rz: p.rz, ry: p.down ? 180 : 0, s: 1}, {x: door.x(), y: door.y, ry: p.down ? 180 : 360, s: door.s < 1 ? .3 : .9}, Math.random() * spread, true);
+    const id = +el.dataset.pc, k = plC(id); if (!k || !k.uid || k.tok || k.p || used.has(id) || !el._t || k.cmd) continue;
+    if (extra++ > 16) break; const p = pose(k), c = cut.get(k.uid);
+    add(p.w, k, null, p, c ? {x: c.x, y: c.y, ry: p.down ? 180 : 0, s: c.w / p.w} : {x: door.x(), y: door.y, ry: p.down ? 180 : 0, s: Math.min(door.s < 1 ? 34 : tilePx() * .9, p.w) / p.w}, Math.random() * spread, c ? .55 : .7);
   }
+  const slots = [];
   for (const k of [...PL.cards.values()].filter(k => k.cmd && !k.p)){
-    const to = plCmdSpot(k.uid), p = pose(k.id) || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0}; if (!to) continue;
-    const r = to.getBoundingClientRect(), w = Math.min(r.width, 260), slot = to.matches("[data-cmd]") && to.closest("#cmds");
-    add(w, plImg(k), {x: p.x, y: p.y, rz: p.rz, s: p.w / w}, {x: r.left + r.width / 2, y: r.top + r.height / 2, ry: 360, s: 1}, 40, !slot);
+    const to = plCmdSpot(k.uid), p = pose(k) || {x: PG.ox + libAt.x, y: PG.oy + libAt.y, w: PG.pw, rz: 0, lib: true}; if (!to) continue;
+    const r = to.getBoundingClientRect(), w = Math.min(r.width, 260), slot = to.matches("[data-cmd]") && to.closest("#cmds"); if (slot) slots.push(`#cmds [data-cmd="${k.uid}"]`);
+    add(w, k, null, p, {x: r.left + r.width / 2, y: r.top + r.height / 2, ry: 360, s: r.width / w}, 30, slot ? 0 : .7);
   }
-  return plPlaying(anims, layer, true).then(() => ({layer, flown: left}));
+  // in the order they lie on the table, so nothing changes places when they lift off
+  for (const {w, k, tile, p, b, d, out} of go.sort((x, y) => x.z - y.z)){
+    const pic = plImg(k), up = !p.down && tile && pic, el = plFlier(layer, w, tile && !up ? plTileCopy(tile.ct) : pic), a = {x: p.x, y: p.y, rz: p.rz, ry: p.down ? 180 : 0, s: p.w / w}, steps = [[0, a]]; if (d > 1) steps.push([d, {...a}]);
+    if (up){ const c = plTileCopy(tile.ct); el.firstChild.appendChild(c); anims.push(c.animate([{opacity: 0}, {opacity: 0, offset: .3}, {opacity: 1, offset: .75}, {opacity: 1}], {duration: total, fill: "both"})); }          // the plain card, on the way it gets the look it has on the board (its frame, lock and count)
+    if (p.tap && !p.down){ const c = document.createElement("i"); c.className = "pf-dim"; el.firstChild.appendChild(c); anims.push(c.animate([{opacity: .36}, {opacity: 0}], {duration: 200, fill: "both"})); }
+    if (p.lib) el.classList.add("flat");
+    plArc(a, b, d, FLY, {side: Math.random() < .5 ? -1 : 1, rx: plRnd(-24, 24), rz: plRnd(-16, 16)}, 60 + Math.random() * 90, w).forEach(([t, q], j) => { if (!j) return; const u = (t - d) / FLY; q.o = out ? Math.max(0, Math.min(1, (out + .2 - u) / .2)) : 1; steps.push([t, q]); });
+    steps.push([total, {...b, o: out ? 0 : 1}]); anims.push(plRun(el, steps, total)); if (p.el && !p.part) p.el.style.visibility = "hidden";
+    else if (p.part){ p.el._part = true; const c = el.firstChild.firstChild; if (c) anims.push(c.animate([{opacity: 0}, {opacity: 1}], {duration: 90, fill: "both"})); }          // (the one on the table goes when its copy is there)
+  }
+  plClearSpots([plSpots(empty), ...slots]);
+  const shell = plShell(false);
+  return plPlaying([...anims, ...shell], layer, true).then(() => ({layer, shell}));
 }
 /* A quick riffle right on the library. */
 function plRiffleLib(){

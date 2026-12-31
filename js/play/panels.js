@@ -34,7 +34,8 @@ function plPanelOpen(o){
 function plPanelClose(){ if (!PP) return; PP = null; { const p = $("#plPanel"); if (p.classList.contains("away")) p.hidden = true; else plHide(p, {sheet: "translateY(48px)", side: "translateX(48px)"}[p.dataset.at] || "translateY(6px) scale(.985)", 140); plHide($("#plShade"), "", 140); } if (document.activeElement) document.activeElement.blur(); }
 const plPanelShow = on => { $("#plPanel").classList.toggle("away", !on); $("#plShade").hidden = !on || !PP; };
 const plWideKinds = ["look", "search", "foe"];
-function plPanelRefresh(){ if (PP && !$("#plPanel").hidden) plPanelDraw(true); }
+function plPanelRefresh(){ if (!PP || $("#plPanel").hidden) return; if (PP.kind === "tokens" && $("#plPanel").dataset.at === plPanelAt("tokens")){ plTokList(); plPlacePanel(); } else plPanelDraw(true); }          // (the tokens: only the list, so the search field and the keyboard stay as they are)
+const plPanelAt = kind => kind === "ask" ? "ask" : PG.mode === "land" ? "side" : PG.mode === "port" ? "sheet" : plWideKinds.includes(kind) ? "mid" : "pop";
 const plHead = (t, sub = "", extra = "") => `<div class="pp-head"><h2>${t}</h2>${sub ? `<small>${sub}</small>` : ""}<span class="pl-gap"></span>${extra}<button class="icon-btn" data-pa="panelclose" title="Close" aria-label="Close">${I.close}</button></div>`;
 const plStep = () => `<span class="pp-step"><button data-pa="n:-1" aria-label="Fewer cards" ${PP.n <= 1 ? "disabled" : ""}>−</button><b>${PP.n}</b><button data-pa="n:1" aria-label="More cards" ${PP.n >= PL.z.lib.length ? "disabled" : ""}>+</button></span>`;
 function plPanelDraw(again){
@@ -42,8 +43,8 @@ function plPanelDraw(again){
   const sc = p.querySelector(".pp-body"), top = again && sc ? sc.scrollTop : 0, a = again && document.activeElement, typing = a && a.tagName === "INPUT" && p.contains(a);
   const inputs = () => [...p.querySelectorAll("input")], was = typing ? inputs().map(i => i.value) : null, at = typing ? inputs().indexOf(a) : -1, caret = typing && a.type !== "number" ? [a.selectionStart, a.selectionEnd] : null;
   p.className = `pl-panel k-${kind}${plWideKinds.includes(kind) ? " big" : ""}`;
-  p.dataset.at = kind === "ask" ? "ask" : PG.mode === "land" ? "side" : PG.mode === "port" ? "sheet" : plWideKinds.includes(kind) ? "mid" : "pop";
-  p.innerHTML = PLP[kind](); p.setAttribute("aria-label", p.querySelector("h2")?.textContent || "");
+  p.dataset.at = plPanelAt(kind);
+  p.innerHTML = PLP[kind](); if (kind === "tokens") plTokList(); p.setAttribute("aria-label", p.querySelector("h2")?.textContent || "");
   const b = p.querySelector(".pp-body"); if (b && top) b.scrollTop = top;
   if (typing){ inputs().forEach((i, j) => { if (was[j] != null) i.value = was[j]; }); const q = inputs()[at]; if (q){ q.focus(); if (caret) q.setSelectionRange(...caret); } }      // what you're typing stays
   plPlacePanel(); plScrollWays();
@@ -51,12 +52,11 @@ function plPanelDraw(again){
 /* Lists that all fit don't need to scroll: then a finger can drag a card out in any direction, right away. */
 function plScrollWays(){
   const b = $("#plPanel .pp-body"); if (b) b.style.touchAction = b.scrollHeight > b.clientHeight + 1 ? "" : "none";
-  document.querySelectorAll("#plPanel .tk-row").forEach(r => { r._x = r.scrollWidth > r.clientWidth + 1; r.style.touchAction = r._x ? "pan-x" : "none"; });
 }
 /* Computers: menus open next to the card or pile they belong to; big panels in the middle. Phones: from the bottom (sideways: from the right). */
 function plPlacePanel(){
   const p = $("#plPanel"); p.style.left = p.style.top = ""; if (!PP || p.dataset.at !== "pop") return;
-  const r = p.getBoundingClientRect(), g = PG; let x = g.W / 2, y = g.H / 2, w = 0;
+  const r = {width: p.offsetWidth, height: p.offsetHeight}, g = PG; let x = g.W / 2, y = g.H / 2, w = 0;
   const t = PP.id && PLE.get(PP.id) && PLE.get(PP.id)._t;
   if (t){ x = t.x; y = t.y; w = (t.r === 90 ? g.H0 : g.W0) * t.s / 2; } else if (PP.kind === "tokens"){ const q = g.pile.tk; p.style.left = plClamp(8, g.ox + q.x - r.width / 2, innerWidth - r.width - 8) + "px"; p.style.top = Math.max(8, g.oy + (g.game ? g.game.y : q.y - g.pw * 44 / 63) - r.height - 8) + "px"; return; }
   else { const b = $(PP.kind === "player" ? `#plGame [data-pa="vnum:${PP.p || 0}"]` : `#play [data-pa="${PP.kind}"]`), q = b && b.getBoundingClientRect(); if (q && q.width){ p.style.left = plClamp(8, q.left + q.width / 2 - r.width / 2, innerWidth - r.width - 8) + "px"; p.style.top = (q.bottom + 8 + r.height > innerHeight - 8 ? Math.max(8, q.top - 8 - r.height) : q.bottom + 8) + "px"; return; } }
@@ -80,9 +80,9 @@ const PLP = {
   help(){
     const m = HOVER.matches, w = [[m ? "Click" : "Tap", "any card, on the table or in your hand, and it grows so you can read it, with a few buttons. " + (m ? "Or just rest the mouse on it." : "")], ["Double " + (m ? "click" : "tap"), "a card in your hand to play it, one on the table to tap or untap it."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
       ["Hold it still over a card", "and let go to attach it, like an equipment. Pull it off to detach."], ["Several cards", `${m ? "hold the mouse still on the empty table (or press Shift)" : "hold a finger on the empty table"} and draw a box around them. Drag one and all come along.`],
-      ["Library", "draws a card with every tap. The three dots on it: scry (look at the top), mill, exile, search, shuffle. The dots on your hand: sort, discard, shuffle in."], ["Commander", "costs 2 more each time you play it. Counted wrong? Tap it in the command zone and change it with − and +."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand."], ["Graveyard and exile", "open the same way. Double tap a card there to play it, or drag them out one after another: to the table, a pile, or your hand (a place for it shows while you drag)."], ["Dice", "drag one onto the table or a card, to count anything. Or press Die on a card. Double tap a die and it goes one up."],
+      ["Library", "draws a card with every tap. The three dots on it: scry (look at the top), mill, exile, search, shuffle. The dots on your hand: sort, discard, shuffle in."], ["Commander", "costs 2 more each time you play it. Counted wrong? Tap it in the command zone and change it with − and +."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand. Any token finds every other token in Magic, also ones an opponent gives you; it stays in your pile for this game."], ["Graveyard and exile", "open the same way. Double tap a card there to play it, or drag them out one after another: to the table, a pile, or your hand (a place for it shows while you drag)."], ["Dice", "drag one onto the table or a card, to count anything. Or press Die on a card. Double tap a die and it goes one up."],
       ["Versus", "(the crossed swords) lets you play against any deck. You play both sides: Next turn hands over to the other one, and the darker side of the table is waiting. Mine, Both and Theirs choose what you see. Cards always go back to their owner."],
-      [m ? "Mouse wheel" : "Two fingers", "zoom, and dragging the empty table moves it: it never ends. Double tap the empty table to see everything again."]];
+      [m ? "Mouse wheel" : "Two fingers", "zoom, far out or right up to a card, and dragging the empty table moves it: it never ends. Double tap the empty table to see everything again."]];
     return plHead("How it works") + `<div class="pp-body"><dl class="pp-help">${w.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div>`;
   },
   ask(){
@@ -102,27 +102,10 @@ const PLP = {
     return plHead("Search the library", `${l.length}`) + plSearchBox("Name or type") + plGrid(l, "No cards match.") + plDestHTML("lib");
   },
   tokens(){
-    const {own: o0, made: m0} = plTokens(), own = o0.filter(plMatch), made = m0.filter(plMatch);
-    const seen = new Set(), cards = PP.q.trim() ? [...PL.cards.values()].map(k => k.card).filter(c => c.id !== "own" && plMatch(c) && !seen.has(c.name) && seen.add(c.name)).slice(0, 30) : [];
-    const web = (PP.q.trim() && PP.web && PP.webQ === PP.q.trim() ? PP.web : []).filter(c => ![...own, ...made].some(o => plSameTok(o, c)) && !seen.has(c.name));
-    PP.list = [...own, ...made, ...cards, ...web];
-    let i = 0; const touch = !HOVER.matches, card = c => `<button class="pb" data-tokadd="${i++}" title="${esc(c.name)}"><span class="pb-n">${esc(c.name)}${c.pt ? `<br>${esc(c.pt)}` : ""}</span>${imgOf(c) ? `<img src="${esc(imgOf(c))}" alt="${esc(c.name)}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}</button>`;
-    const box = l => l.length ? `<div class="${touch && PG.mode !== "land" ? "tk-row" : "pb-grid"}">${l.map(card).join("")}</div>` : "";          // on phones one row: slide it sideways, pull a card up out of it
-    return plHead("Find or make a token") + `<div class="pp-body">${box(PP.list)}
-      ${!PP.list.length ? `<p class="pp-empty">${PP.madeT ? "Finding the tokens your cards make…" : PP.q ? (PP.webQ === PP.q.trim() && PP.web ? "Nothing matches." : "Searching…") : "No tokens in this deck yet. Make your own, or search for a card to copy."}</p>` : ""}
-      ${plSearchBox("Any token or card: Treasure, Monarch…")}<form class="cn-own" data-owntok><input name="n" maxlength="30" placeholder="Your own token: name" autocomplete="off" aria-label="Name of your own token"><input name="pt" maxlength="7" placeholder="1/1" autocomplete="off" aria-label="Power/toughness"><button class="btn sm">Add</button></form></div>`;
+    return plHead("Add a token") + `<div class="pp-top">${plSearchBox("Any token: Treasure, Zombie…")}</div><div class="pp-body"><div class="tk-res"></div></div>
+      <form class="pp-foot cn-own" data-owntok><input name="n" maxlength="30" placeholder="Or your own: name" autocomplete="off" aria-label="Name of your own token"><input name="pt" maxlength="7" placeholder="1/1" autocomplete="off" aria-label="Power/toughness"><button class="btn sm">Add</button></form>`;
   },
 };
-/* Everything else in Magic, while you type: tokens, emblems and markers first, then cards. */
-let plWebT = 0; const plWebHits = new Map();
-function plTokenWeb(){
-  clearTimeout(plWebT); const me = PP, q = me.q.trim().replace(/["():]/g, " ").trim(); if (q.length < 3) return;
-  plWebT = setTimeout(async () => {
-    const ask = async (s, x) => { const j = await sf(`/cards/search?q=${encodeURIComponent(s)}&unique=cards&order=${x ? "name&include_extras=true" : "edhrec"}`); return ((j && j.data) || []).slice(0, 12).map(toCard).filter(c => c.img); };
-    let l = plWebHits.get(q); if (!l){ l = []; for (const [s, x] of [[`${q} (t:token or t:emblem or t:dungeon or layout:token or layout:emblem or layout:double_faced_token)`, true], [`name:"${q}" game:paper`, false]]) try { l = l.concat(await ask(s, x)); } catch {} if (l.length) plWebHits.set(q, l); }
-    if (PP === me && me.q.trim().replace(/["():]/g, " ").trim() === q){ me.web = l; me.webQ = me.q.trim(); plPanelRefresh(); }
-  }, 350);
-}
 /* The card, big. */
 function plCardBig(k){ const src = plLarge(k); return `<div class="lk-card">${src ? `<img src="${esc(src)}" alt="${esc(plName(k))}" draggable="false" onerror="this.remove()">` : ""}<span class="pc-txt"><b>${esc(plName(k))}</b><small>${esc(k.card.type || "")}</small><em>${esc(k.card.text || "")}</em>${k.card.pt ? `<i>${esc(k.card.pt)}</i>` : ""}</span></div>`; }
 function plLookAt(k){
@@ -135,19 +118,19 @@ function plLookAt(k){
 let plGrab = null;
 function plPanelDown(e){
   const b = e.target.closest("[data-pick], [data-tokadd]"); if (!b || PD || !e.isPrimary || (e.pointerType === "mouse" && e.button)) return;
-  const row = b.closest(".tk-row"), body = b.closest(".pp-body"), mouse = e.pointerType === "mouse", id = +b.dataset.pick || 0, card = b.dataset.tokadd != null ? PP.list[+b.dataset.tokadd] : null; plGrab = {b, x: e.clientX, y: e.clientY, pid: e.pointerId};
+  const body = b.closest(".pp-body"), mouse = e.pointerType === "mouse", id = +b.dataset.pick || 0, card = b.dataset.tokadd != null ? PP.list[+b.dataset.tokadd] : null; plGrab = {b, x: e.clientX, y: e.clientY, pid: e.pointerId};
   const start = ev => {
     if (!plGrab) return; const r = b.getBoundingClientRect(); plGrab = null; plPanelShow(false);
     plPeekOff(); PD = {pid: e.pointerId, id, card, zone: card ? "tk" : plZoneOf(id), x0: ev.clientX, y0: ev.clientY, moved: false, slop: 0, panel: true, start: {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height / 2 - PG.oy, s: r.width / PG.W0}};
     plNoClick = performance.now() + 1500; plLift(ev);
   };
   // a finger: pull it out (across the way the list slides), or hold it a moment and then move
-  plGrab.start = start; plGrab.way = row ? row._x && "x" : body && body.style.touchAction !== "none" && "y";
+  plGrab.start = start; plGrab.way = body && body.style.touchAction !== "none" && "y";
   if (mouse) plGrab.go = start; else plGrab.t = setTimeout(() => { if (!plGrab) return; plGrab.held = true; plGrab.go = start; b.classList.add("held"); navigator.vibrate?.(8); }, 280);
 }
 let plNoClick = 0;
 function plPanelMove(e){
   if (!plGrab || e.pointerId !== plGrab.pid) return; const far = Math.hypot(e.clientX - plGrab.x, e.clientY - plGrab.y);
-  if (plGrab.go){ if (far > (plGrab.held ? 12 : 5)) plGrab.go(e); } else if (far > 8){ const dx = Math.abs(e.clientX - plGrab.x), dy = Math.abs(e.clientY - plGrab.y); clearTimeout(plGrab.t); if (!plGrab.way || (plGrab.way === "x" ? dy > dx : dx > dy * 1.3)) plGrab.start(e); else plGrab = null; }
+  if (plGrab.go){ if (far > (plGrab.held ? 12 : 5)) plGrab.go(e); } else if (far > 8){ const dx = Math.abs(e.clientX - plGrab.x), dy = Math.abs(e.clientY - plGrab.y); clearTimeout(plGrab.t); if (!plGrab.way || dx > dy * 1.3) plGrab.start(e); else plGrab = null; }
 }
 const plPanelUp = () => { if (plGrab){ clearTimeout(plGrab.t); plGrab.b.classList.remove("held"); if (plGrab.held){ plNoClick = performance.now() + 400; } plGrab = null; } };

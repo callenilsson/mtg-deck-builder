@@ -39,5 +39,5 @@ function plLinkMark(to){
 /* What hangs on the dragged card comes along. */
 function plLinkFollow(){
   if (PD.zone !== "bf") return;
-  plHangs(PD.id).forEach((x, i) => { const el = PLE.get(x), k = plC(x); if (!el || !el._t) return; const p = plBfPos(k); el.classList.add("still"); el.style.zIndex = 2900 + i; plPut(el, {...el._t, x: p.x, y: p.y}); if (PL.dice.some(d => d.on === x)) plDiceFollow(x, p, plTapS(k), k.tap ? 90 : 0); });
+  plHangs(PD.id).forEach((x, i) => { const el = PLE.get(x), k = plC(x); if (!el || !el._t) return; const p = plBfPos(k); el.classList.add("still", "lift"); el.style.zIndex = 2900 + i; plPut(el, {...el._t, x: p.x, y: p.y, up: 1}); if (PL.dice.some(d => d.on === x)) plDiceFollow(x, p, plTapS(k), k.tap ? 90 : 0); });
 }
