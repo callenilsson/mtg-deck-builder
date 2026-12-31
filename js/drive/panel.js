@@ -1,5 +1,5 @@
 "use strict";
-/* Google Drive: connect, create or open a library, sign out, and the one Google Drive window (sync status, details, actions)
+/* Google Drive: connect, open the library, sign out, and the one Google Drive window (sync status, details, actions)
    opened from any cloud (commander panel, rail, bar at the bottom) or the status under your name in the Decks window. */
 function setDrive(status, msg){ DS.status = status; DS.msg = msg || ""; renderDrive(); }
 function signedInAs(user){
@@ -17,28 +17,10 @@ async function driveConnect(){
     const j = await (await dfetch("/drive/v3/about?fields=user(displayName,emailAddress,permissionId,photoLink)")).json();
     signedInAs(j.user || null); keptSign.save();
     setDrive("ok");
-    if (!DS.file){ const f = await findLibrary(); if (f) useLibraryFile(f); }
-    if (DS.file){ DS.rev = null; await driveSync(false); toast(`Synced with ${DS.file.name}`); }
+    DS.deny = ""; if (LIBRARY.id){ if (!DS.file || DS.file.id !== LIBRARY.id) useLibraryFile({id: LIBRARY.id, name: LIB_NAME}); }
+    else if (!DS.file){ const f = await findLibrary(); if (f) useLibraryFile(f); }
+    if (DS.file){ DS.rev = null; await driveSync(false); if (DS.status === "ok") toast(`Synced with ${DS.file.name}`); }
   } catch (e){ if (e.message !== "reconnect") toast(e.message); renderDrive(); }
-}
-async function driveCreate(){
-  if (!DS.token) return;
-  setDrive("syncing");
-  try {
-    if (LEGACY){ mergeDecks(LEGACY.decks); LEGACY = null; try { localStorage.removeItem(KEY); } catch {} }
-    if (DS.me) for (const d of Object.values(S.decks)) if (!d.owner && !d.deleted) d.owner = {...DS.me};
-    DS.loaded = true; if (!cur()) S.active = liveDecks()[0]?.id || null;
-    save(false);
-    const bd = "cz" + uid(), meta = {name: LIB_NAME, mimeType: "application/json", description: "Decks for MTG Deck Builder. Share this file to give friends access: Editor can edit decks, Viewer can only look."};
-    const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${libraryPayload()}\r\n--${bd}--`;
-    const m = await (await dfetch(`/upload/drive/v3/files?uploadType=multipart&fields=${DMETA}`, {method: "POST", headers: {"Content-Type": `multipart/related; boundary=${bd}`}, body})).json();
-    useMeta(m); DS.rev = m.headRevisionId || m.modifiedTime; DS.known = null; DS.remote = {...S.decks}; render(); loadPerms();
-    DS.last = Date.now(); setDrive("ok");
-    showReport("Your shared deck library is ready", [
-      `It's a file called “${m.name}” in your Google Drive, and all your decks are in it.`,
-      "To invite friends: open it in Drive (tap the cloud, then the library’s name), press Share and add their email. Editor = can create and edit decks. Viewer = can only look.",
-      "Friends then open this website, press “Connect Google Drive” and “Open shared library”, and pick the file."]);
-  } catch (e){ if (e.message !== "reconnect") setDrive("error", e.message); }
 }
 // A library this person already opened (on any device) or created stays reachable for their Google account,
 // so a new computer finds it without the Google file chooser (which some browsers block).
@@ -50,24 +32,25 @@ async function findLibrary(){
     return fs.find(f => f.name === LIB_NAME) || fs.find(f => /deck/i.test(f.name)) || null;
   } catch { return null; }
 }
-function useLibraryFile(f){ DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
+function useLibraryFile(f){ DS.picsDir = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
 async function driveOpen(){
   if (!DS.token) return;
-  if (!DS.file){ const f = await findLibrary(); if (f){ useLibraryFile(f); await driveSync(false); if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`); return; } }
+  if (!DS.file && !LIBRARY.id){ const f = await findLibrary(); if (f){ useLibraryFile(f); await driveSync(false); if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`); return; } }
   try {
     await loadPicker();
     const shared = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(false);
     const own = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(true);
-    const pb = new google.picker.PickerBuilder();
+    const only = LIBRARY.id && new google.picker.DocsView(google.picker.ViewId.DOCS).setFileIds(LIBRARY.id), pb = new google.picker.PickerBuilder(); if (only) pb.addView(only);
     // signed in to several Google accounts: the chooser must use the account that signed in here, or it says "The API developer key is invalid"
     if (DS.user && DS.user.emailAddress) pb.setAuthUser(DS.user.emailAddress);
     const picker = pb
-      .addView(shared).addView(own)
+      .addView(shared).addView(own)          // (with the one library set, the first list holds just that file)
       .setOAuthToken(DS.token).setDeveloperKey(GDRIVE.apiKey).setAppId(GDRIVE.appId).setOrigin(location.protocol + "//" + location.host)
       .setTitle("Pick the “MTG Deck Builder” file")
       .setCallback(async d => {
         if (d.action !== google.picker.Action.PICKED || !d.docs || !d.docs[0]) return;
-        useLibraryFile(d.docs[0]);
+        if (LIBRARY.id && d.docs[0].id !== LIBRARY.id){ toast("That’s another file. This app only works with the deck library that was shared with you"); return; }
+        DS.deny = ""; useLibraryFile(d.docs[0]);
         await driveSync(false);
         if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`);
       }).build();
@@ -82,6 +65,12 @@ function driveSignOut(){
 }
 function driveForget(){
   confirmTwice([{title: "Stop syncing this library?", text: "Your decks stay in the Drive file. You can open the library again anytime.", yes: "Stop syncing", safe: true}], () => { DS.file = null; DS.rev = null; DS.known = null; saveDriveFile(); if (CLOUD()){ S.decks = {}; DS.loaded = false; closeAllViews(); } setDrive(DS.token ? "ok" : "off"); render(); });
+}
+/* No way in: the library isn't shared with this account (deny "none"), or only to look at ("view"). Nothing of it stays on the screen; changes that were
+   still waiting are kept safe as always and go up when the owner lets them in again. It is checked again every few seconds, so access opens the app by itself. */
+function noEntry(why){
+  DS.deny = why; if (!DS.loaded) return;
+  writeOutboxNow(); S.decks = {}; DS.loaded = false; DS.known = null; DS.remote = null; DS.rev = null; closeAllViews(); ["#artScrim", "#chatScrim", "#picsScrim", "#statsScrim", "#handScrim"].forEach(s => { $(s).hidden = true; }); AS = CH = null; if (PL) $("#play").hidden = true; render();
 }
 function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim", "#decksScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
 function agoText(t){ const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
@@ -165,9 +154,9 @@ function syncPopHTML(){
     ${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` : ""}
     ${DS.log && DS.log.length ? `<div class="sp-log"><span>Recent</span>${DS.log.slice(0, 5).map(x => `<div><time>${clockText(x.t)}</time>${esc(x.msg)}</div>`).join("")}</div>` : ""}
     <div class="sp-acts">${
-      !DS.token ? `<span class="sp-links">${DS.file ? `<button class="link-btn" data-spact="forget">Stop syncing</button>` : ""}</span><span class="sp-btns"><button class="btn sm primary" data-spact="signin">${DS.file ? (waitingDecks().length ? "Sign in to upload" : "Sign in to sync") : "Sign in with Google"}</button></span>`
-      : !DS.file ? `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button></span><span class="sp-btns"><button class="btn sm" data-spact="open" title="Pick a library file someone shared with you">Open shared library</button><button class="btn sm primary" data-spact="create" title="Make a new library file in your Drive with all your decks">Create library</button></span>`
-      : `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button><button class="link-btn" data-spact="forget" title="Stop using this library on this device (the file stays in Drive)">Stop syncing</button><button class="link-btn" data-spact="open" title="Open a different library file">Switch library</button></span><span class="sp-btns"><button class="btn sm" data-spact="sync">${I.flip}Sync now</button></span>`}</div>`;
+      !DS.token ? `<span class="sp-links">${DS.file && !LIBRARY.id ? `<button class="link-btn" data-spact="forget">Stop syncing</button>` : ""}</span><span class="sp-btns"><button class="btn sm primary" data-spact="signin">${DS.file ? (waitingDecks().length ? "Sign in to upload" : "Sign in to sync") : "Sign in with Google"}</button></span>`
+      : !DS.file ? `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button></span><span class="sp-btns"><button class="btn sm primary" data-spact="open" title="Pick the library file that was shared with you">Open shared library</button></span>`
+      : `<span class="sp-links"><button class="link-btn" data-spact="out">Sign out</button>${LIBRARY.id ? "" : `<button class="link-btn" data-spact="forget" title="Stop using this library on this device (the file stays in Drive)">Stop syncing</button><button class="link-btn" data-spact="open" title="Open a different library file">Switch library</button>`}</span><span class="sp-btns"><button class="btn sm" data-spact="sync">${I.flip}Sync now</button></span>`}</div>`;
 }
 let syncAnchor = null, syncHost = "";
 const SYNC_HOSTS = ["#rail", "#dock", "#top", "#profile", "#welcomeBar"];
@@ -207,7 +196,7 @@ document.addEventListener("click", e => {
     if (k === "sync"){ DS.rev = null; DS.fatal = ""; driveSync(false); return; }
     if (k === "signin"){ driveConnect(); return; }
     closeSyncPop();
-    if (k === "create") driveCreate(); else if (k === "open") driveOpen(); else if (k === "forget") driveForget(); else if (k === "out") driveSignOut();
+    if (k === "open") driveOpen(); else if (k === "forget") driveForget(); else if (k === "out") driveSignOut();
     return;
   }
   if (!e.target.closest("#syncPop")) closeSyncPop();

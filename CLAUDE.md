@@ -87,7 +87,9 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
 - The deck chat never touches a deck. It calls `suggest_changes` / `draw_art`; the app checks every line (`changeSteps`), shows it, and does it only on Yes, with Undo (`runSteps`). Locked cards never move. In someone else's deck those tools aren't offered.
   `contents` must go back to Google exactly as it came (thought signatures), roles alternating, every functionCall answered: a failed question is taken back whole.
 - Text from the AI is escaped before it's shown (`aiMD`); `[[Card]]` becomes a button (`aiPeek`).
-- Where pictures live: every AI picture goes to the maker's own Drive, `MTG Deck Builder / AI pictures / <deck>` (drive-pics.js; files know what they are by `appProperties.mtg`, so they may be renamed and moved).
+- Where pictures live (drive-pics.js): `MTG Deck Builder / AI pictures / <person> / <deck>` in the library owner's Drive. The owner shares that folder in Drive; the deck file tells the others its id (`picsDir`).
+  Google lets the app into a shared folder only after that person picked it once (`picsJoin`); until then their pictures wait on the device. Never anyone else's own Drive (the owner's rule).
+  Picking a folder doesn't open the files in it: in the app everyone sees only their own pictures, in Drive all of them. Files know what they are by `appProperties.mtg`, so they may be renamed and moved.
   Only pictures used on a card are in the deck file (shared; with the scope drive.file friends can't open other files), and that file is sent whole with every save: keep it small (`LIB_BIG`, "Make room").
   On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): conversations and pictures not in Drive yet for two months, the others a week; never the key; gone at sign-out (`aiForget`).
 - Google has no way to ask for the credit left (checked December 2026): the cost in the window is worked out, and a tap on it leads to aistudio.google.com/billing.
@@ -97,7 +99,7 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
 
 Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
 - Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
-  preferences are kept: `UI.playDice` (the hint about dice was shown), `UI.playDieDrag` (dragged a die once), `UI.playDieC` (one color for all new dice; unset = mixed).
+  preferences are kept: `UI.playDice` (the hint about dice was shown), `UI.playDieDrag` (dragged a die once), `UI.playDieC` (one color for all new dice; unset = mixed; `DIE_COLORS`: only ever add at the end, `DIE_SHOW` is the order shown).
 - Change the game only through `plAct(() => …)`: it takes the undo picture, then `plDraw()` lets every card glide to its place.
   One element per visible card for all zones; positions on the battlefield are 0–1 so they survive turning the phone.
 - Mulligan and Restart (`plStaged`) change the game at once and only then show the animation, so undo is one step.
@@ -188,6 +190,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
   After ANY change to saving, merging or sign-in run `PORT=9711 dev/races.sh /tmp/r 6` (three devices, apps killed at random): all lines "ok:".
 - Nothing stops you from having a card twice: basics (`canMulti`) count up per artwork, any other artwork or card gets its own tile.
   Cards you have stay visible in Add cards, darkened with a check ("Hide cards I have" leaves them out).
-- Access is managed only through Drive sharing.
+- Access is managed only through Drive sharing, and the app is only for the owner's friends: it works with the owner's one library (`LIBRARY.id`, drive/auth.js), nobody can make
+  or use a library of their own, and only people who are Editor get in (`noEntry`, `DS.deny`: view-only and not shared stay at the door). Test: dev/tests/entry.json.
 - No backups; git is the history. Never commit real decks of other people or any secrets.
 - Must work on every screen above, at Interface 40–200%.

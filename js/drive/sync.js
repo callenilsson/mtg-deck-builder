@@ -13,7 +13,7 @@ function libraryPayload(){
   const members = {...(DS.members || {})};
   if (DS.me) members[DS.me.id] = {name: DS.me.name, photo: DS.me.photo, seen: Date.now()};
   DS.members = members;
-  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, members});
+  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, members, ...(DS.picsDir ? {picsDir: DS.picsDir} : {})});
 }
 /* Versions the library has, from its decks. */
 function knowDecks(decks){ DS.known = new Set(); for (const d of Object.values(decks || {})){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); } }
@@ -106,8 +106,13 @@ function useMeta(m){
 }
 /* Pull: merge the library into this browser. Returns whether this browser has decks the library doesn't know yet. */
 async function drivePull(){
-  const m = await (await dfetch(`/drive/v3/files/${DS.file.id}?fields=${DMETA}&supportsAllDrives=true`)).json();
-  useMeta(m);
+  let m;
+  try { m = await (await dfetch(`/drive/v3/files/${DS.file.id}?fields=${DMETA}&supportsAllDrives=true`)).json(); }
+  catch (e){ if (e.status === 404 || (e.status === 403 && /insufficientFilePerm|appNotAuthorized|forbidden/i.test(e.reason || ""))){ DS.denied = (DS.denied || 0) + 1; if (!DS.loaded || DS.denied > 2) noEntry("none"); } throw e; }
+  useMeta(m); DS.denied = 0;
+  // only people who may edit get in (the owner's rule)
+  if (!DS.canEdit){ noEntry("view"); const e = new Error("The library is shared with you to look at only."); e.status = 403; e.reason = "forbidden"; throw e; }
+  DS.deny = "";
   const rev = m.headRevisionId || m.modifiedTime;
   if (rev === DS.rev && DS.known) return {ahead: aheadNow()};
   if (m.trashed){ const e = new Error("The library file is in the Google Drive trash. Restore it from the trash to keep saving."); e.status = 404; throw e; }
@@ -141,7 +146,7 @@ async function drivePull(){
   knowDecks(data.decks);
   DS.remote = data.decks || {};
   DS.check = data.basedOn ? {rev, parent: data.basedOn} : null;
-  DS.members = data.members || {};
+  DS.members = data.members || {}; DS.picsDir = typeof data.picsDir === "string" && /^[\w-]+$/.test(data.picsDir) ? data.picsDir : DS.picsDir || "";       // the shared folder for AI pictures (drive-pics.js)
   DS.rev = rev;
   if (fresh){
     DS.loaded = true;

@@ -1,7 +1,11 @@
 "use strict";
 /* Play: real 3D dice drawn on small canvases (no library): the shapes, their numbers, turning and lighting. */
 /* [die, numbers, name]: every new die takes the next color, so you can tell them apart, unless you chose one for all (UI.playDieC) */
-const DIE_COLORS = [["#ece2c8", "#2b2438", "Ivory"], ["#a92a35", "#fff1dc", "Red"], ["#2b55b4", "#f2f6ff", "Blue"], ["#1b7f58", "#effff6", "Green"], ["#6d3fc0", "#f8f1ff", "Purple"], ["#d8952b", "#2d1c04", "Gold"], ["#2d3144", "#e9bd62", "Black"]];
+const DIE_COLORS = [["#ece2c8", "#2b2438", "Ivory"], ["#a92a35", "#fff1dc", "Red"], ["#2b55b4", "#f2f6ff", "Blue"], ["#1b7f58", "#effff6", "Green"], ["#6d3fc0", "#f8f1ff", "Purple"], ["#d8952b", "#2d1c04", "Gold"], ["#2d3144", "#e9bd62", "Black"],
+  ["#ef8fbd", "#3d1029", "Pink"], ["#17a2a4", "#effffe", "Turquoise"], ["#e2672b", "#fff4ea", "Orange"], ["#c3247c", "#fff0f8", "Magenta"], ["#8cc63f", "#16280a", "Lime"], ["#82c4ee", "#0e2a3f", "Sky blue"],
+  ["#f3d649", "#3a2f05", "Yellow"], ["#b9a4ec", "#241543", "Lavender"], ["#7b4a2c", "#fdeedd", "Brown"], ["#fafaf8", "#23252e", "White"], ["#a3aab6", "#1b1e27", "Silver"]];
+/* The order they are shown in, like a rainbow. (A saved game knows a color by its number above: only ever add at the end.) */
+const DIE_SHOW = ["Pink", "Magenta", "Red", "Orange", "Gold", "Yellow", "Lime", "Green", "Turquoise", "Sky blue", "Blue", "Purple", "Lavender", "Brown", "Ivory", "White", "Silver", "Black"].map(n => DIE_COLORS.findIndex(c => c[2] === n));
 /* scale: how big it is drawn; num: size of the numbers; tx, ty: seen a little from the front, so the value on top catches the light and you also see a side */
 const DIE_LOOK = {6: {scale: 1.1, num: 0, tx: -.5, ty: .34}, 8: {scale: 1.06, num: .56, tx: -.24, ty: .16}, 10: {scale: 1.06, num: .5, tx: -.2, ty: .14}, 12: {scale: 1.02, num: .56, tx: -.2, ty: .14}, 20: {scale: 1.05, num: .52, tx: -.13, ty: .08}};
 /* The die for a number: the smallest one that has it. */

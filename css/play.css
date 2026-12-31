@@ -289,8 +289,8 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pl-tools .dt-more{grid-template-columns:repeat(3,1fr);margin-top:0;border-top:0;padding-top:0}
 .pl-tools .dt-more button{font-size:calc(14px * var(--plz))}
 .dt-dot{width:calc(20px * var(--plz));height:calc(20px * var(--plz));border-radius:6px;background:linear-gradient(145deg,color-mix(in srgb,var(--c),#fff 28%),var(--c) 55%,color-mix(in srgb,var(--c),#000 25%));box-shadow:0 0 0 1px rgba(255,255,255,.22)}
-.pl-tools .dt-colors{grid-template-columns:repeat(7,1fr);gap:5px;padding:9px 5px 4px}
-.pl-tools .dt-pad.dt-colors button,.pl-tools .dt-pad.dt-colors button.on{height:calc(34px * var(--plz));border-radius:9px;background:linear-gradient(145deg,color-mix(in srgb,var(--c),#fff 28%),var(--c) 55%,color-mix(in srgb,var(--c),#000 25%));box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.pl-tools .dt-colors{grid-template-columns:repeat(6,1fr);gap:6px;padding:9px 5px 4px}
+.pl-tools .dt-pad.dt-colors button,.pl-tools .dt-pad.dt-colors button.on{height:calc(32px * var(--plz));border-radius:9px;background:linear-gradient(145deg,color-mix(in srgb,var(--c),#fff 28%),var(--c) 55%,color-mix(in srgb,var(--c),#000 25%));box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .pl-tools .dt-pad.dt-colors button.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--gold)}
 .pl-tools .dt-new{flex-direction:row;justify-content:flex-start;gap:9px;height:calc(38px * var(--plz));padding:0 9px;font-size:calc(13.5px * var(--plz));color:var(--muted)}
 .dt-new i{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line);display:grid;place-items:center}
