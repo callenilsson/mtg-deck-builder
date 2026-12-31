@@ -76,7 +76,7 @@ async function driveOpen(){
 }
 function driveSignOut(){
   try { if (DS.token && window.google) google.accounts.oauth2.revoke(DS.token, () => {}); } catch {}
-  DS.token = null; DS.user = null; DS.hint = null; keptSign.drop(); plGameForget();
+  DS.token = null; DS.user = null; DS.hint = null; keptSign.drop(); plGameForget(); aiForget();
   if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); }
   setDrive("off"); render(); toast("Signed out");
 }

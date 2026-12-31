@@ -14,4 +14,5 @@ DS.resuming = keptSign.likely(); if (DS.resuming) renderDrive();
  initGoogle();
 resumeSignIn();
 if (!gated()) plComeBack();
+setTimeout(artLoad, 3000);
 idb.loadAll().then(() => { if (IMG.size) render(); });

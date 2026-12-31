@@ -52,6 +52,7 @@ async function buildCust(v, s){
     let user = s.user;
     if (!user && s.userKey && IMG.get(s.userKey)) user = await loadImage(IMG.get(s.userKey));
     const cv = document.createElement("canvas"); cv.width = 672 * ART_SCALE; cv.height = 936 * ART_SCALE;
+    if (s.mode === "full") await manaReady();
     const keep = V; V = {...v, ...s, user, base, drawCard: s.custBase};
     try { compose(cv.getContext("2d"), false); } finally { V = keep; }
     const data = cv.toDataURL("image/jpeg", 0.93);

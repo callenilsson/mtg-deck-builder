@@ -30,11 +30,13 @@ function newVersion(){
   if (centerIsCustom()){ stashCust(); newCustFrom(null, slotOf(V.cid)); toast("New version made from this one. Change it as you like."); }
   else { ensureCust(); setTimeout(() => $("#artName2")?.focus(), 50); }
 }
-async function useUserFile(file){
+const fileUrl = file => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
+const useUserFile = async file => useUserPicture(await fileUrl(file));
+/* mode: "frame", "full" or "whole" (left as it is when not given). */
+async function useUserPicture(url, mode){
   try {
-    const url = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
     const im = await loadImage(url);
-    ensureCust();
+    ensureCust(); if (mode) V.mode = mode;
     V.user = im; V.userKey = null; V.zoom = 1; V.pan = {x: 0, y: 0};
     // a picture now lives on its own, so an older customization's finished image is no longer needed as the base
     if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; }

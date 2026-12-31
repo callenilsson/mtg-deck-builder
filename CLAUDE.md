@@ -69,11 +69,27 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
 | board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter / Move all; deck also Size), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
 | layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
-| modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, ask-ai (AI review prompt: copies deck + review request for any AI chat), pdf (preview, Download PDF, Print) |
-| card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), art-gestures, events (buttons/keys), save |
+| modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
+| card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), full-art (the app writes the text over a picture that fills the card), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
 | test-hand/ | simulate (rules, 1,000 games), window |
 | play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), tokens (the tokens spread out like a hand), pick (several cards at once), versus (against another deck), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
+| ai/ | deck-text (the deck as text; the copied review prompt), gemini (key, calls, `aiKeep`, shared bits), pictures (each card's art `ART`, the drawing line `AIQ`, the button on the deck, the AI pictures page), studio (Create art, `AS`), changes (what the chat may call; checking, doing and undoing a list), chat (Ask AI, `CH`) |
+
+AI (Google Gemini, straight from the browser with the user's own key; there is no server):
+- The key is typed in every time and lives only in `AI.key` (memory). Never store it, log it, put it in an address, Drive, the repo or a test; sent only to Google in a header.
+  Everyone pays for their own use, so nothing that costs money may run without a press on a button (Talk, Draw, Send, a list's Yes).
+- One AI, two places, chosen with the owner: the art studio (one card's pictures and the talk about them) and the deck chat (the whole deck). Same key, same cost counter.
+- Which model is used is picked from Google's list for the key (`AI_IMAGE`, `AI_CHAT`, best first), so a retired model breaks nothing. Prices for "About $0.07": `AI_COST`, `AI_PIC`.
+- Pictures are drawn in the background (`artDraw` → `AIQ`): any number, up to 20 at once, fewer when Google says slow down (429); the windows never block. A version is only a request until `state: "ok"`;
+  `from` = what it started from, `artBase` finds the nearest ready one. Every request is built fresh (`artParts`): start picture, photos, the talk so far, the wish.
+- Three kinds: "frame" (picture in the card's frame), "full" (fills the card; the app writes the real text: full-art.js), "whole" (the AI makes frame and text too; remind that it can misspell). They are also the card view's Fit modes (`V.mode`).
+- The deck chat never touches a deck. It calls `suggest_changes` / `draw_art`; the app checks every line (`changeSteps`), shows it, and does it only on Yes, with Undo (`runSteps`). Locked cards never move. In someone else's deck those tools aren't offered.
+  `contents` must go back to Google exactly as it came (thought signatures), roles alternating, every functionCall answered: a failed question is taken back whole.
+- Text from the AI is escaped before it's shown (`aiMD`); `[[Card]]` becomes a button (`aiPeek`).
+- Kept on the device for a week, encrypted (`aiKeep`, IndexedDB "mtg-ai"): pictures and conversations, never the key; gone at sign-out (`aiForget`). Pictures used on a card are saved with the deck like uploads.
+- Uploading, pasting, renaming and power/toughness work without any AI. Without a key both windows offer a text to copy into another AI app.
+- Test: `dev/tests/ai.json` (fake-gemini.js stands in for Google). The real Google can't be reached from the sandbox.
 
 Play (`openPlay()`, the Play button): a full-screen table for practising with the deck. No rules, nothing is ever refused.
 - Its game (`PL`) lives in memory only and holds references to the deck's cards: never call `touch`/`save` from js/play. Only
@@ -158,7 +174,8 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 ## Standing rules from the owner
 - Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences, plus a safety copy
   of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them, the Google sign-in for at
-  most its one hour (encrypted, `keptSign` in drive/auth.js) and the game on the Play table (`mtg-play-game`, play/keep.js, one day), so the
+  most its one hour (encrypted, `keptSign` in drive/auth.js), the game on the Play table (`mtg-play-game`, play/keep.js, one day) and AI pictures and
+  conversations (encrypted, `aiKeep`, a week), so the
   phone may close the app at any time. All of it goes at sign-out. Never store decks or the sign-in readable.
 - Data must never be lost or overwritten by an older copy: decks merge by version history (data/decks.js mergeDecks);
   the same deck changed on two devices is combined card by card (merge3). Tests: dev/tests/merge.js, dev/tests/outbox.js.

@@ -37,7 +37,7 @@ const QUICK_ACTS = [["add", "Add cards", '<span class="card-plus-ico">+</span>',
   ["hand", "Test hand", '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-12 7.5 12.5)"/><rect x="9" y="4" width="9" height="13" rx="1.5"/><path d="M13.5 8.5v4M11.5 10.5h4"/></svg>', "Test"],
   ["stats", "Deck stats and odds", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
   ["print", "Print", '<svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>', "Print"],
-  ["ai", "AI review prompt", I.sparkle, "AI"]];
+  ["ai", "Ask AI about this deck", I.sparkle, "AI"]];
 const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act ${k === "add" ? "gold" : ""}" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
 const decksBtnHTML = cls => `<button class="r-act ${cls || ""}" data-decks title="Everyone’s decks" aria-label="Decks" aria-haspopup="dialog">${I.decks}<small>Decks</small></button>`;
 function renderRail(d){

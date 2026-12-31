@@ -6,7 +6,7 @@ function canvasPoint(e){ const cv = $("#artCanvas"), r = cv.getBoundingClientRec
 let artDrag = null, artRaf = 0;
 const artPts = new Map();
 const ZMIN = 1, ZMAX = 6;
-function artArea(){ return V.mode === "whole" ? [0, 0, 672, 936] : V.box; }
+function artArea(){ return V.mode !== "frame" ? [0, 0, 672, 936] : V.box; }
 /* zoom to z while keeping the picture point under (fx, fy) in place */
 function zoomAt(z, fx, fy){
   z = Math.max(ZMIN, Math.min(ZMAX, z));

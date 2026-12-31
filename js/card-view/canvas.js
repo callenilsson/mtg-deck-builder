@@ -113,14 +113,15 @@ function compose(ctx, overlay){
   ctx.fillStyle = "#1c1f2d"; ctx.fillRect(0, 0, 672, 936);
   if (V.base) ctx.drawImage(V.base, 0, 0, 672, 936);
   if (V.user){
-    if (V.mode === "whole") coverDraw(ctx, V.user, 0, 0, 672, 936, V.zoom, V.pan);
+    if (V.mode !== "frame") coverDraw(ctx, V.user, 0, 0, 672, 936, V.zoom, V.pan);
     else {
       const [x1, y1, x2, y2] = V.box;
       ctx.save(); ctx.beginPath(); ctx.rect(x1, y1, x2 - x1, y2 - y1); ctx.clip();
       coverDraw(ctx, V.user, x1, y1, x2 - x1, y2 - y1, V.zoom, V.pan); ctx.restore();
     }
   }
-  if (V.mode !== "whole"){ paintName(ctx); paintPT(ctx); }
+  if (V.mode === "full" && V.user) paintFull(ctx);
+  else if (V.mode !== "whole"){ paintName(ctx); paintPT(ctx); }
   if (overlay && V.user && V.mode === "frame"){
     const [x1, y1, x2, y2] = V.box;
     ctx.strokeStyle = "rgba(217,171,79,.9)"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); ctx.setLineDash([]);
@@ -128,10 +129,11 @@ function compose(ctx, overlay){
     for (const [hx, hy] of [[x1, y1], [x2, y2]]){ ctx.beginPath(); ctx.arc(hx, hy, 16, 0, Math.PI * 2); ctx.fill(); }
   }
 }
-let snapT;
+let snapT, manaDone = false;
 function drawArt(){
   const cv = $("#artCanvas"); if (!cv || !V || !V.base || !V.hasCust) return;
   if (V.userKey && !V.user) return;            // its picture isn't loaded yet: don't draw (or snapshot) an incomplete version
+  if (V.mode === "full" && !manaDone) manaReady().then(() => { manaDone = true; drawArt(); });
   compose(cv.getContext("2d"), true);
   // a small picture of your version for its card in the flow (and its reflection)
   if (V.rebase) return;

@@ -1,0 +1,1 @@
+[{"wait":1000},{"jsfile":"dev/tests/fake-scryfall.js"},{"jsfile":"dev/tests/fake-gemini.js"},{"jsfile":"dev/tests/ai.js","log":"ai"}]

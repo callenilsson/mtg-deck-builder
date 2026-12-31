@@ -98,7 +98,7 @@
 .chip-st b{color:var(--fg)}
 .chip-st b.pos{color:var(--ok)}.chip-st b.neg{color:var(--danger)}
 .chip-st.price b{color:#e9d9a8}
-.dv-edit{position:relative;display:grid;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid rgba(217,171,79,.28);
+.dv-edit{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 16px;border-radius:14px;border:1px solid rgba(217,171,79,.28);
   background:radial-gradient(120% 140% at 0% 0%,rgba(217,171,79,.10),transparent 55%),linear-gradient(180deg,#1f2232,#191b28);
   box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .25s,box-shadow .25s}
 .dv-edit.dirty{border-color:var(--gold-line);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 3px rgba(217,171,79,.10),inset 0 1px 0 rgba(255,255,255,.05)}
@@ -117,7 +117,10 @@
 .save-btn:not(:disabled){background:linear-gradient(180deg,#e6bd62,var(--gold));color:#1b1407;border-color:var(--gold);box-shadow:0 0 18px rgba(217,171,79,.35);animation:glow 2.4s ease-in-out infinite}
 .save-btn:not(:disabled):hover{filter:brightness(1.08)}
 @keyframes glow{50%{box-shadow:0 0 26px rgba(217,171,79,.55)}}
-.ed-row{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
+/* narrow (big interface on a phone): the label goes above its buttons */
+.ed-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.ed-row>.ed-lbl{flex:0 0 72px}.ed-row>:not(.ed-lbl){flex:1 1 170px;min-width:0}
+.dv-edit .btn{white-space:normal;max-width:100%}.dv-edit .seg{flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;height:auto}.dv-edit .seg button{flex:1 1 auto;min-height:32px}
 .ed-lbl{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .ed-lbl svg.i{width:14px;height:14px}
 .ed-field{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:0 4px 0 10px;min-width:0}

@@ -32,7 +32,7 @@ $("#detailModal").addEventListener("input", e => {
 $("#detailModal").addEventListener("keydown", e => { if (["artName", "artName2", "artPT", "artPT2"].includes(e.target.id) && e.key === "Enter") e.target.blur(); });
 $("#detailModal").addEventListener("change", e => { if (V && e.target.id === "artFile" && e.target.files[0]) useUserFile(e.target.files[0]); });
 document.addEventListener("paste", e => {
-  if (!V || !V.editable || $("#detailScrim").hidden) return;
+  if (!V || !V.editable || $("#detailScrim").hidden || !$("#artScrim").hidden) return;
   const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/")); if (f){ e.preventDefault(); useUserFile(f); }
 });
 $("#detailModal").addEventListener("click", async e => {
@@ -60,6 +60,12 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "artSave"){ saveInPlace(); return; }
   if (b.id === "dFlip"){ V.back = !V.back; renderFlow(); return; }
   if (b.id === "artUpload"){ $("#artFile").click(); return; }
+  if (b.id === "artAI"){ openArt(); return; }
+  if (b.id === "artPaste"){
+    let f = null; try { for (const it of await navigator.clipboard.read()){ const t = it.types.find(t => t.startsWith("image/")); if (t){ f = await it.getType(t); break; } } }
+    catch { toast("This browser doesn’t let the app read what you copied. Save the picture and use Upload."); return; }
+    if (f) useUserFile(f); else toast("There’s no copied picture. Copy one in the other app first."); return;
+  }
   if (b.id === "artReset"){ artReset(); return; }
   if (b.id === "rebaseStart"){ startRebase(); return; }
   if (b.id === "rebaseDone"){ finishRebase(); return; }
@@ -67,16 +73,6 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "custNew"){ newVersion(); return; }
   if (b.dataset.mode){ V.mode = b.dataset.mode; V.pan = {x: 0, y: 0}; drawArt(); markCust(); renderDetailParts(); return; }
   if (b.id === "artDrop"){ V.user = null; V.userKey = null; if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; loadBase(); } updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
-  if (b.id === "artPrompt"){
-    const c = V.card;
-    const text = `Create a new fantasy illustration for the Magic: The Gathering card "${c.name.split(" // ")[0]}" (${c.type}). `
-      + `What the card does: ${String(c.text).replace(/\s+/g, " ").slice(0, 300)} `
-      + `If I attached an image, keep its subject and composition but reimagine it with fresh detail. `
-      + `Style: detailed painterly fantasy art, dramatic lighting, rich color. No text, no card frame, no border. Landscape format, about 4:3.`;
-    try { await navigator.clipboard.writeText(text); toast("Prompt copied. Paste it into your AI image tool."); }
-    catch { toast("Couldn’t copy automatically in this browser."); }
-    return;
-  }
   if (b.id === "artOrig"){
     try {
       const blob = await picJpeg(V.card.art || V.card.large);
