@@ -21,6 +21,8 @@
   check("no leftovers in the corner", ![...document.querySelectorAll("#board .cw")].some(e => e.style.visibility === "hidden"), "hidden card");
   moveOther(c.uid); await wait(900);
   check("and back", findCard(c.uid).zone === "deck", findCard(c.uid).zone);
+  // the switch at the bottom left, on every screen
+  { const sw = () => [...document.querySelectorAll(":is(#dock,#viewSeg) [data-setview]")].filter(b => b.offsetWidth), b = sw(), r = b[0] && b[b.length - 1].getBoundingClientRect(); check("the Pool / Both / Deck switch is at the bottom left", b.length && r.bottom > innerHeight - 40 && r.left < 420 && r.bottom <= innerHeight, b.length && [r.left, r.bottom]); check("nothing shows under it", isDock() || !$("#viewSeg").offsetWidth || $("#viewSeg").getBoundingClientRect().bottom >= innerHeight - 1); const seen = []; for (let i = 0; i < 3; i++){ (b.length === 1 ? sw()[0] : sw()[i]).click(); await wait(350); seen.push(viewNow()); } check("and shows each of the three", new Set(seen).size === 3, seen.join()); setView("both"); await wait(300); }
   // every interface size, every view: nothing sticks out of the bar, rail or headings
   for (const u of [40, 100, 150, 200]) for (const v of ["both", "pool", "deck"]){
     UI.uiz = u; applyUiZoom(); setView(v); applyZoom(); await wait(200); fitDock();

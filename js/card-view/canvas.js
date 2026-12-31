@@ -34,8 +34,10 @@ function paintName(ctx){
   let r = 0, g = 0, b = 0, n = px.length / 4;
   for (let i = 0; i < px.length; i += 4){ r += px[i]; g += px[i + 1]; b += px[i + 2]; }
   r /= n; g /= n; b /= n;
+  // a picture that is a whole card: its name bar may lie a little differently, so the color most of the bar has (letters are the smaller part)
+  if (V.mode === "whole" && V.user){ const d = ctx.getImageData(Math.round((nx + 8) * S), Math.round((ny1 + 6) * S), Math.round((right - nx - 16) * S), Math.round((ny2 - ny1 - 12) * S)).data, l = [[], [], []]; for (let i = 0; i < d.length; i += 28) for (let k = 0; k < 3; k++) l[k].push(d[i + k]); [r, g, b] = l.map(x => x.sort((a, b) => a - b)[x.length >> 1]); }
   ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
-  ctx.fillRect(nx, ny1, right - nx, ny2 - ny1);
+  if (V.mode === "whole" && V.user && ctx.roundRect){ ctx.beginPath(); ctx.roundRect(nx, ny1, right - nx, ny2 - ny1, 7); ctx.fill(); } else ctx.fillRect(nx, ny1, right - nx, ny2 - ny1);
   const light = r * .3 + g * .59 + b * .11 > 140;
   ctx.fillStyle = light ? "#111" : "#f4f1e6";
   let size = 31;
@@ -121,7 +123,10 @@ function compose(ctx, overlay){
     }
   }
   if (V.mode === "full" && V.user) paintFull(ctx);
-  else if (V.mode !== "whole"){ paintName(ctx); paintPT(ctx); }
+  else {
+    // on a picture that is a whole card too, when you typed a name or power/toughness (unless the AI already wrote exactly that into it)
+    const [nm, pt] = V.mode === "whole" && V.user && V.baked ? V.baked : []; if (nm == null || nm !== V.name.trim()) paintName(ctx); if (pt == null || pt !== String(V.pt || "").trim()) paintPT(ctx);
+  }
   if (overlay && V.user && V.mode === "frame"){
     const [x1, y1, x2, y2] = V.box;
     ctx.strokeStyle = "rgba(217,171,79,.9)"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); ctx.setLineDash([]);

@@ -97,6 +97,7 @@ canvas.as-pic{border-radius:14px}
 .msg.pics .as-th{width:104px;height:78px}.msg.pics .as-t.tall .as-th{width:78px;height:109px}
 .as-kinds.seg{display:flex;flex-wrap:wrap;max-width:none;height:auto;flex:none;width:100%}
 .as-kinds.seg button{flex:1 1 auto;padding:7px 6px;white-space:nowrap}
+.as-how{margin:-2px 2px 0;font-size:12px;line-height:1.35;color:var(--muted)}
 .kd{width:13px;height:18px;border-radius:2.5px;border:1.5px solid currentColor;position:relative;flex:none;opacity:.85}
 .kd-frame::before{content:"";position:absolute;inset:3px 1.5px 7px;background:currentColor;border-radius:1px}
 .kd-full{background:linear-gradient(currentColor 0 58%,transparent 58% 64%,currentColor 64%)}
@@ -158,7 +159,7 @@ canvas.as-pic{border-radius:14px}
   .as-th{width:58px;height:44px}
   .ai-log{padding:12px 14px}.ai-bar{padding:9px 12px 12px;gap:8px}
   html.ai-typing .as-view{height:112px}
-  html.ai-typing :is(.as-strip,.as-foot,.as-kinds){display:none}
+  html.ai-typing :is(.as-strip,.as-foot,.as-kinds,.as-how){display:none}
   html.ai-typing :is(#artScrim,#chatScrim){padding:0}
   .as-foot [data-as=save]{display:none}.as-cap{flex-basis:60px}
 }
@@ -168,5 +169,5 @@ canvas.as-pic{border-radius:14px}
   .aim{border-radius:0}.aim .modal-head{padding:4px 12px}
   .as-strip{padding:6px 12px 8px}.as-th{width:50px;height:38px}.as-view{padding:8px}.as-pic{inset:8px;max-width:calc(100% - 16px);max-height:calc(100% - 16px)}
   .ai-bar{padding:7px 12px 8px;gap:6px}.ai-log{padding:8px 12px}
-  html.ai-typing :is(.as-left,.as-kinds){display:none}
+  html.ai-typing :is(.as-left,.as-kinds,.as-how){display:none}
 }

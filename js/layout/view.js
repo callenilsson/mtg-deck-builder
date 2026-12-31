@@ -1,5 +1,6 @@
 "use strict";
-/* Which sides show (card pool, both, or deck: the hidden one takes no room at all) and the bar at the bottom of phones (the dock). */
+/* Which sides show (card pool, both, or deck: the hidden one takes no room at all): the same switch at the bottom left on every screen, in the commander panel,
+   its rail, or the bar at the bottom of phones (the dock). */
 const viewNow = () => UI.view === "pool" || UI.view === "deck" ? UI.view : "both";
 const zoneHidden = z => viewNow() === (z === "deck" ? "pool" : "deck");
 const panelOf = z => document.querySelector(`#board .panel[data-zone="${z}"]`);
@@ -33,10 +34,12 @@ function setView(v){
   }
   saveUI(); markJump();
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-setview]"); if (b) setView(b.dataset.setview); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-setview]"); if (!b) return;
+  const alone = b.closest("#viewSeg") && ![...$("#viewSeg").children].some(x => x !== b && x.offsetWidth);          // a phone held sideways: one button, on to the next
+  setView(alone ? {both: "deck", deck: "pool", pool: "both"}[viewNow()] : b.dataset.setview); });
 
 /* A card that goes to the hidden side flies to that side's button, which lights up for a moment. */
-const sideBtn = z => [...document.querySelectorAll(`#dock [data-setview="${z === "deck" ? "deck" : "pool"}"], [data-showside="${z}"]`)].find(b => b.offsetWidth);
+const sideBtn = z => [...document.querySelectorAll(`:is(#dock,#viewSeg) [data-setview="${z === "deck" ? "deck" : "pool"}"]`)].find(b => b.offsetWidth);
 function pulseSide(z){
   const b = sideBtn(z); if (!b || REDUCED.matches) return;
   b.animate([{boxShadow: "0 0 0 0 rgba(217,171,79,.9)", color: "#d9ab4f"}, {boxShadow: "0 0 0 9px rgba(217,171,79,0)"}], {duration: 650, easing: "ease-out", iterations: 2});
@@ -56,19 +59,22 @@ function flyAway(z, from){
    It replaces the folded rails, so the cards get the full width: the commander (opens the commander panel), Pool / Both / Deck,
    the sync cloud, Decks and Add. Wider screens also get Play, Test, Stats, Print and AI (on phones they are in the panel). */
 const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="7.5" height="14" rx="1.6" ${a ? 'fill="currentColor"' : ""}/><rect x="13" y="5" width="7.5" height="14" rx="1.6" ${b ? 'fill="currentColor"' : ""}/></svg>`;
+const VIEW_SEG = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
+const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("");
+$("#viewSeg").innerHTML = segHTML();
 function renderDock(d){
-  const {n} = deckTotals(d), seg = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
+  const {n} = deckTotals(d);
   $("#dock").innerHTML = `<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
       <img src="${esc(sfPic(d.commander.art) || imgOf(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
-    <div class="seg" role="group" aria-label="Show">${seg.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="Show">${segHTML()}</div>
     <div class="dk-acts">${["play", "hand", "stats", "print", "ai"].map(quickAct).join("")}</div>
     <div class="dk-end"><button class="rail-sync" data-syncpop hidden></button>${decksBtnHTML("dk-decks")}${quickAct("add")}</div>`;
   markDock(); fitDock();
 }
 function markDock(){
   const dock = $("#dock"), d = cur(), v = viewNow();
-  dock.hidden = !(isDock() && d && d.commander);
-  dock.querySelectorAll("[data-setview]").forEach(b => { b.classList.toggle("on", b.dataset.setview === v); b.setAttribute("aria-pressed", String(b.dataset.setview === v)); });
+  dock.hidden = !(isDock() && d && d.commander); $("#viewSeg").hidden = isDock() || !(d && d.commander);
+  document.querySelectorAll(":is(#dock,#viewSeg) [data-setview]").forEach(b => { b.classList.toggle("on", b.dataset.setview === v); b.setAttribute("aria-pressed", String(b.dataset.setview === v)); });
   const open = isDock() && CMP_OPEN, p = $("#dockPanel"); if (p){ p.classList.toggle("on", open); p.setAttribute("aria-expanded", String(open)); }
 }
 $("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) setMini(CMP_OPEN); });

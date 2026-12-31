@@ -45,3 +45,20 @@ body.drawer .cmds .cmd-col{max-width:210px}      /* the tools below stay in view
 #welcomeBar{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px}
 #welcomeBar .btn{height:36px}
 #welcome.has-bar{padding-top:calc(24px + 44px * var(--uiz))}
+/* everywhere else the Pool / Both / Deck switch stays at the bottom of the commander panel, or of its rail (there one above the other, only the pictures) */
+body:not(.dock) #top,body:not(.dock).compact #top.mini{padding-bottom:0}
+.view-seg{order:99;position:sticky;bottom:0;z-index:3;flex:none;margin:auto -16px 0;padding:14px 16px 12px;display:flex;background:linear-gradient(180deg,rgba(17,19,27,0),#11131b 13px)}
+.view-seg button{flex:1 1 0;min-width:0;height:36px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.view-seg button:first-child{border-radius:10px 0 0 10px}.view-seg button:last-child{border-radius:0 10px 10px 0}.view-seg button+button{margin-left:-1px}
+.view-seg button:hover{color:var(--fg)}
+.view-seg button.on{position:relative;background:#2a2620;border-color:var(--gold-line);color:var(--gold)}
+.view-seg svg.i{width:17px;height:17px}
+#top.mini .view-seg{flex-direction:column;align-self:stretch;margin:auto -5px 0;padding:14px 11px 10px}
+#top.mini .view-seg button{flex:none;height:29px;padding:0}
+#top.mini .view-seg span{display:none}
+#top.mini .view-seg button+button{margin:-1px 0 0}
+#top.mini .view-seg button:first-child{border-radius:10px 10px 0 0}#top.mini .view-seg button:last-child{border-radius:0 0 10px 10px}
+/* a phone held sideways: room for one button, which shows how it is now; a tap goes to the next (view.js) */
+body.compact #top.mini .view-seg{margin:auto -4px 0;padding:6px 5px}
+body.compact #top.mini .view-seg button{height:32px;border-radius:10px;margin:0}
+body.compact #top.mini .view-seg button:not(.on){display:none}

@@ -49,9 +49,9 @@ const custsReady = d => Promise.allSettled(cardsWithArt(d).filter(c => c.custom)
 let custLast = Promise.resolve(); const custLine = fn => (custLast = custLast.catch(() => {}).then(fn));
 /* The finished card at print size, from the official card, your picture and the settings. */
 async function drawCust(k, userIm, baseIm){
-  const card = k.base, user = userIm || (k.artKey ? await loadImage(IMG.get(k.artKey)) : null), base = baseIm || (k.mode === "whole" && user ? null : await corsImage(card.large || card.img)); if (k.mode === "full") await manaReady();
+  const card = k.base, user = userIm || (k.artKey ? await loadImage(IMG.get(k.artKey)) : null), base = baseIm || (k.mode === "whole" && user && !k.name && !k.pt ? null : await corsImage(card.large || card.img)); if (k.mode === "full") await manaReady();
   const cv = document.createElement("canvas"); cv.width = 672 * ART_SCALE; cv.height = 936 * ART_SCALE; const keep = V;
-  V = {card, drawCard: card, custBase: card, hasCust: true, name: k.name || "", pt: String(k.pt || ""), mode: k.mode || "frame", zoom: k.zoom || 1, pan: {...(k.pan || {x: 0, y: 0})}, box: [...(k.box || frameOf(card).box)], user, base};
+  V = {card, drawCard: card, custBase: card, hasCust: true, name: k.name || "", pt: String(k.pt || ""), mode: k.mode || "frame", zoom: k.zoom || 1, pan: {...(k.pan || {x: 0, y: 0})}, box: [...(k.box || frameOf(card).box)], baked: k.baked || null, user, base};
   try { compose(cv.getContext("2d"), false); } finally { V = keep; } return cv.toDataURL("image/jpeg", .88);
 }
 /* ---------- fetching them ---------- */

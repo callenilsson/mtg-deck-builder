@@ -23,12 +23,12 @@ function custList(card){
   if (card.custom) return [{key: card.custom.key, name: card.custom.name || "", artKey: null, legacy: true, base: plainPrint(card)}];
   return [];
 }
-const SLOT_FIELDS = ["name", "pt", "userKey", "user", "mode", "zoom", "pan", "box", "custBase", "legacy", "legacyKey", "custKey", "snap"];
+const SLOT_FIELDS = ["name", "pt", "userKey", "user", "mode", "zoom", "pan", "box", "custBase", "legacy", "legacyKey", "custKey", "snap", "baked"];
 function slotFrom(c, card){
   const base = plainPrint(c.base || card);
   return {cid: c.cid || uid(), name: c.name || "", pt: c.pt || "", userKey: c.artKey || null, user: null, mode: c.mode || "frame", zoom: c.zoom || 1,
     pan: c.pan ? {...c.pan} : {x: 0, y: 0}, box: c.box ? [...c.box] : [...frameOf(base).box], custBase: base,
-    legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, snap: (c.key && custPic({custom: {key: c.key}, custs: [c], img: card.img})) || "", changed: false};
+    legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, baked: c.baked || null, snap: (c.key && custPic({custom: {key: c.key}, custs: [c], img: card.img})) || "", changed: false};
 }
 function initView(o){
   const card = o.kind === "add" ? o.card : o.kind === "token" ? cur().tokens.find(k => k.uid === o.uid).card : (o.kind === "item" ? findCard(o.uid).card : o.kind === "commander" ? cur().commander : cur().partner);
@@ -65,7 +65,7 @@ function unloadCust(){
   if (!V.cid) return;
   clearTimeout(snapT);
   stashCust();
-  Object.assign(V, {cid: null, hasCust: false, custChanged: false, name: "", pt: "", user: null, userKey: null, custBase: null, legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}});
+  Object.assign(V, {cid: null, hasCust: false, custChanged: false, name: "", pt: "", user: null, userKey: null, custBase: null, legacy: false, legacyKey: null, custKey: null, snap: "", baked: null, base: null, baseFor: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}});
   ["#artName", "#artName2", "#artPT", "#artPT2"].forEach(x => { if ($(x)) $(x).value = ""; });
 }
 /* "Find art": only printings whose set name, set code, artist or year match every word */

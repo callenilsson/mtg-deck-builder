@@ -41,12 +41,12 @@
 .r-act .card-plus-ico{width:15px;height:20px;font-size:13px}
 /* phones held sideways: a slim rail with small icon buttons (other compact screens have the bar at the bottom: dock.css) */
 body.compact #top.mini{width:52px;padding:6px 4px;overflow-y:auto;scrollbar-width:none}
-body.compact #top.mini #rail{gap:4px}
+body.compact #top.mini #rail{gap:3px}
 body.compact #top.mini .r-types,body.compact #top.mini .r-meta,body.compact #top.mini #railOpen,body.compact #top.mini .r-tot span,body.compact #top.mini .r-act small{display:none}
 body.compact #top.mini .r-tot b{font-size:15px}
 body.compact #top.mini .r-thumb img{width:36px}
-body.compact #top.mini .r-acts{gap:4px;margin:0;padding:0;border:0}
-body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;height:34px}
+body.compact #top.mini .r-acts{gap:3px;margin:0;padding:0;border:0}
+body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;height:31px}
 body.compact .pane-grip{display:block!important}
 body.compact #top.mini + #topGrip,body.drawer #topGrip{display:none!important}
 /* phones held sideways: the card view puts the artworks left and the details right, etc. */

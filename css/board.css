@@ -46,7 +46,7 @@
 @container side (max-width:240px){.box-count .of{font-size:0}.box-count .of::after{content:"/";font-size:12.5px}.box-right{gap:5px}.box-head{gap:5px}}
 .panel.two .ph-fold.end,.panel.n2 .ph-fold.end,.panel.n2 .ph-chip{margin-left:auto}
 .panel.n2[data-zone="deck"] .ph-chip{margin-left:0}
-body.dock .ph-fold,body.dock .ph-chip{display:none!important}      /* there the bar at the bottom does this */
+.ph-fold,.ph-chip{display:none!important}      /* the switch at the bottom left does this on every screen (dragging the divider to an edge too) */
 
 .box{border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);margin-top:12px;position:relative}
 .box-head{position:sticky;top:calc(var(--ph-row) + var(--ph-tools));z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-bottom:1px solid var(--line-soft);min-height:42px;background:var(--surface);border-radius:12px 12px 0 0}

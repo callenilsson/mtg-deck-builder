@@ -36,8 +36,8 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 - There is one side panel: the commander panel (left, vertical, can be dragged wider). Folded, it takes as little as possible:
   phones and unfolded foldables (`body.dock`) get a bar at the bottom (the dock) and lose no width at all; computers and phones held
   sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards.
-- Card pool and deck each fold away completely (`UI.view` "both" | "pool" | "deck", layout/view.js): Pool / Both / Deck in the dock,
-  « » and a "Card pool 52" button in the headings elsewhere, or drag the divider to an edge. One side alone and both sides each
+- Card pool and deck each fold away completely (`UI.view` "both" | "pool" | "deck", layout/view.js) with the Pool / Both / Deck switch, at the bottom left on every screen (the owner's wish):
+  in the dock, else at the foot of the commander panel or its rail (`#viewSeg`; a phone sideways has room for one button that goes on to the next); or drag the divider to an edge. One side alone and both sides each
   remember their own card size. Code that measures or animates tiles must cope with a hidden side (no size): use `zoneHidden`.
 - All decks of all people are in the Decks window (Decks button in the panel, rail and dock), never in a side list.
 - Never a sideways page scroll. Controls that don't fit step aside by measuring (see
@@ -84,6 +84,8 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
 - Pictures are drawn in the background (`artDraw` → `AIQ`): any number, up to 20 at once, fewer when Google says slow down (429); the windows never block. A version is only a request until `state: "ok"`;
   `from` = what it started from, `artBase` finds the nearest ready one. Every request is built fresh (`artParts`): start picture, photos, the talk so far, the wish.
 - Three kinds: "frame" (picture in the card's frame), "full" (fills the card; the app writes the real text: full-art.js), "whole" (the AI makes frame and text too; remind that it can misspell). They are also the card view's Fit modes (`V.mode`).
+- The studio (button "AI art") opens on what is on the card now, shown as the whole card (`asStart`, `s.shown`), and that is what the AI starts from. From a picture that already is a whole card (or a borderless print, `artIsWhole`)
+  the first choice is Full art: the AI leaves frame and text out and the app writes the text. On "whole" pictures a typed name / power-toughness is written over (`V.baked` = what the AI already wrote into it).
 - The deck chat never touches a deck. It calls `suggest_changes` / `draw_art`; the app checks every line (`changeSteps`), shows it, and does it only on Yes, with Undo (`runSteps`). Locked cards never move. In someone else's deck those tools aren't offered.
   `contents` must go back to Google exactly as it came (thought signatures), roles alternating, every functionCall answered: a failed question is taken back whole.
 - Text from the AI is escaped before it's shown (`aiMD`); `[[Card]]` becomes a button (`aiPeek`).
