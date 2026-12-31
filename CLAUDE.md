@@ -32,7 +32,7 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 | Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom |
 | Ultrawide | 2560×1440, 3440×1440 | nothing stretched or lost in the middle |
 
-Plus every **Interface size 40–200%** (the Size button beside Pool / Both / Deck; on phones in the commander panel). Rules that keep this working:
+Plus every **Interface size 40–200%** (both sizes are set at the foot of the open commander panel, `#sizes`, always in sight there: the owner wants no Size button or window). Rules that keep this working:
 - There is one side panel: the commander panel (left, vertical, can be dragged wider). Folded, it takes as little as possible:
   phones and unfolded foldables (`body.dock`) get a bar at the bottom (the dock) and lose no width at all; computers and phones held
   sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards. Where the dock is, its commander button opens and closes the panel, so the panel has no Decks, cloud or fold button of its own (the owner's wish).
@@ -71,7 +71,7 @@ Plus every **Interface size 40–200%** (the Size button beside Pool / Both / De
 | app/ | render (`render()`), deck-list (the Decks window: everyone's decks), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
 | board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter; Move all at the end of the Filter menu), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
-| layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card/interface size: the Size window, any `[data-size]` button; pinch), scrims |
+| layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card and interface size, pinch), scrims |
 | modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), full-art (the app writes the text over a picture that fills the card), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), card-pics (the pictures on cards, outside the deck file), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |

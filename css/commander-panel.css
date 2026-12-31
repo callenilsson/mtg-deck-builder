@@ -1,6 +1,6 @@
 /* ---------- folded commander panel (rail) ---------- */
 #rail{display:none;gap:8px;align-items:center}
-#top.mini>*:not(#rail,#viewSeg){display:none!important}
+#top.mini>*:not(#rail,#panelFoot){display:none!important}
 #top.mini #rail{display:flex}
 .r-thumb{padding:0;border:0;background:none;border-radius:5px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 .r-thumb img{display:block;width:52px;aspect-ratio:63/88;object-fit:cover}

@@ -1,5 +1,5 @@
 "use strict";
-/* Card size and interface size (the Size window: beside Pool / Both / Deck, on phones in the commander panel), pinch to resize cards. */
+/* Card size and interface size (at the foot of the commander panel, always in sight there: the owner's wish, no Size window), pinch to resize cards. */
 /* Resizing cards or the interface: keep the card at the top of each list where it was, so the view doesn't jump. */
 function keepAnchors(fn){
   const anchors = [...document.querySelectorAll(".panel-scroll")].map(sc => {
@@ -67,28 +67,5 @@ function applyUiZoom(){
   $("#uiZoomVal").textContent = Math.round(z * 100) + "%";
   document.querySelectorAll("[data-ustep]").forEach(b => b.disabled = +b.dataset.ustep < 0 ? z <= .4 : z >= 2);
   if (V) layoutFlow();
-  placeSizeMenu();
 }
 $("#uiZoomVal").addEventListener("dblclick", () => { UI.uiz = 100; keepAnchors(applyUiZoom); saveUI(); });
-/* The Size window opens at the Size button that was pressed and stays open while sizes change. */
-let sizeAnchor = null;
-function placeSizeMenu(){
-  const m = $("#sizeMenu"); if (m.hidden) return;
-  if (!sizeAnchor || !sizeAnchor.isConnected || !sizeAnchor.offsetWidth) sizeAnchor = [...document.querySelectorAll("[data-size]")].find(b => b.offsetWidth) || null;          // (redrawn meanwhile)
-  const r = sizeAnchor ? sizeAnchor.getBoundingClientRect() : {width: 0};
-  const mw = m.offsetWidth, mh = m.offsetHeight;
-  if (!r.width){ m.style.left = Math.max(8, (innerWidth - mw) / 2) + "px"; m.style.top = "8px"; return; }
-  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + "px";
-  m.style.top = (r.bottom + 6 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + "px";
-}
-function openSizeMenu(anchor){
-  sizeAnchor = anchor || null;
-  $("#sizeMenu").hidden = false;
-  updateZoomMax(); placeSizeMenu();
-}
-function closeSizeMenu(){ $("#sizeMenu").hidden = true; sizeAnchor = null; }
-document.addEventListener("click", e => { const b = e.target.closest("[data-size]"); if (!b) return; if (!$("#sizeMenu").hidden) closeSizeMenu(); else openSizeMenu(b); });
-document.addEventListener("pointerdown", e => { if ($("#sizeMenu").hidden || e.composedPath().some(n => n.id === "sizeMenu" || (n.dataset && "size" in n.dataset))) return; closeSizeMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sizeMenu").hidden) closeSizeMenu(); });
-addEventListener("resize", () => placeSizeMenu());
-new ResizeObserver(() => placeSizeMenu()).observe($("#board"));
