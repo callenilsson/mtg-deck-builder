@@ -91,7 +91,6 @@ const plTurnDown = id => plAct(() => { const k = plC(id); k.down = !k.down; });
 const plOther = id => plAct(() => { const k = plC(id); k.alt = !k.alt; k.down = false; });       // double-faced cards: the other side
 /* In front of / behind the cards it overlaps. Not a step to undo: it happens on every tap. */
 function plFront(id){ const a = PL.z.bf; id = plRoot(id); if (!a.includes(id) || a[a.length - 1] === id) return false; const g = [...plHangs(id), id]; PL.z.bf = [...a.filter(x => !g.includes(x)), ...g]; return true; }
-const plBack = id => plAct(() => { id = plRoot(id); const g = [...plHangs(id), id]; PL.z.bf = [...g, ...PL.z.bf.filter(x => !g.includes(x))]; });
 function plDuplicate(id){
   plAct(() => { const k = plC(id), on = plZoneOf(id) === "bf", p = plXY(k);
     const c = plMake(k.card, {tok: true, alt: k.alt});
@@ -122,7 +121,6 @@ function plRestart(first = 0){
     if (PL.o){ if (first) plSwap(); if (PL.view !== "both") PL.view = first ? "op" : "me"; plCamFit(); plCamSet(); }
   });
 }
-const plLife = n => plAct(() => { PL.life += n; }, "life");
 function plName(k){ const c = k.card, n = (c.custom && c.custom.name) || c.name, parts = String(n).split(" // "); return k.alt && parts[1] ? parts[1] : parts[0]; }
 const plImg = k => k.alt && k.card.back ? k.card.back.img : imgOf(k.card);
 const plLarge = k => k.alt && k.card.back ? sfPic(k.card.back.large) : largeOf(k.card);

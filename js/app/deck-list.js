@@ -37,26 +37,27 @@ function deckItemHTML(d, mine){
       <small>${c ? `<span class="pips">${pipsHTML(deckCI(d))}</span>` : ""}${n}/100</small></span>
       <button class="deck-more" data-deckmenu="${d.id}" data-mine="${mine ? 1 : ""}" title="Deck actions" aria-label="Deck actions" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button></div>`;
 }
-/* Decks grouped by who made them: yours first (with New deck), then everyone else in the library (also people without decks yet).
-   Only drawn while the window is open. */
-function renderDecks(){
-  if ($("#decksScrim").hidden) return;
-  renderProfile();
-  if (gated()){ $("#deckList").innerHTML = `<div class="side-note people-hint">${DS.token ? "Loading your decks…" : "Sign in to see your decks."}</div>`; return; }
-  const list = liveDecks(), me = meNow();
-  const people = new Map();
+/* Everyone with their decks: {me, mine: decks, others: [{id, name, photo, decks}]}, people with decks first, then the ones who have none yet. */
+function deckPeople(){
+  const me = meNow(), people = new Map(), mine = [];
   const add = (id, p) => { if (!people.has(id)) people.set(id, {id, name: p.name || "Someone", photo: p.photo || "", decks: []}); const q = people.get(id); if (p.photo && !q.photo) q.photo = p.photo; return q; };
-  const mine = [];
-  for (const d of list){
+  for (const d of liveDecks()){
     if (isMine(d)) mine.push(d);
     else if (d.owner) add(d.owner.id, d.owner).decks.push(d);
     else { const lo = libOwner() || {}; add(lo.permissionId || "library-owner", {name: lo.displayName || "Library owner", photo: lo.photoLink || ""}).decks.push(d); }
   }
   for (const [id, m] of Object.entries(DS.members || {})) if (!me || id !== me.id) add(id, m);
   for (const p of DS.perms || []) if (p.type === "user" && p.id && (!me || p.id !== me.id)) add(p.id, {name: p.displayName, photo: p.photoLink});
+  return {me, mine, others: [...people.values()].sort((a, b) => !a.decks.length - !b.decks.length || a.name.localeCompare(b.name))};
+}
+/* Decks grouped by who made them: yours first (with New deck), then everyone else in the library (also people without decks yet).
+   Only drawn while the window is open. */
+function renderDecks(){
+  if ($("#decksScrim").hidden) return;
+  renderProfile();
+  if (gated()){ $("#deckList").innerHTML = `<div class="side-note people-hint">${DS.token ? "Loading your decks…" : "Sign in to see your decks."}</div>`; return; }
+  const {me, mine, others} = deckPeople();
   const roleOf = id => { const p = (DS.perms || []).find(x => x.id === id); return p ? (p.role === "owner" ? "Owner" : p.role === "writer" ? "Editor" : p.role === "commenter" || p.role === "reader" ? "Viewer" : "") : ""; };
-  // people with decks first, then the ones who have none yet
-  const others = [...people.values()].sort((a, b) => !a.decks.length - !b.decks.length || a.name.localeCompare(b.name));
   const section = (person, decks, isMe) => {
     const role = isMe ? "You" : roleOf(person.id);
     return `<section class="dk-person ${isMe ? "mine" : ""}"><header class="dk-head">${personAvatar(person)}<span class="p-name">${esc(person.name)}</span>${role ? `<span class="p-role">${role}</span>` : ""}<span class="p-count">${decks.length ? `${decks.length} deck${decks.length > 1 ? "s" : ""}` : "No decks yet"}</span></header>

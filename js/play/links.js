@@ -1,8 +1,7 @@
 "use strict";
 /* Play: cards that belong together (an equipment on a creature, or anything on anything: the player decides). k.on = the card it hangs on, 0 = none.
    They peek out above that card and follow it everywhere. No chains: everything hangs on the same front card. In PL.z.bf they lie right before
-   (= behind) it, the one furthest out first. Attach: hold a dragged card still over another one, or the Attach button. Pull it off to let go. */
-let PLK = 0;              // choosing what to attach this card to
+   (= behind) it, the one furthest out first. Attach: hold a dragged card still over another one. Pull it off to let go. */
 const plHost = k => { const h = k && k.on && plC(k.on); return h && PL.z.bf.includes(h.id) ? h : null; };
 const plRoot = id => { const h = plHost(plC(id)); return h ? h.id : id; };
 const plHangs = id => PL.z.bf.filter(x => plC(x).on === id);
@@ -22,13 +21,6 @@ function plLink(id, to){
 function plGlow(id){ const el = PLE.get(id); if (el && !REDUCED.matches) el._in.animate([{filter: "none"}, {filter: "brightness(1.25) drop-shadow(0 0 calc(9px * var(--ks)) rgba(217,171,79,.95))", offset: .3}, {filter: "none"}], {duration: 520, easing: "ease-out"}); }
 /* Everything that hangs on a card stays where it is when the card leaves. */
 function plLetGo(id){ const l = plHangs(id).map(x => [plC(x), plXY(plC(x))]); for (const [k, p] of l) Object.assign(k, p, {on: 0}); }
-/* Lets go of one card: to a free place right next to where it was. */
-const plUnlink = id => plAct(() => { const k = plC(id), p = plXY(k); k.on = 0; Object.assign(k, plFreeSpot(k, p)); });
-const plUnlinkAll = id => plAct(() => { for (const x of plHangs(id)){ const k = plC(x), p = plXY(k); k.on = 0; Object.assign(k, plFreeSpot(k, p)); } });
-/* ---------------- Choosing the other card ---------------- */
-function plLinkStart(id){ plPanelClose(); plSelect(id, false); plToolsHide(); plHideSnack(); plSnack("Tap the card it belongs to", [["Cancel", "linkoff"]], true); PLK = id; $("#play").classList.add("linking"); }
-function plLinkOff(){ PLK = 0; $("#play").classList.remove("linking"); }
-function plLinkTo(id, to){ if (plRoot(to) === id){ toast(`${plName(plC(to))} is already attached to it`); return; } plSelect(0); plAct(() => plLink(id, to)); }
 /* ---------------- While dragging ---------------- */
 let plLinkT = 0;
 /* Held still over another card: it lights up, and letting go attaches. Over the card it came from: at once. */

@@ -27,9 +27,13 @@ function plFoe(id){
   plAct(() => {
     if (PL.p) plSwap();
     if (PL.o){ for (const k of [...PL.cards.values()].filter(k => k.p)){ if (PL.z.bf.includes(k.id)) plLetGo(k.id); plTake(k.id); PL.cards.delete(k.id); } PL.dice = PL.dice.filter(x => x.on ? PL.cards.has(x.on) : x.y >= 0); PL.o = null; }
-    if (d){ PL.o = {d, made: null, xt: null, tok: null, z: {}}; plFresh(PL.o, 1); if (PL.who) PL.who = 0; PL.first = 0; PL.view = "both"; } else { PL.z.bf.forEach(i => { const k = plC(i); if (k.y < 0) Object.assign(k, plFreeSpot(k)); }); PL.who = PL.first = 0; }
+    if (d){ PL.o = {d, made: null, xt: null, tok: null, z: {}}; plFresh(PL.o, 1); if (PL.who) PL.who = 0; PL.first = 0; PL.view = "both"; plToLine(); } else { PL.z.bf.forEach(i => { const k = plC(i); if (k.y < 0) Object.assign(k, plFreeSpot(k)); }); PL.who = PL.first = 0; }
   });
   plViewFit(); if (d) plBanner(`${esc(plWho(0))} <em>vs</em> ${esc(plWho(1))}`);
+}
+/* Your cards move up to the line together, so both sides fit on the screen bigger. */
+function plToLine(){
+  const l = PL.z.bf.map(plC).filter(k => !plHost(k)), h = PG.bw1 * 44 / 63 / PG.bf.h, up = Math.min(...l.map(k => k.y), 9) - h - plRows().y0 / PG.bf.h; if (l.length && up > 0){ l.forEach(k => { k.y -= up; }); PL.dice.forEach(d => { if (!d.on) d.y = Math.max(.04, d.y - up); }); }
 }
 /* A player's cards shuffled up again with seven in the hand; from the deck as it is now when it changed. */
 function plFresh(q, p){
@@ -71,30 +75,26 @@ function plVsCam(v){
   const edge = 15 * plUiz() / g.bf.h, m = Math.max(1 - edge, far[v === "op" ? 1 : 0] + .02) + edge, z = Math.min(1, 1 / m, .5 / wide); return {z, u: .5 - .5 / z, v: v === "op" ? edge - 1 / z : -edge};
 }
 /* ---------------- On screen ---------------- */
-/* The line, both halves and the shade over the one whose turn it isn't. */
+/* The line and the shade over the one whose turn it isn't. */
 function plVsLine(still){
   if (!PL.o) return; const f = PG.bf, top = f.y - 3, end = f.y + f.h + 3, y = plClamp(top, PG.vf.y, end), w = f.x + f.w + (PG.mode === "land" ? 2 : f.x), root = $("#plStage"); root.classList.toggle("cam-still", !!still);
-  const put = (el, a, b) => Object.assign(el.style, {left: "0px", width: w + "px", top: a + "px", height: Math.max(0, b - a) + "px"}), [op, me] = root.querySelectorAll(".pl-half");
-  put(op, top, y); put(me, y, end); const line = $("#play .pl-divide"); line.style.top = y + "px"; line.style.width = w + "px"; line.classList.toggle("off", y <= top || y >= end);
+  const put = (el, a, b) => Object.assign(el.style, {left: "0px", width: w + "px", top: a + "px", height: Math.max(0, b - a) + "px"});
+  const line = $("#play .pl-divide"); line.style.top = y + "px"; line.style.width = w + "px"; line.classList.toggle("off", y <= top || y >= end);
   const dim = $("#play .pl-dim"); PL.who ? put(dim, y, end) : put(dim, top, y);
 }
 function plVsMarks(){
-  const root = $("#play"); if (!PL.o){ delete root.dataset.who; return; } root.dataset.who = PL.who; root.dataset.seat = PL.p;
-  const side = p => { const q = plSide(p), c = q.d.commander, art = c && (sfPic(c.art) || imgOf(c)), on = PL.who === p, n = q.z.hand.length;
-    return `<div class="sc p${p}${on ? " on" : ""}${PL.p === p ? " seat" : ""}"><button class="sc-name" data-pa="seat:${p}" title="Show ${esc(plWhose(p))} hand and piles">${art ? `<img src="${esc(art)}" alt="" draggable="false" onerror="this.remove()">` : ""}<b>${esc(plWho(p))}</b><small><span class="sc-hand" title="${n} in hand">${PL_ICO.hand}${n}</span>${on ? `<em>Turn ${PL.turn}</em>` : ""}</small></button>
-      <span class="sc-life${q.life <= 5 ? " low" : ""}"><button data-pa="vlife:${p}:-1" aria-label="${esc(plWho(p))}: lose 1 life">−</button><button class="sc-n" data-pa="vnum:${p}" title="Bigger steps" aria-label="${esc(plWho(p))}: life">${PL_ICO.heart}<b>${q.life}</b></button><button data-pa="vlife:${p}:1" aria-label="${esc(plWho(p))}: gain 1 life">+</button></span></div>`; };
-  const h = side(0) + side(1), s = $("#plScore"); if (s._h !== h){ const up = [...s.querySelectorAll(".pg-delta")].map(e => [e, e.parentNode.classList.contains("p1") ? 1 : 0]); s._h = h; s.innerHTML = h; up.forEach(([e, p]) => s.children[p].appendChild(e)); }
+  const root = $("#play"); if (!PL.o){ delete root.dataset.who; return; } root.dataset.who = PL.who;
   const tag = $("#play .pl-divide b"), t = `${plWhose(PL.who)} turn`; if (tag.textContent !== t) tag.textContent = t;
-  document.querySelectorAll("#play .pg-view button").forEach(b => { const on = b.dataset.pa === "view:" + PL.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  document.querySelectorAll("#play .pl-view button").forEach(b => { const on = b.dataset.pa === "view:" + PL.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
 }
 /* The opponent came or went (also through undo, or a game that comes back): other places on the screen. */
 function plVsSync(){ if (!PG || $("#play").classList.contains("vs") === !!PL.o) return; plMeasure(); plCamFit(); plMeasure(); }
-const plScoreAt = p => { const r = $(`#plScore .p${p} .sc-name`)?.getBoundingClientRect(); return r ? {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height / 2 - PG.oy} : {x: PG.W / 2, y: 0}; };
-function plVsLife(p, n){ plAct(() => { plSide(p).life += n; }, "life" + p); plLifeFx(n, $(`#plScore .p${p}`)); }
+const plScoreAt = p => { const r = $(`#play .pg-life.l${p}`)?.getBoundingClientRect(); return r ? {x: r.left + r.width / 2 - PG.ox, y: r.top + r.height / 2 - PG.oy} : {x: PG.W / 2, y: 0}; };
+function plVsLife(p, n){ plAct(() => { plSide(p).life += n; }, "life" + p); plLifeFx(n, $(`#play .pg-life.l${p}`)); }
 /* The decks to play against: yours first, then everyone else's. */
 function plFoeHTML(){
-  const l = plFoes().filter(plMatchDeck), who = new Map(); for (const d of l){ const o = isMine(d) ? {id: "me", name: "Your decks"} : d.owner || {id: "lib", name: (libOwner() || {}).displayName || "Library owner"}; if (!who.has(o.id)) who.set(o.id, {name: o.name || "Someone", decks: []}); who.get(o.id).decks.push(d); }
+  const {me, mine, others} = deckPeople(), ok = d => d.commander && d.cards.some(c => c.zone === "deck") && plMatchDeck(d);
   const foe = PL.o && plSide(1).d.id, tile = d => { const c = d.commander, art = sfPic(c.art) || imgOf(c); return `<button class="fo${d.id === foe ? " on" : ""}" data-pa="foe:${d.id}" title="${esc(displayName(d))}"><span class="fo-art">${art ? `<img src="${esc(art)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><b>${esc(displayName(d))}</b><small>${esc(plShort(d))}</small></button>`; };
-  return [...who].sort((a, b) => (b[0] === "me") - (a[0] === "me") || a[1].name.localeCompare(b[1].name)).map(([, p]) => `<h3>${esc(p.name)}</h3><div class="fo-grid">${p.decks.map(tile).join("")}</div>`).join("") || `<p class="pp-empty">${PP.q ? "No deck matches." : "No other decks yet."}</p>`;
+  return [{...(me || {name: "My decks"}), decks: mine}, ...others].map(p => ({...p, decks: p.decks.filter(ok)})).filter(p => p.decks.length).map(p => `<header class="fo-who">${personAvatar(p)}<b>${esc(p.name)}</b></header><div class="fo-grid">${p.decks.map(tile).join("")}</div>`).join("") || `<p class="pp-empty">${PP.q ? "No deck matches." : "No other decks yet."}</p>`;
 }
 const plMatchDeck = d => { const q = PP.q.trim().toLowerCase(); return !q || `${displayName(d)} ${d.commander.name} ${(d.owner || {}).name || ""}`.toLowerCase().includes(q); };

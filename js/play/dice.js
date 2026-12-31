@@ -86,7 +86,8 @@ function plDieFree(){
     if (!boxes.some(b => Math.abs(b.x - x) < b.w / 2 + g.dr && Math.abs(b.y - y) < b.h / 2 + g.dr) && !dice.some(p => Math.hypot(p.x - x, p.y - y) < g.dr * 2.2)) return {x, y};
   return {x: g.bf.x + g.bf.w * plRnd(.4, .85), y: g.bf.y + g.bf.h * plRnd(.3, .7)};
 }
-function plDieSet(v){ const d = plDie(plDieSel); if (!d) return; v = plClamp(1, v, 999); if (v !== d.v) plAct(() => { d.v = v; if (d.s && v > d.s) delete d.s; }, "die:" + d.id); }
+const plDieUp1 = id => { const d = plDie(id); if (d) plDieSet(d.v + 1, d); };
+function plDieSet(v, d = plDie(plDieSel)){ if (!d) return; v = plClamp(1, v, 999); if (v !== d.v) plAct(() => { d.v = v; if (d.s && v > d.s) delete d.s; }, "die:" + d.id); }
 /* Another kind of die, with the same number if it has it. */
 function plDieKindSet(n){ const d = plDie(plDieSel); if (!d) return; plDiePad = false; if (plDieKind(d) !== n || !d.s) plAct(() => { d.s = n; if (n < 20) d.v = Math.min(d.v, n); }); plDieTools(); }
 /* Rolls the die you see. */
@@ -111,7 +112,7 @@ function plDieSelect(id, wait = 0, again){
 function plDieTools(anim){
   const t = $("#plDieTools"), d = PL && plDie(plDieSel); if (!d || PP || (DD && DD.moved)){ t.hidden = true; return; }
   const b = (pa, html, tip, cls = "") => `<button data-pa="${pa}" class="${cls}" title="${tip}" aria-label="${tip}">${html}</button>`;
-  const kind = plDieKind(d); t.innerHTML = `<div class="dt-row">${b("dieset:-1", "−", "One less", "dt-s")}${b("diepad", d.v, "Choose the number", "dt-v" + (plDiePad === "n" ? " on" : ""))}${b("dieset:1", "+", "One more", "dt-s")}<i></i>${b("diekinds", `<canvas class="dt-kind" data-k="${kind}"></canvas><small>d${kind}</small>`, "Another kind of die", "dt-b" + (plDiePad === "k" ? " on" : ""))}${b("diecolors", `<span class="dt-dot" style="--c:${DIE_COLORS[d.c][0]}"></span><small>Color</small>`, "Another color", "dt-b" + (plDiePad === "c" ? " on" : ""))}${b("dieroll", `${PL_ICO.roll}<small>Roll</small>`, `Roll this d${kind} (or double tap it)`, "dt-b")}${b("diedrop", `${I.trash}<small>Remove</small>`, "Take it off the table", "dt-b")}</div>
+  const kind = plDieKind(d); t.innerHTML = `<div class="dt-row">${b("dieset:-1", "−", "One less", "dt-s")}${b("diepad", d.v, "Choose the number", "dt-v" + (plDiePad === "n" ? " on" : ""))}${b("dieset:1", "+", "One more (or double tap the die)", "dt-s")}<i></i>${b("diekinds", `<canvas class="dt-kind" data-k="${kind}"></canvas><small>d${kind}</small>`, "Another kind of die", "dt-b" + (plDiePad === "k" ? " on" : ""))}${b("diecolors", `<span class="dt-dot" style="--c:${DIE_COLORS[d.c][0]}"></span><small>Color</small>`, "Another color", "dt-b" + (plDiePad === "c" ? " on" : ""))}${b("dieroll", `${PL_ICO.roll}<small>Roll</small>`, `Roll this d${kind}`, "dt-b")}${b("diedrop", `${I.trash}<small>Remove</small>`, "Take it off the table", "dt-b")}</div>
     ${plDiePad === "n" ? `<div class="dt-pad">${Array.from({length: 20}, (_, i) => `<button data-pa="dieval:${i + 1}" class="${i + 1 === d.v ? "on" : ""}">${i + 1}</button>`).join("")}</div><div class="dt-pad dt-more">${[-10, 10, 20].map(n => `<button data-pa="dieset:${n}">${n > 0 ? "+" : "−"}${Math.abs(n)}</button>`).join("")}</div>` : ""}
     ${plDiePad === "k" ? `<div class="dt-pad dt-kinds">${[6, 8, 10, 12, 20].map(n => `<button data-pa="diekind:${n}" class="${n === kind ? "on" : ""}" title="A ${n}-sided die" aria-label="A ${n}-sided die"><canvas class="dt-kind" data-k="${n}"></canvas><small>d${n}</small></button>`).join("")}</div>` : ""}
     ${plDiePad === "c" ? `<div class="dt-pad dt-colors">${DIE_COLORS.map(([c, , name], i) => `<button data-pa="diecolor:${i}" class="${i === d.c ? "on" : ""}" style="--c:${c}" title="${name}" aria-label="${name}"></button>`).join("")}</div>
@@ -153,7 +154,7 @@ function plDieUp(e, cancel){
   if (!DD || (e && e.pointerId !== DD.pid)) return; const h = DD; DD = null;
   if (!h.moved){
     if (cancel) return; if (h.born){ plDieGive(plSel); return; }
-    const now = performance.now(); if (plTapped.id === "die" + h.id && now - plTapped.t < 340){ plTapped.id = 0; plDieRoll(h.id); return; }
+    const now = performance.now(); if (plTapped.id === "die" + h.id && now - plTapped.t < 340){ plTapped.t = now; plDieUp1(h.id); return; }          // two quick taps: one up, and every quick one after that too
     plTapped = {id: "die" + h.id, t: now}; plSelect(0); if (plDieSel === h.id) plDieSelect(0); else plDieSelect(h.id); return;
   }
   const el = PLD.get(h.id), d = plDie(h.id); if (h.born){ $("#plDiceBtn").classList.remove("taken"); if (cancel) PL.dieC--; plDiceBtnDraw(true); } $("#play").classList.remove("dragging"); PLE.get(h.over)?.classList.remove("die-over"); if (!d || !el){ plLayout(); return; }

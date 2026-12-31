@@ -89,18 +89,20 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - The table is endless: `PCAM` {z,u,v} is the camera, `PG.bf` the window on screen, `PG.vf` the start area as the camera shows it (positions 0–1 are
   in it and may go outside). Hand and piles never zoom. New cards that land out of view bring the camera (`plShowCard`).
 - Layout: top bar = leave | undo + redo, untap all, restart (asks first; also offers the last game), versus | "?" (how it works). No "…" menu (the owner found it confusing): everything lies where it belongs.
-  The dots on the hand (`plHandTools`): sort, discard all, shuffle in (Mulligan is only offered with the opening hand). No zoom buttons and no card size: pinch, wheel, double tap the empty table; a small button (`#plFitBtn`) shows only while cards are out of view. Life, dice and Next turn sit by the piles (`#plGame`, `plFitGame`); sideways in the top corner.
+  The dots on the hand (`plHandTools`): sort, discard all, shuffle in (Mulligan is only offered with the opening hand). No zoom buttons and no card size: pinch, wheel, double tap the empty table; a small button (`#plFitBtn`) shows only while cards are out of view. Life, dice and Next turn sit by the piles (`#plGame`, `plFitGame`, `plLives`; one life box alone, two in the same place against another deck); sideways in the top corner.
   Piles (`PL_PILES`): exile, graveyard, tokens, command, library, most used furthest right. No land pile (the owner removed it): lands lie on the table like any card.
 - Attached cards (links.js): `k.on` = the card it hangs on, always the front card (no chains). Use `plXY(k)` / `plBfPos(k)` for a card's place, never `k.x` alone.
 - Hand: each card lies over the next one, so the printed cost in the corner stays visible (no extra cost icons: the owner removed them). 
-- Reading a card is the same everywhere: a tap picks it and it grows at its place to `PG.up` (`plGrown`, `plGrownAt`: table, hand, tokens, commander), with its buttons beside it; a mouse resting on
-  one shows it at that same size right beside it (`plPeekOn`, `plBeside`), a held finger shows it bigger (`plBig`, touch only; on wide screens also right beside the card, never at the edge of the screen). A double tap must not make it flash (the delays in `plSelect`).
+- Reading a card is the same everywhere: a tap picks it and it grows at its place to `PG.up` (`plGrown`, `plGrownAt`: table, hand, tokens, commander), at once, no delay (the owner's wish), with its buttons beside it; holding a finger on it does just the same; a mouse resting on
+  one shows it at that same size right beside it (`plPeekOn`, `plBeside`). There is no second, bigger zoom (the owner removed it). The second tap of a double tap is recognized by place and time (`plDown`), because the card has grown away by then.
+- Few buttons by a card, only for what dragging can't do: table = Tap, Die, Face down / Transform, Copy, Select; hand and command zone = Play (+ cost, Transform); graveyard and exile = Play, Hand, Exile / Graveyard. No More window.
+- Graveyard and exile open like the hand, not in a window (`plPileOpen`, `PLT.z`, zone "fan"); dragging a card out brings the hand back at once so it can go there too. Their bar: Back to hand, Shuffle all in, Exile all.
 - Undo and redo: `plAct` and born tokens clear `PL.redo`; `plStepTo` moves between the two.
 - Tokens: `plSameTok` = same token and same artwork (each artwork is its own); `sameToken` ignores the artwork.
 - Several at once (pick.js, `PLS`): Select on a card, Shift + click, or a box on the empty table; the row over the hand acts on all of them.
-- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its extra cost is shown, and corrected with − + by the picked commander: `plTaxSet`; there is no More in the command zone). More only holds what a card's own buttons don't do.
+- Tokens and copies that leave the table are gone. `k.cast` = how often the commander left the command zone (its extra cost is shown, and corrected with − + by the picked commander: `plTaxSet`).
 - Tapped cards are drawn at `PL_TAP` (78%) and dimmed so they cover no neighbor: use `plTapS(k)` wherever a card's size on the table matters.
-- "How it works" (More) explains the gestures: update `PLP.help` when a gesture changes.
+- "How it works" (?) explains the gestures: update `PLP.help` when a gesture changes.
 - Animations: a dragged card keeps one size (`plDragScale`); close things with `plHide` / open with `plShow` (never a bare `hidden = true` for something visible);
   several cards that turn or move at once follow each other (`late` in `plLayout`); tokens fly from and to their own pile; every button gives a little when pressed.
 - Lists: a finger pulls a card out at once across the way the list slides (`plGrab.way`); along it, hold first. Real touches: test with `touchdragjs`.
@@ -108,11 +110,11 @@ Play (`openPlay()`, the Play button): a full-screen table for practising with th
 - One tap = one card (the owner's rule): a tap on the library draws, again for the next. The dots on it (or holding it) open `plLibTools`: Scry, Mill, Exile, Search,
   Shuffle; Mill and Exile take one card with every press. Scry starts with the top card already picked. No "how many" dialogs.
 - Tokens (tokens.js): a tap on the pile spreads them out where the hand is, with the hand's own code: stand-ins with ids below zero (`PLT`, `plC` knows them), zone "fan".
-- Dice: the heap in the tray shows the dice you get next; made to be dragged (`nudge` until you did once), a tap also adds one. Holding a finger on any card shows it big.
+- Dice: the heap in the tray shows the dice you get next; made to be dragged (`nudge` until you did once), a tap also adds one, and so does Die on a picked card. A double tap on a die = one up (`plDieUp1`), Roll is a button.
 - Against another deck (versus.js; the crossed swords, "Versus"): both decks on ONE battlefield (`PL.z.bf`), the line between them is y = 0, yours below, theirs above and mirrored.
   Whose side a card is on = where it lies (`plHalf`); `k.p` = its owner, and `plMoveTo` always puts it in its owner's piles. Hand, piles, life, tokens are per player: `PL` holds those of
-  the one shown at the bottom (`PL.p`), `PL.o` the other's (null = no opponent, then everything is as without it); `plSwap` trades them, `plSide(p)` finds them. `PL.who` = whose turn (gold side,
-  the other one shaded), Next turn hands over (`plPassTurn`). View Mine / Both / Theirs = `PL.view` + `plVsCam`. Same device, you play both sides: hands are not hidden from each other. Test: dev/tests/versus.json.
+  the one shown at the bottom (`PL.p`), `PL.o` the other's (null = no opponent, then everything is as without it); `plSwap` trades them, `plSide(p)` finds them. `PL.who` = whose turn (gold edge on that life box, a gold tag on the line,
+  the other side a little shaded; no colored backgrounds: the owner found them distracting), Next turn hands over (`plPassTurn`). View Mine / Both / Theirs = `PL.view` + `plVsCam`. Same device, you play both sides: hands are not hidden from each other. Test: dev/tests/versus.json.
 - Board places stay empty through `hideSpot` while playing. Buttons for actions use `data-pa="name:arg"`.
 
 Styles: css/ files named by area (board.css, card-view.css, commander-panel.css, display.css, …).
