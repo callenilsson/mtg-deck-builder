@@ -79,7 +79,7 @@ function renderDetailParts(){
   if (V.editable){
     const hint = V.rebase ? "Swipe to pick the card under this version" : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${V.custs.length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to your versions, or edit this one to make a new one" : "Rename, change power/toughness or upload art to make your own version";
     edit = `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
-      <div class="ed-head"><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div>
+      <div class="ed-head"><canvas id="edMini" class="ed-mini" width="216" height="301" aria-hidden="true"></canvas><div><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div></div>
       <div class="ed-row"><span class="ed-lbl">${I.pencil}Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card">${V.name ? `<button class="x" id="nameClear" title="Use the real name">×</button>` : ""}</span></div>
       ${c.pt ? `<div class="ed-row"><span class="ed-lbl"><svg class="i" viewBox="0 0 24 24"><path d="M14 3h7v7L10 21l-7-7z"/><path d="M7 17l-4 4"/></svg>P/T</span><span class="ed-field ed-pt"><input id="artPT2" maxlength="7" autocomplete="off" spellcheck="false" placeholder="${esc(c.pt)}" value="${esc(V.pt)}" aria-label="Power/toughness on the card">${V.pt ? `<button class="x" id="ptClear" title="Use the real power/toughness">×</button>` : ""}</span></div>` : ""}
       <div class="ed-row"><span class="ed-lbl">${I.brush}Art</span><div class="ed-btns">
@@ -92,25 +92,19 @@ function renderDetailParts(){
         <div class="seg">${[["frame", "Art window", "Only the picture window; the card's real frame and text stay. Drag the gold corners to fit the window"], ["full", "Full art", "Your picture covers the whole card; the app writes the real name, cost, type and rules text on it"], ["whole", "Finished", "Your picture is a whole card already. A name or power/toughness you type is written over the one in the picture"]].map(([m, l, t]) => `<button data-mode="${m}" class="${V.mode === m ? "on" : ""}" title="${t}">${l}</button>`).join("")}</div>
         <button class="icon-btn" id="artDrop" title="Take your picture off the card" aria-label="Remove picture">${I.trash}</button></div></div>
       <div class="ed-row ed-zoom"><span class="ed-lbl">Zoom</span><div class="ed-btns"><input type="range" id="artZoom" min="1" max="6" step="0.01" value="${V.zoom}" aria-label="Zoom" title="Zoom. On the card: pinch with two fingers, or use the scroll wheel"></div></div>
-      ${V.mode === "full" ? `<div class="ed-row"><span class="ed-lbl">See-through</span><div class="ed-btns"><input type="range" id="lookA" min="0" max="100" step="1" value="${Math.round(100 - 100 * (V.look && V.look.a != null ? V.look.a : LOOK_A))}" aria-label="How see-through the text boxes are" title="Left: solid boxes. Right: no boxes, only the text"></div></div>` : ""}
+      ${V.mode === "full" ? `<div class="ed-row"><span class="ed-lbl">See-through</span><div class="ed-btns"><input type="range" id="lookA" min="0" max="100" step="1" value="${lookPct(V.look)}" aria-label="How see-through the text boxes are" title="Left: solid boxes. Right: no boxes, only the text"></div></div>` : ""}
       <p class="ed-tip">Drag the picture on the card to move it, ${HOVER.matches ? "scroll" : "pinch"} to zoom, double-${HOVER.matches ? "click" : "tap"} to reset.</p>` : ""}
-      <details class="ed-more"${V.more || V.rebase ? " open" : ""}><summary>More</summary><div class="ed-in">
       ${V.user && V.mode === "full" ? lookHTML() : ""}
-      ${V.hasCust ? `<div class="ed-row"><span class="ed-lbl">${I.copy}Base</span><div class="ed-btns">${V.rebase
-          ? `<span class="note">Swipe above, then</span><button class="btn sm primary" id="rebaseDone">Done</button>`
-          : `<span class="note base-name" title="The official card your version is built on">${esc(V.custBase.set || "This printing")}</span><button class="btn sm" id="rebaseStart" title="Keep your customization and swipe to put it on another printing">Change base card</button>`}</div></div>` : ""}
-      <div class="ed-row ed-all"><div class="ed-btns">
-        <button class="btn sm" id="custNew" title="${centerIsCustom() ? "Make another version, starting as a copy of this one" : "Start a new customized version of this printing"}">${I.copy}New version</button>
-        <button class="btn sm" id="artOrig" title="Download the card's official art">Download original art</button>
-        ${V.cid ? `<button class="btn sm danger" id="custRemove" title="Delete this customized version">${I.trash}Remove version</button>` : ""}</div></div>
-      </div></details>
+      ${V.hasCust ? `<div class="ed-row ed-all ed-vers"><div class="ed-btns">${V.rebase
+          ? `<span class="note">Swipe above to the card you want under it, then</span><button class="btn sm primary" id="rebaseDone">Done</button>`
+          : `<button class="btn sm" id="custNew" title="Make another version, starting as a copy of this one">${I.copy}New version</button><button class="btn sm" id="rebaseStart" title="Keep your customization and swipe to put it on another printing. Now on: ${esc(V.custBase.set || "this printing")}">${I.swap}Change base card</button>${V.cid ? `<button class="btn sm danger" id="custRemove" title="Delete this customized version">${I.trash}Remove version</button>` : ""}`}</div></div>` : ""}
       <input type="file" id="artFile" accept="image/*" hidden>
       <div class="ed-foot">
         <span class="ed-save">${V.kind === "add" ? `<span class="note" title="Your edits come along when you add the card">Kept when you add it</span>` : `<button class="btn sm save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>Save changes</button>`}</span></div></div>`;
   }
-  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${edit}`;
+  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${edit}`; drawMini();
 }
-/* More, for full art: size, color and words of the text the app writes. Everything is automatic until you change it. */
+/* For full art: size, color and words of the text the app writes. Everything is automatic until you change it. */
 function lookHTML(){
   const k = V.look || {}, c = k.c || "", own = c.startsWith("#"), real = frontOf(V.custBase || V.card).text, size = Math.round((k.s || 1) * 100);
   return `<div class="ed-row"><span class="ed-lbl">Text size</span><div class="ed-btns look-size"><button class="pm" data-look="s-" aria-label="Smaller text"${size <= 60 ? " disabled" : ""}>−</button><output>${size === 100 ? "Automatic" : size + "%"}</output><button class="pm" data-look="s+" aria-label="Bigger text"${size >= 160 ? " disabled" : ""}>+</button></div></div>

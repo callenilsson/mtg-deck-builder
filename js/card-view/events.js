@@ -36,7 +36,6 @@ $("#detailModal").addEventListener("keydown", e => { if (["artName", "artName2",
 $("#detailModal").addEventListener("change", e => {
   if (!V || !["artZoom", "lookA", "lookC", "lookT"].includes(e.target.id)) return; if (e.target.id === "lookA"){ UI.fullA = V.look && V.look.a != null ? +V.look.a.toFixed(2) : null; saveUI(); } markCust(); renderDetailParts();
 });
-$("#detailModal").addEventListener("toggle", e => { if (V && e.target.classList.contains("ed-more")) V.more = e.target.open; }, true);
 $("#detailModal").addEventListener("change", e => { if (V && e.target.id === "artFile" && e.target.files[0]) useUserFile(e.target.files[0]); });
 document.addEventListener("paste", e => {
   if (!V || !V.editable || $("#detailScrim").hidden || !$("#artScrim").hidden) return;
@@ -84,15 +83,6 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "custNew"){ newVersion(); return; }
   if (b.dataset.mode){ V.mode = b.dataset.mode; if (V.mode === "full" && !V.look) V.look = lookStart(); V.pan = {x: 0, y: 0}; drawArt(); markCust(); renderDetailParts(); return; }
   if (b.id === "artDrop"){ V.user = null; V.userKey = null; if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; loadBase(); } updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
-  if (b.id === "artOrig"){
-    try {
-      const blob = await picJpeg(V.card.art || V.card.large);
-      const url = URL.createObjectURL(blob); const a = document.createElement("a");
-      a.href = url; a.download = `${slugify(V.card.name)}-art.jpg`; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000); toast("Art downloaded");
-    } catch { toast("Couldn’t download the art. Check your connection."); }
-    return;
-  }
   const a = b.dataset.d; if (!a) return;
   const u = V.uid, d = cur();
   if (a === "toPool" || a === "toDeck"){ requestClose(() => moveZone(u, a === "toDeck" ? "deck" : "options"), {anim: false}); }

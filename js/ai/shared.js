@@ -6,8 +6,11 @@
 const AI = {key: "", image: "", text: "", spent: 0, left: null};
 const aiErr = (msg, more = {}) => Object.assign(new Error(msg), more);
 const aiCostText = () => AI.spent < .01 ? "Under $0.01" : `About $${AI.spent.toFixed(2)}`;
-/* In both windows: what was used, or just "Credit"; a tap shows where to see what is left. */
-const aiCost = e => { e.hidden = !AI.key; e.textContent = AI.left != null ? `$${AI.left.toFixed(2)} left` : AI.spent > 0 ? aiCostText() : "Credit"; };
+/* What is left, in both windows right under the buttons that spend it (class big: with how many pictures that is); what was used when it isn't known. A tap opens your credit. */
+const aiCost = e => {
+  e.hidden = !AI.key; const big = e.classList.contains("big"), n = big && AI.left != null && AS && aiPrice(AS.kind) ? Math.floor(AI.left / aiPrice(AS.kind, asGiven(AS))) : -1; e.classList.toggle("low", AI.left != null && AI.left < .5);
+  const h = AI.left != null ? `<b>$${AI.left.toFixed(2)} left</b>${n >= 0 && !e.closest("#chatModal") ? ` · about ${n} picture${n === 1 ? "" : "s"}` : ""}` : AI.spent > 0 ? big ? `<b>${aiCostText()} used</b> · see what’s left` : aiCostText() : big ? "See what’s left" : "Credit"; if (e._h !== h){ e._h = h; e.innerHTML = h; }
+};
 const AI_NO = "The AI didn’t want to make that. Say it in another way, or leave out what it could be about (real people, brands, violence).";
 /* A picture on its way to the AI: at most 1536 px, as JPEG (which also leaves out where a photo was taken). */
 async function aiSend(src, max = 1536, q = .92){

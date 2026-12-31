@@ -134,12 +134,18 @@ function compose(ctx, overlay){
     for (const [hx, hy] of [[x1, y1], [x2, y2]]){ ctx.beginPath(); ctx.arc(hx, hy, 16, 0, Math.PI * 2); ctx.fill(); }
   }
 }
+/* The small card that stays in sight at the top of Customize: a copy of the big one, or the printing in the middle while nothing is changed. */
+function drawMini(){
+  const m = $("#edMini"); if (!m || !V) return; const x = m.getContext("2d"), put = im => { if (m.isConnected) x.drawImage(im, 0, 0, m.width, m.height); }; x.imageSmoothingQuality = "high";
+  if (V.hasCust && V.base && $("#artCanvas")) put($("#artCanvas")); else { const src = V.hasCust && V.snap || V.card.img, im = new Image(); im.onload = () => put(im); im.src = src; }
+}
 let snapT, manaDone = false;
 function drawArt(){
   const cv = $("#artCanvas"); if (!cv || !V || !V.base || !V.hasCust) return;
   if (V.userKey && !V.user) return;            // its picture isn't loaded yet: don't draw (or snapshot) an incomplete version
   if (V.mode === "full" && !manaDone) manaReady().then(() => { manaDone = true; drawArt(); });
   compose(cv.getContext("2d"), true);
+  drawMini();
   // a small picture of your version for its card in the flow (and its reflection)
   if (V.rebase) return;
   const cid = V.cid;

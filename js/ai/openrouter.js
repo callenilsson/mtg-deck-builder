@@ -2,8 +2,8 @@
 /* OpenRouter: one account for the AIs of OpenAI, Google and many others, the only way the app reaches an AI. You log in on its own page and allow the app;
    the key it hands over is only in memory, sent to nobody but OpenRouter, gone when the app closes or you sign out. */
 const OR_URL = "https://openrouter.ai/", OR_API = OR_URL + "api/v1/";
-/* The picture makers shown first. What one picture comes to (dollars, December 2026) is only a first guess: after that the app remembers what it really cost. */
-const OR_PICS = [["openai/gpt-image-2.5-sunburst", "GPT Image 2.5", .05], ["openai/gpt-image-2.6-sunburst", "GPT Image 2.6", .05], ["google/gemini-nano-banana-3", "Nano Banana 3", .04], ["bytedance-seed/seedream-5-5", "Seedream 5.5", .04], ["black-forest-labs/flux-3-1-image", "FLUX 3.1", .06]];
+/* The picture makers shown first; one that's gone from OpenRouter's list isn't shown, and new ones stand under "More" by themselves. */
+const OR_PICS = [["openai/gpt-image-2.5-sunburst", "GPT Image 2.5"], ["openai/gpt-image-2.6-sunburst", "GPT Image 2.6"], ["google/gemini-nano-banana-3", "Nano Banana 3"], ["bytedance-seed/seedream-5-5", "Seedream 5.5"], ["black-forest-labs/flux-3-1-image", "FLUX 3.1"]];
 const OR_CHAT = ["google/gemini-4-hydrogen", "google/gemini-3.8-flash", "google/gemini-3.7-flash"];
 /* The models that can start from a picture, as OpenRouter lists them: {id, name, can: {parameter: what it takes}}. */
 let orList = [];
@@ -89,17 +89,22 @@ const orSpend = c => { if (!(c > 0)) return; AI.spent += c; if (AI.left != null)
    The pieces from artParts: the words become one text that says which picture is which, the pictures go along in that order. */
 async function aiPicture(parts, ratio, size, signal, model){
   const id = model && model.includes("/") ? model : AI.image, pics = [], words = [];
-  for (const p of parts) if (p.inlineData){ pics.push({type: "image_url", image_url: {url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); words.push(`(That is attached picture ${pics.length}.)`); } else if (p.text) words.push(p.text);
+  for (const p of parts) if (p.inlineData){ pics.push({type: "image_url", image_url: {url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); words.push(`(${p.tag ? p.tag[0].toUpperCase() + p.tag.slice(1) : "That"} is attached image ${pics.length}.)`); } else if (p.text) words.push(p.text);
   const base = {model: id, prompt: words.join("\n\n"), ...(pics.length ? {input_references: pics} : {})}, full = {...base};
   if (orCan(id, "aspect_ratio", ratio)) full.aspect_ratio = ratio; if (orCan(id, "resolution", size)) full.resolution = size; if (orCan(id, "quality", "high")) full.quality = "high";
   let r; try { r = await orFetch("images", {signal, pic: true, body: full}); }
   catch (e){ if (e.no) return {src: "", text: e.message}; if (e.status !== 400) throw e; r = await orFetch("images", {signal, pic: true, body: base}); }          // a setting this one doesn't take: the card crops the picture anyway
-  const j = await r.json(), d = (j.data || [])[0] || {}, cost = +((j.usage || {}).cost) || 0; orSpend(cost); if (cost){ (UI.aiCosts = UI.aiCosts || {})[id + "|" + size] = +cost.toFixed(4); saveUI(); }
+  const j = await r.json(), d = (j.data || [])[0] || {}, cost = +((j.usage || {}).cost) || 0; orSpend(cost); if (cost) orLearn(id, size, pics.length, cost);
   if (!d.b64_json) return {src: "", text: AI_NO}; const kind = d.media_type || (d.b64_json.startsWith("/9j/") ? "image/jpeg" : d.b64_json.startsWith("UklG") ? "image/webp" : "image/png");
   return {src: `data:${kind};base64,${d.b64_json}`, by: orName(id)};
 }
-/* What a picture of this kind comes to, about. */
-const aiPrice = kind => orPrice(kind === "frame" ? "1K" : "2K"), orPrice = size => (UI.aiCosts || {})[AI.image + "|" + size] || (OR_PICS.find(m => m[0] === AI.image) || [])[2] || .05;
+/* What the next picture comes to, about: OpenRouter only says it afterwards. So the app remembers what the last one by this AI really cost, with how many pictures it was given (n),
+   and learns what each extra picture adds (per). No typed-in prices anywhere, on purpose: they'd get old (the owner's wish). 0 = not known yet, then nothing is shown. */
+function orLearn(id, size, n, c){
+  const all = UI.aiCosts = UI.aiCosts || {}, key = id + "|" + size, was = all[key] && typeof all[key] === "object" ? all[key] : null; let per = was ? was.per : 0;
+  if (was && was.n !== n) per = Math.max(0, (c - was.c) / (n - was.n)); all[key] = {n, c: +c.toFixed(5), per: +per.toFixed(5)}; saveUI();
+}
+function aiPrice(kind, n = 1){ const k = (UI.aiCosts || {})[AI.image + "|" + (kind === "frame" ? "1K" : "2K")]; return k && typeof k === "object" ? Math.max(k.c / 2, k.c + (n - k.n) * k.per) : 0; }
 
 /* ---------- words ----------
    The conversations are kept as {role: "user" | "model", parts}, with text, inlineData, functionCall and functionResponse; here they are put in OpenRouter's form, and the answer back. */
@@ -119,9 +124,13 @@ function orMessages(system, contents){
   }
   return out;
 }
+/* All the ones we know are gone (years from now): the newest Gemini on OpenRouter's list that can use tools, so nobody has to update the app. */
+async function orNewest(){
+  const l = ((await (await orFetch("models")).json()).data || []).filter(m => /^google\/gemini/.test(m.id) && !/image|banana|lite|audio|live|tts|:/.test(m.id) && (m.supported_parameters || []).includes("tools")).sort((a, b) => (b.created || 0) - (a.created || 0)); return l.length ? l[0].id : "";
+}
 async function aiWords({system, contents, tools, signal, onText}){
   const ask = model => orFetch("chat/completions", {signal, body: {model, stream: true, usage: {include: true}, messages: orMessages(system, contents), ...(tools ? {tools: tools.map(f => ({type: "function", function: f}))} : {})}});
-  let r; try { r = await ask(AI.text); } catch (e){ const next = OR_CHAT[OR_CHAT.indexOf(AI.text) + 1]; if (e.status !== 404 || !next) throw e; AI.text = next; r = await ask(next); }
+  let r; for (;;) try { r = await ask(AI.text); break; } catch (e){ const at = OR_CHAT.indexOf(AI.text), next = at < 0 ? "" : OR_CHAT[at + 1] || await orNewest(); if (e.status !== 404 || !next || next === AI.text) throw e; AI.text = next; }
   const rd = r.body.getReader(), dec = new TextDecoder(), calls = [], why = []; let buf = "", text = "", end = "";
   const line = l => {
     if (!l.startsWith("data:")) return; const t = l.slice(5).trim(); if (!t || t === "[DONE]") return; const j = JSON.parse(t); if (j.usage) orSpend(+j.usage.cost); if (j.error) throw orProblem(+j.error.code || 500, j);

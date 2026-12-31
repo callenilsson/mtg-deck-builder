@@ -51,6 +51,7 @@ function textLines(ctx, text, fs, w){
 const LOOK_A = .74;
 /* A new full art card starts as see-through as the last one you set. */
 const lookStart = () => UI.fullA == null ? null : {a: UI.fullA};
+const lookPct = k => Math.round(100 - 100 * (k && k.a != null ? k.a : LOOK_A));
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lumOf = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
 function lookColor(look, cols){
   const c = look.c; if (c === "light") return [244, 240, 228]; if (/^#[0-9a-f]{6}$/i.test(c || "")) return hexRGB(c);

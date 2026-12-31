@@ -6,6 +6,14 @@
 const ART = new Map(), PICS = new Map();
 const artKey = (deck, name) => `art|${deck}|${name.split(" // ")[0]}`;
 const verOf = (s, id) => s.vers.find(v => v.id === id);
+/* Another printing's artwork of the same card: "p:" + its id, kept in s.pr. s.starts: the ones to start from; among s.refs: extra pictures for the AI. Never stored as a picture: Scryfall has it. */
+const prOf = (s, id) => typeof id === "string" && id.startsWith("p:") ? (s.pr || {})[id.slice(2)] || null : null;
+const prWhole = p => !p.art || !!(p.fullArt && (p.large || p.img)), prThumb = p => sfPic(prWhole(p) ? p.img : p.art) || p.img;
+const printSrc = async p => { try { return await fileUrl(await picJpeg(prWhole(p) ? p.large || p.img : p.art)); } catch { throw aiErr("That artwork couldn’t be loaded. Check your connection and try again."); } };
+/* An extra picture for the AI: its data, and what it is: {t: "photo" | "art", whole, nm}. */
+const refSrc = (s, id) => prOf(s, id) ? printSrc(prOf(s, id)) : picGet(id);
+const refInfo = (s, id) => { const p = prOf(s, id); if (p) return {t: "art", whole: prWhole(p), nm: `the artwork of this card from ${p.set || "another set"}`}; for (const k of ART.values()){ const v = verOf(k, id); if (v) return {t: "art", whole: v.kind === "whole", nm: `a picture made for ${k.name.split(" // ")[0]}`}; } return {t: "photo", whole: false, nm: ""}; };
+const refImg = (s, id) => { const p = prOf(s, id); return p ? `<img src="${esc(prThumb(p))}" alt="Artwork from ${esc(p.set || "another set")}">` : `<img data-pic="${id}" alt="Your picture">`; };
 const artBusy = s => s.vers.filter(v => v.state === "wait" || v.state === "draw").length;
 function artOf(deck, card){
   const id = artKey(deck, card.name); let s = ART.get(id);
@@ -75,14 +83,14 @@ async function artJob(j){
 }
 function artDrop(s, v){
   AIQ.list = AIQ.list.filter(j => j.v !== v); AIQ.jobs.forEach(j => { if (j.v === v) j.ctl.abort(); });
-  s.vers = s.vers.filter(k => k !== v); s.vers.forEach(k => { if (k.from === v.id) k.from = v.from; }); if (s.sel === v.id) s.sel = verOf(s, v.from) ? v.from : "card"; PICS.delete(v.id); aiKeep.del(["pic|" + v.id]); picGone(v); artSave(s); artPump();
+  s.vers = s.vers.filter(k => k !== v); s.vers.forEach(k => { if (k.from === v.id) k.from = v.from; }); ART.forEach(k => { if (k.refs.includes(v.id)){ k.refs = k.refs.filter(r => r !== v.id); artSave(k); } }); if (s.sel === v.id) s.sel = verOf(s, v.from) || prOf(s, v.from) ? v.from : "card"; PICS.delete(v.id); aiKeep.del(["pic|" + v.id]); picGone(v); artSave(s); artPump();
 }
 /* Does the picture to start from show a whole card, with frame and text? For a card whose art fills it (borderless and such) the whole card is sent when the new one fills the card too: the cut-out would only be its middle. */
-const artIsWhole = (s, id, kind) => id === "none" ? false : id === "card" ? kind === "whole" || !s.card.art || (kind === "full" && !!s.card.fullArt && !!(s.card.large || s.card.img)) : (verOf(s, id) || {}).kind === "whole";
+const artIsWhole = (s, id, kind) => id === "none" ? false : prOf(s, id) ? kind === "whole" || prWhole(prOf(s, id)) : id === "card" ? kind === "whole" || !s.card.art || (kind === "full" && !!s.card.fullArt && !!(s.card.large || s.card.img)) : (verOf(s, id) || {}).kind === "whole";
 /* The picture a version starts from. One that isn't ready (or didn't work) hands on what it started from itself. */
-function artBase(s, id){ for (let v; (v = verOf(s, id)) && v.state !== "ok";) id = v.from; return verOf(s, id) || id === "none" ? id : "card"; }
+function artBase(s, id){ for (let v; (v = verOf(s, id)) && v.state !== "ok";) id = v.from; return verOf(s, id) || prOf(s, id) || id === "none" ? id : "card"; }
 async function artSrc(s, id, kind){
-  if (id === "none") return ""; if (id !== "card"){ const p = await picGet(id); if (!p) throw aiErr("The picture this one starts from is no longer on this device."); return p; }
+  if (id === "none") return ""; if (prOf(s, id)) return printSrc(prOf(s, id)); if (id !== "card"){ const p = await picGet(id); if (!p) throw aiErr("The picture this one starts from is no longer on this device."); return p; }
   const c = s.card, whole = artIsWhole(s, "card", kind) || kind === "whole"; try { return await fileUrl(await picJpeg(whole ? c.large || c.img : c.art || c.large || c.img)); } catch { throw aiErr("The card’s own art couldn’t be loaded. Check your connection and try again."); }
 }
 /* Everything the AI gets for one picture: what to make, the picture to start from, your photos, what you talked about, and the request itself. */
@@ -93,13 +101,18 @@ async function artParts(s, v){
   else say(`MAKE: only the illustration. No text, letters, numbers, symbols, signature, card frame or border anywhere. Painted all the way to the edges. Style, unless something else is asked for: detailed painterly fantasy art with rich color and dramatic light.${v.kind === "full" ? ` It is a tall picture that covers a whole card: keep the main subject and faces in the upper ${String(c.text || "").length > 200 ? "55%, and let the lower 40%" : "65%, and let the lower third"} be a calmer continuation of the scene, because text will be printed over it, and over a thin strip at the very top.` : ""}`);
   if (base){
     say(`START FROM THIS PICTURE. Change only what the request asks for. Keep everything else as close to it as you can: composition, poses, characters, colors, light and painting style.${was === "whole" && v.kind !== "whole" ? " It shows a whole card with frame and text. Use only its illustration: leave out the frame, text boxes, letters, numbers and symbols, and paint what is hidden behind them, so the scene runs on to every edge." : was !== "whole" && v.kind === "whole" ? " It is the card's illustration: build the card around it." : was === "whole" ? " Keep its frame, layout and lettering style too." : " If the shape is different, extend the scene to fill it."}`);
-    parts.push(aiInline(await aiSend(base)));
+    parts.push({...aiInline(await aiSend(base)), tag: "the START PICTURE"});
   }
-  let k = 0; for (const id of v.refs || []){ const p = await picGet(id); if (!p) continue; say(`PHOTO ${++k} from the user. What it shows should be recognizable in the new picture, painted in its style (unless the request says to use it differently):`); parts.push(aiInline(await aiSend(p))); }
+  let k = 0; if ((v.refs || []).length) say(`EXTRA PICTURES follow. "Picture 1", "picture 2" and so on in the request mean exactly these${base ? ", never the start picture" : ""}. Take from them what the request asks for; the result is one new picture, not a collage.`);
+  for (const id of v.refs || []){
+    const p = await refSrc(s, id), f = refInfo(s, id); k++; if (!p) continue;
+    say(f.t === "photo" ? `PICTURE ${k}: a photo from the user. What it shows should be recognizable in the new picture, painted in its style (unless the request says to use it differently):` : `PICTURE ${k}: ${f.nm}, an existing artwork. Use its subject, pose, background, colors, light or painting style as the request says; when it doesn't say, blend its look into the new picture.${f.whole ? " It shows a whole card: ignore its frame, text boxes, letters and symbols, only the illustration counts." : ""}`);
+    parts.push({...aiInline(await aiSend(p)), tag: `PICTURE ${k}`});
+  }
   if (v.talk) say(`WHAT WE TALKED ABOUT (oldest first; the request below counts most):\n${v.talk}`);
   say(`REQUEST: ${v.ask}`); return parts;
 }
-const artAsk = (s, from, refs) => refs.length ? "Paint what the photo shows as fantasy art for this card." : from === "card" ? "Paint a fresh version of this art: same subject and mood, new details." : from === "none" ? "Paint art that fits this card." : "Make another take on this picture.";
+const artAsk = (s, from, refs) => refs.some(r => refInfo(s, r).t === "art") ? from === "none" ? "Paint new art for this card, inspired by these pictures." : "Combine the start picture with the look of the extra pictures." : refs.length ? "Paint what the photo shows as fantasy art for this card." : from === "card" ? "Paint a fresh version of this art: same subject and mood, new details." : from === "none" ? "Paint art that fits this card." : "Make another take on this picture.";
 /* All that was said so far, for the next picture. Pictures are only mentioned. Only an endless talk loses its oldest part: the AIs take no more (the line above the text box says so). */
 const TALK_MAX = 24000;
 function artTalk(s){
@@ -154,15 +167,25 @@ function picsDraw(fresh){
   const m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state, v.used, !!v.gid])])) + busy + PDRV.err + picsDriveOn() + Math.round((DS.size || 0) / 1e5); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
   m.innerHTML = `${head}<div class="modal-body">${body}</div>`; m.querySelector(".modal-body").scrollTop = top; m.querySelectorAll(".ai-cost").forEach(aiCost); picFill(m);
 }
-/* Choosing one for a card: its own first, then this deck's, then all others. */
+/* Choosing for a card. One: to start from, or right on the card. Several (picsFor.add): extra pictures for the AI, each with its number.
+   From the AI art window the card's other printings stand there too. */
 function picsPick(all, fresh){
-  const {s: to} = picsFor, m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = "pick" + to.id + JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state])])); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
-  const tile = (s, v) => `<div class="ap ok${v.kind === "frame" ? "" : " tall"}" data-s="${esc(s.id)}" data-v="${v.id}"><button class="ap-pic" data-pc="take" title="Use this picture for ${esc(to.name)}"><img alt="" data-pic="${v.id}"></button><b class="ap-nm"><span>${esc(s.name.split(" // ")[0])}</span>${v.mine ? "<small>uploaded</small>" : ""}</b></div>`;
-  const part = (t, l) => { const h = l.flatMap(s => s.vers.filter(v => v.state === "ok" && !(v.copy && all.some(k => k.vers.some(q => q.id === v.copy)) && s !== to)).map(v => tile(s, v))); return h.length ? `<h3 class="pics-h">${t}</h3><div class="pics">${h.join("")}</div>` : ""; };
-  const body = part("This card", all.filter(s => s === to)) + part("This deck", all.filter(s => s !== to && s.deck === to.deck)) + part("Other decks", all.filter(s => s.deck !== to.deck));
-  m.innerHTML = `<div class="modal-head"><h2>My pictures<small>for ${esc(to.name.split(" // ")[0])}</small></h2><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div><div class="modal-body">${body || `<p class="ai-none">No pictures yet. The ones you make with AI or upload are kept here, and you can use them on any card.</p>`}${body ? `<p class="pics-more"><button class="btn sm" data-pc="all">Tidy up all pictures</button></p>` : ""}</div>`;
-  m.querySelector(".modal-body").scrollTop = top; picFill(m);
+  const {s: to, studio, add} = picsFor, m = $("#picsModal"), prints = studio && V ? V.prints.filter(p => p.img && (add || p.id !== to.card.id)).slice(0, 240) : [], wait = studio && V && !V.printsDone;
+  const top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = "pick" + to.id + add + wait + prints.length + JSON.stringify([add, all.map(s => [s.id, s.vers.map(v => [v.id, v.state])])]); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
+  const say = add ? "Add this picture" : "Use this picture", box = (key, tall, img, name, small) => { const n = add ? add.indexOf(key) + 1 : 0, had = add && to.refs.includes(key); return `<div class="ap ok${tall ? " tall" : ""}${n ? " on" : ""}${had ? " had" : ""}" data-key="${esc(key)}"><button class="ap-pic" data-pc="take" title="${had ? "Already added" : say}"${had ? " disabled" : ""}${add ? ` aria-pressed="${!!n}"` : ""}>${img}${had ? `<i class="ap-n">✓</i>` : add ? `<i class="ap-n"${n ? "" : " hidden"}>${to.refs.length + n}</i>` : ""}</button><b class="ap-nm"><span>${esc(name)}</span>${small ? `<small>${esc(small)}</small>` : ""}</b></div>`; };
+  const tile = (s, v) => box(v.id, v.kind !== "frame", `<img alt="" data-pic="${v.id}">`, s.name.split(" // ")[0], v.mine ? "uploaded" : "");
+  const sect = (t, h) => h.length ? `<h3 class="pics-h">${t}</h3><div class="pics">${h.join("")}</div>` : "", part = (t, l) => sect(t, l.flatMap(s => s.vers.filter(v => v.state === "ok" && !(v.copy && all.some(k => k.vers.some(q => q.id === v.copy)) && s !== to)).map(v => tile(s, v))));
+  const body = part("My pictures of this card", all.filter(s => s === to)) + (wait && !prints.length ? `<h3 class="pics-h">Artworks of this card</h3><p class="ai-none">Loading…</p>` : sect(add ? "Artworks of this card" : "Other artworks of this card", prints.map(p => box("p:" + p.id, prWhole(p), `<img alt="" loading="lazy" src="${esc(prThumb(p))}">`, p.set || "Artwork", p.artist || "")))) + part("My pictures in this deck", all.filter(s => s !== to && s.deck === to.deck)) + part("My pictures in other decks", all.filter(s => s.deck !== to.deck));
+  m.innerHTML = `<div class="modal-head"><h2>${add ? "Add pictures" : studio ? "Start from" : "My pictures"}<small>${add ? "for the AI to use" : `for ${esc(to.name.split(" // ")[0])}`}</small></h2><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div><div class="modal-body">${add ? `<button class="btn ap-up" data-pc="up">${I.upload}Upload from this device</button>` : ""}${body || `<p class="ai-none">No pictures yet. The ones you make with AI or upload are kept here, and you can use them on any card.</p>`}${body && !add ? `<p class="pics-more"><button class="btn sm" data-pc="all">Tidy up all pictures</button></p>` : ""}</div>${add ? `<div class="ap-foot"><span></span><button class="btn primary" data-pc="add"></button></div>` : ""}`;
+  m.querySelector(".modal-body").scrollTop = top; picFill(m); if (add) picsCount();
 }
+function picsCount(){ const {add} = picsFor, b = $("#picsModal [data-pc=add]"); b.disabled = !add.length; b.textContent = add.length ? `Add ${add.length}` : "Add"; $("#picsModal .ap-foot span").textContent = add.length ? "" : "Tap the ones you want, several at once"; }
+/* A tap while choosing several: on or off, the numbers follow without drawing the page again. */
+function picsTap(key){
+  const {s, add} = picsFor, i = add.indexOf(key); if (i >= 0) add.splice(i, 1); else if (s.refs.length + add.length >= AS_PHOTOS){ toast(`At most ${AS_PHOTOS} pictures at once`); return; } else add.push(key);
+  $("#picsModal").querySelectorAll(".ap[data-key]").forEach(t => { if (t.classList.contains("had")) return; const n = add.indexOf(t.dataset.key) + 1, b = t.querySelector(".ap-n"); t.classList.toggle("on", n > 0); t.querySelector(".ap-pic").setAttribute("aria-pressed", n > 0); b.hidden = !n; b.textContent = s.refs.length + n; }); picsCount();
+}
+const prKeep = (s, key) => { const p = V && V.prints.find(p => "p:" + p.id === key); if (p) (s.pr = s.pr || {})[p.id] = plainPrint(p); };
 /* Where they are, how much room they take, and how to get rid of what you don't need. */
 function picsWhere(xs){
   const up = xs.filter(v => v.gid), wait = xs.filter(v => v.state === "ok" && !v.gid).length, spare = xs.filter(v => v.state === "ok" && !v.used && !v.mine).length, lib = libBytes(), on = driveUsable(), own = on && ownLibrary();
@@ -177,10 +200,17 @@ function picLoad(im){ picGet(im.dataset.pic).then(q => { if (q) im.src = q; else
 $("#picsModal").addEventListener("click", async e => {
   if (e.target.closest("[data-close]")){ closePics(); return; } const b = e.target.closest("[data-pc]"); if (!b) return; const a = b.dataset.pc;
   if (a === "all"){ picsFor = null; picsDraw(true); return; }
+  if (picsFor){
+    const {s, add} = picsFor, key = b.closest(".ap")?.dataset.key;
+    if (a === "up"){ closePics(); $("#asFile")?.click(); return; }
+    if (a === "add"){ add.forEach(k => prKeep(s, k)); s.refs.push(...add); artSave(s); closePics(); return; }
+    if (a !== "take" || !key) return; if (add){ picsTap(key); return; }
+    if (key.startsWith("p:")){ prKeep(s, key); s.starts = [...new Set([...(s.starts || []), key])]; s.sel = key; closePics(); return; }
+    b.disabled = true; const s0 = [...ART.values()].find(k => verOf(k, key)); if (s0) await picTake(s0, verOf(s0, key)); b.disabled = false; return;
+  }
   if (a === "clear"){ const l = artAll().filter(x => x.v.state === "ok" && !x.v.used && !x.v.mine); confirmTwice([{title: `Throw away ${l.length} pictures?`, text: `Every picture that isn’t on a card.${ownLibrary() ? " They stay in the trash of your Google Drive for 30 days." : ""}`, yes: "Throw away"}], () => l.forEach(x => artDrop(x.s, x.v))); return; }
   if (a === "allagain"){ if (!AI.key){ toast("Open a card’s AI art or the deck chat and connect your key first."); return; } artAll().forEach(({s, v}) => artAgain(s, v)); return; }
   const t = b.closest(".ap"), s = ART.get(t.dataset.s), v = s && verOf(s, t.dataset.v); if (!v) return;
-  if (a === "take"){ if (!picsFor) return; b.disabled = true; await picTake(s, v); b.disabled = false; return; }
   if (a === "drop"){ artDrop(s, v); picsDraw(); return; }
   if (a === "open"){ artGo(s, v); return; }
   if (a === "again"){ if (AI.key) artAgain(s, v); else artGo(s, v); return; }
@@ -202,12 +232,12 @@ const artPutOn = (s, v) => artPutP = artPutP.then(async () => {
   const o = artSpot(s), src = await picGet(v.id); if (!o || !src){ toast(o ? "That picture is no longer on this device" : `${s.name} is no longer in that deck`); return; }
   if (S.active !== s.deck){ S.active = s.deck; save(false); render(); } if (guard()) return;
   const user = await loadImage(src), keep = V, w = initView(o), base = w.card, cid = uid(), now = w.custs.find(k => "c:" + k.cid === w.selKey) || {};          // your own name and power/toughness stay
-  V = w; w.custs.push({cid, name: now.name || "", pt: now.pt || "", userKey: null, user, baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null, mode: v.kind, look: v.kind === "full" ? lookStart() : null, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true}); w.selKey = "c:" + cid; w.fi = entries().findIndex(e => entryKey(e) === w.selKey); V = keep;
+  V = w; w.custs.push({cid, name: now.name || "", pt: now.pt || "", userKey: null, user, baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null, mode: v.kind, look: v.kind === "full" ? v.look !== undefined ? v.look : lookStart() : null, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true}); w.selKey = "c:" + cid; w.fi = entries().findIndex(e => entryKey(e) === w.selKey); V = keep;
   const before = viewTarget(w); await commitView(w); if (viewTarget(w) !== before){ v.cid = cid; artUsed(s, v); }
 }).catch(() => toast("Couldn’t put that picture on the card. Try again."));
 /* On the card that is open in the card view; Save changes keeps it. */
 async function artOnOpen(s, v){
-  const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return; if (v.kind === "whole" && !v.mine){ V.baked = [v.nm || "", v.pt || ""]; drawArt(); } if (V.own) delete V.own[V.cid];
+  const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return; if (v.kind === "full" && v.look !== undefined){ V.look = v.look; drawArt(); } if (v.kind === "whole" && !v.mine){ V.baked = [v.nm || "", v.pt || ""]; drawArt(); } if (V.own) delete V.own[V.cid];
   artUsed(s, v); s.vers.forEach(k => { if (k.cid === V.cid) k.cid = null; }); v.cid = V.cid; if (V.kind === "add"){ toast("On the card. It’s kept when you add the card"); return; }
   await saveInPlace(); toast("On the card and saved");
 }
