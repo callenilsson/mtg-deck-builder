@@ -1,12 +1,12 @@
 /* ---------- the dock: the bar at the bottom of phones and unfolded foldables (view.js) ----------
    It holds what the folded side rails used to hold, so the cards get the whole width. */
-#dock{grid-column:1/-1;grid-row:2;z-index:41;zoom:clamp(.7,var(--uiz),1.4);display:flex;align-items:center;gap:8px;height:52px;padding:0 8px;overflow:hidden;background:#12141d;border-top:1px solid var(--line)}
+#dock{grid-column:1/-1;grid-row:2;z-index:41;zoom:clamp(.7,var(--uiz),1.4);display:flex;align-items:center;gap:8px;height:56px;padding:0 8px;overflow:hidden;background:#12141d;border-top:1px solid var(--line)}
 body:not(.dock) #dock{display:none}
 body.dock #main{grid-template-rows:minmax(0,1fr) auto}
 body.dock :is(#top,#topGrip,#board,#welcome){grid-row:1}
 body.dock #top.mini{display:none}
-.dk-cmd{flex:none;display:flex;align-items:center;gap:7px;height:42px;padding:0 9px 0 3px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2)}
-.dk-cmd img{width:36px;height:34px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:var(--surface-3)}
+.dk-cmd{flex:none;display:flex;align-items:center;gap:7px;height:46px;padding:0 9px 0 3px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2)}
+.dk-cmd img{width:38px;height:38px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:var(--surface-3)}
 .dk-cmd.on{border-color:var(--gold-line);background:var(--gold-soft)}
 .dk-n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .dk-n b{font-family:var(--display);font-size:17px}
@@ -23,7 +23,8 @@ body.dock #top.mini{display:none}
 #dock .r-act small{font-size:9px}
 #dock .r-act .card-plus-ico{width:14px;height:18px;font-size:12px}
 #dock .rail-sync:not(.k-wait,.k-bad){border-color:transparent;background:none;width:32px}
-.dk-decks{position:relative}
+/* everyone's decks: the biggest button of the bar (the owner's wish) */
+#dock .dk-decks{position:relative;width:58px;height:46px;gap:3px}#dock .dk-decks .i{width:23px;height:23px}#dock .dk-decks small{font-size:11px;color:var(--fg)}#dock.k4 .dk-decks{width:50px}#dock.k5 .dk-decks{width:44px}
 #dock.k1 .dk-acts,#dock.k2 .dk-n i,#dock.k3 .rail-sync,#dock.k4 .seg span,#dock.k5 .dk-n{display:none}
 #dock.k3{gap:6px}
 #dock.k4{gap:5px}

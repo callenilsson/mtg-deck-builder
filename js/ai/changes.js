@@ -47,7 +47,7 @@ function changeSteps(d, it){
   if (cmdrs(d).some(c => sameName(c.name, it.card))) return {bad: "It’s your commander"};
   const fresh = zone => { if (!it.new) return {bad: it.gone || "No such card"}; const c = it.new, ci = deckCI(d); if (it.legal === false) return {bad: "Not legal in Commander"}; if (!c.ci.every(x => ci.includes(x))) return {bad: "Outside your commander’s colors"};
     const same = many && at(zone).find(k => !k.locked && !hasCustoms(k.card)); if (same) return {how: "add", steps: [{k: "qty", uid: same.uid, by: n}]};
-    const like = own.find(k => !hasCustoms(k.card)); return {how: "add", steps: [{k: "add", item: {uid: uid(), card: plainPrint(like ? like.card : c), bucket: bucketOf(c.type), zone, locked: false, focus: false, ...(many && n > 1 ? {qty: n} : {})}}]}; };
+    const like = own.find(k => !hasCustoms(k.card)); return {how: "add", steps: [{k: "add", item: {uid: uid(), card: like ? plainPrint(like.card) : withOurArt(c), bucket: bucketOf(c.type), zone, locked: false, focus: false, ...(many && n > 1 ? {qty: n} : {})}}]}; };
   if (it.to === "deck"){
     if (many) return fresh("deck"); if (at("deck").length) return {bad: "Already in the deck"};
     const p = at("options")[0]; return p ? {how: "move", steps: [{k: "zone", uid: p.uid, zone: "deck"}]} : fresh("deck");

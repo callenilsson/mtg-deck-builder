@@ -66,13 +66,9 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "artSave"){ saveInPlace(); return; }
   if (b.id === "dFlip"){ V.back = !V.back; renderFlow(); return; }
   if (b.id === "artUpload"){ $("#artFile").click(); return; }
+  if (b.id === "toOurs"){ const l = entries(), at = l.map((x, i) => x.t === "c" ? i : -1).filter(i => i >= 0).sort((x, y) => Math.abs(x - V.fi) - Math.abs(y - V.fi))[0]; if (at != null) setFlow(at, true); return; }
   if (b.id === "artAI"){ openArt(); return; }
   if (b.id === "artMine"){ openPics({s: artOf(cur().id, V.card)}); return; }
-  if (b.id === "artPaste"){
-    let f = null; try { for (const it of await navigator.clipboard.read()){ const t = it.types.find(t => t.startsWith("image/")); if (t){ f = await it.getType(t); break; } } }
-    catch { toast("This browser doesn’t let the app read what you copied. Save the picture and use Upload."); return; }
-    if (f) useUserFile(f); else toast("There’s no copied picture. Copy one in the other app first."); return;
-  }
   if (b.dataset.look != null){
     const [what, val] = b.dataset.look.split(":"), s = Math.round(((V.look || {}).s || 1) * 10); if (what === "s-" || what === "s+"){ const n = (s + (what === "s+" ? 1 : -1)) / 10; lookSet("s", n === 1 ? null : n); } else if (what === "c") lookSet("c", val || null); else if (what === "t") lookSet("t", null);
     else { V.look = null; UI.fullA = null; saveUI(); drawArt(); } markCust(); renderDetailParts(); return;

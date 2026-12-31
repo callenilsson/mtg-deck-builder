@@ -26,6 +26,13 @@ const steps = JSON.parse(fs.readFileSync(stepsPath, "utf8"));
 // {"jsfile": "dev/tests/x.js"} runs a script file from the repo (paths relative to the repo root)
 for (const s of steps) if (s.jsfile) s.js = fs.readFileSync(new URL("../" + s.jsfile, import.meta.url), "utf8");
 for (const s of steps){
+  // how much work it is: {"cpu": 6} = a processor six times slower, {"work": "name", "work_js": "…"} = seconds of main thread and drawing work it took
+  if (s.cpu) await send("Emulation.setCPUThrottlingRate", {rate: s.cpu});
+  if (s.work){
+    const got = {}, on = m => { const d = JSON.parse(m.data); if (d.method === "Tracing.dataCollected") for (const e of d.params.value) if (e.ph === "X" && /^(RunTask|Paint|RasterTask|UpdateLayoutTree|Layout|FunctionCall|Decode Image|Commit)$/.test(e.name)){ const g = got[e.name] = got[e.name] || {n: 0, ms: 0}; g.n++; g.ms += (e.dur || 0) / 1000; } }; ws.addEventListener("message", on);
+    await send("Tracing.start", {traceConfig: {includedCategories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "toplevel", "cc"]}}); const v = await ev(s.work_js); const done = new Promise(r => ws.addEventListener("message", m => { if (JSON.parse(m.data).method === "Tracing.tracingComplete") r(); })); await send("Tracing.end"); await done; ws.removeEventListener("message", on);
+    console.log(s.work, v, Object.entries(got).map(([k, g]) => `${k} ${g.n}× ${Math.round(g.ms)} ms`).join(" · "));
+  }
   if (s.js) { const v = await ev(s.js); if (s.log) console.log(s.log, JSON.stringify(v)); if (s.save) (await import("node:fs")).writeFileSync(s.save, String(v)); }
   if (s.clickjs){ const pt = await ev(s.clickjs); if (pt){ for (const type of ["mouseMoved","mousePressed","mouseReleased"]) await send("Input.dispatchMouseEvent", {type, x: pt.x, y: pt.y, button: "left", clickCount: 1}); } console.log("clicked", JSON.stringify(pt)); }
   if (s.dblclickjs){ const pt = await ev(s.dblclickjs); for (const n of [1, 2]){ for (const type of ["mousePressed","mouseReleased"]) await send("Input.dispatchMouseEvent", {type, x: pt.x, y: pt.y, button: "left", clickCount: n}); if (n === 1) await sleep(120); } console.log("dblclicked", JSON.stringify(pt)); }

@@ -11,9 +11,8 @@ function flSrc(e, i){
 function flMake(e, i, src){
   const el = document.createElement("button");
   if (e.t === "c"){
-    const n = custNumber(e.cid);
-    el.className = "fl custom-entry"; el.dataset.cid = e.cid; el.setAttribute("aria-label", "Your version " + n);
-    el.innerHTML = `<img class="face ld" alt="" draggable="false"><img class="refl ld" alt="" draggable="false"><span class="yours">✦ Yours${V.custs.length > 1 ? " " + n : ""}</span>`;
+    el.className = "fl custom-entry"; el.dataset.cid = e.cid;
+    el.innerHTML = `<img class="face ld" alt="" draggable="false"><img class="refl ld" alt="" draggable="false"><span class="yours"></span>`; flTag(el, e.cid);
   } else {
     el.className = "fl"; el.dataset.pid = e.p.id; el.setAttribute("aria-label", e.p.set || "Artwork");
     const lazy = Math.abs(i - V.fi) < 8 ? "eager" : "lazy";
@@ -24,6 +23,7 @@ function flMake(e, i, src){
   flSetSrc(el, src);
   return el;
 }
+const flTag = (el, cid) => { const t = "✦ " + custTag(cid), sp = el.querySelector(".yours"); if (sp.textContent !== t){ sp.textContent = t; el.setAttribute("aria-label", t.slice(2)); } };
 function flSetSrc(el, src){ el.dataset.src = src; el.querySelectorAll("img").forEach(im => { if (im.getAttribute("src") !== src) im.src = src; }); }
 /* hold a card back until its picture can be shown whole, then deal it */
 function flHold(el){
@@ -67,7 +67,7 @@ function renderFlow(popCustom){
   list.forEach((e, i) => {
     const key = entryKey(e), src = flSrc(e, i);
     let el = old.get(key);
-    if (el){ old.delete(key); if (el.dataset.src !== src) flSetSrc(el, src); }
+    if (el){ old.delete(key); if (el.dataset.src !== src) flSetSrc(el, src); if (e.t === "c") flTag(el, e.cid); }
     else { el = flMake(e, i, src); if ((i !== V.fi || V.opened) && !(popCustom && e.t === "c" && e.cid === V.cid)) el._new = true; }
     el.dataset.fi = i; want.push(el);
   });
@@ -137,11 +137,13 @@ function layoutFlow(){
   if (cap && !e) cap.innerHTML = `No artworks match “${esc(V.artQ || "")}”`;
   if (cap && e){
     const p = e.t === "c" ? slotOf(e.cid).custBase : e.p, pr = priceOf(p);
-    const what = e.t === "c" ? `<b>✦ Your version${V.custs.length > 1 ? " " + custNumber(e.cid) : ""}</b> · based on ${esc(p.set || "this printing")}`
+    const what = e.t === "c" ? `<b>✦ ${lentOf(slotOf(e.cid)) ? esc(custTag(e.cid)) : `Your version${ownCusts(V).length > 1 ? " " + custNumber(e.cid) : ""}`}</b> · based on ${esc(p.set || "this printing")}`
       : `${V.rebase ? `<b class="rebase-cap">New base:</b> ` : ""}<b>${esc(p.set || "This version")}</b>${p.artist ? ` · art by ${esc(p.artist)}` : ""}`;
     const yr = e.t === "p" && p.year ? ` (${p.year})` : "";
     const ap = printPrice(p);
     cap.innerHTML = `${what}${yr}${ap ? ` · <span class="art-price" title="Price of this exact artwork. The cheapest printing is what counts for the deck.">this art ${fmtMoney(ap.v, ap.sym)}</span>` : ""} · ${V.fi + 1} of ${list.length}${V.artQ && V.artQ.trim() ? ` matching “${esc(V.artQ.trim())}”` : ""}${V.morePrints ? " (loading more artworks…)" : !V.printsDone ? " (loading other artworks…)" : V.printsFailed ? " (couldn’t load other artworks right now)" : ""}`;
+    // art made for this card is easy to miss behind the middle one: one tap goes to it
+    if (e.t === "p" && !V.rebase && V.custs.length) cap.insertAdjacentHTML("beforeend", ` <button class="to-ours" id="toOurs" title="Goes to the art you all made for this card">✦ ${V.custs.length === 1 ? "Your art" : `Your art (${V.custs.length})`}</button>`);
   }
   updateOverlay();
 }

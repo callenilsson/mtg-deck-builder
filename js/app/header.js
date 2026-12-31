@@ -18,7 +18,7 @@ function renderHeader(){
   if (!d.commander) return;
   // commanders
   const slot = (c, kind, label) => `<div class="cmd-col"><button class="cmd-slot" data-cmd="${kind}" title="${esc(c.name)}"><img src="${esc(imgOf(c))}" ${srcsetAttr(c)} alt="${esc(c.name)}">${kind === "partner" ? `<span class="cmd-lbl">${label}</span>` : ""}</button>
-    <div class="acts"><button data-cact="edit" data-kind="${kind}" title="Edit art and name">${I.brush}</button><button data-cact="change" data-kind="${kind}" title="Change ${kind === "partner" ? "partner" : "commander"}">${I.swap}</button>${kind === "partner" ? `<button class="del" data-cact="remove" title="Remove partner">${I.trash}</button>` : ""}</div></div>`;
+    <div class="acts"><button data-cact="change" data-kind="${kind}" title="Change ${kind === "partner" ? "partner" : "commander"}">${I.swap}</button>${kind === "partner" ? `<button class="del" data-cact="remove" title="Remove partner">${I.trash}</button>` : ""}</div></div>`;
   let cm = slot(d.commander, "commander", d.partner ? "Commander" : "Commander");
   if (d.partner) cm += slot(d.partner, "partner", "Partner");
   else if (partnerQuery(d.commander)) cm += `<button class="cmd-slot partner empty" data-cmd="addPartner" title="This commander can have a partner"><span><span class="card-plus-ico">+</span>Partner</span></button>`;
@@ -68,8 +68,7 @@ $("#cmds").addEventListener("click", e => {
   const a = e.target.closest("[data-cact]");
   if (a){
     const kind = a.dataset.kind, slotEl = a.closest(".cmd-col").querySelector(".cmd-slot");
-    if (a.dataset.cact === "edit") openDetail({kind}, slotEl);
-    else if (a.dataset.cact === "change") kind === "partner" ? openPartnerPicker() : openCommanderPicker();
+    if (a.dataset.cact === "change") kind === "partner" ? openPartnerPicker() : openCommanderPicker();
     else if (a.dataset.cact === "remove"){
       const d = cur();
       confirmTwice([{title: "Remove the partner?", text: `${esc(d.partner.name)} leaves the command zone. Recommendations go back to ${esc(d.commander.name)} alone.`, yes: "Remove partner"}], () => { d.partner = null; touch(d); render(); toast("Partner removed"); });

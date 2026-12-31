@@ -24,7 +24,6 @@ $("#board").addEventListener("click", e => {
     if (ta){ const a = ta.dataset.tact || ta.dataset.act;
       if (a === "inc" || a === "dec") changeQty(tu, a === "inc" ? 1 : -1);
       else if (a === "remove") removeToken(tu);
-      else if (a === "edit") openDetail({kind: "token", uid: tu}, tk.querySelector(".ct"));
       return; }
     if (e.target.closest(".ct")){ openDetail({kind: "token", uid: tu}, tk.querySelector(".ct")); if (V) V.dbl = {uid: tu, tok: true, t: performance.now()}; }
     return;
@@ -37,7 +36,6 @@ $("#board").addEventListener("click", e => {
     if (a === "inc" || a === "dec"){ changeQty(u, a === "inc" ? 1 : -1); return; }
     if (a === "move") moveOther(u); else if (a === "lock") toggleLock(u); else if (a === "focus") toggleFocus(u);
     else if (a === "remove") removeCard(u);
-    else if (a === "edit") openDetail({kind: "item", uid: u}, cw.querySelector(".ct"));
     return;
   }
   const ct = e.target.closest(".ct"); if (!ct) return;

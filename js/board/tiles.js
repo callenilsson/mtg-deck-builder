@@ -42,7 +42,6 @@ function tileHTML(c, over, d){
     </div>
     ${tileStatsHTML(c, d)}
     <div class="acts">
-      <button data-act="edit" title="Edit: art, name and versions">${I.brush}</button>
       <button data-act="focus" class="${c.focus ? "on" : ""}" title="${c.focus ? "Building around this card: click to stop" : "Build around this card: Add cards also suggests cards that work with it"}">${I.focus}</button>
       ${lock || `<span class="act-slot" aria-hidden="true"></span>`}
       <button class="del" data-act="remove" title="Delete card" ${c.locked ? "disabled" : ""}>${I.trash}</button>

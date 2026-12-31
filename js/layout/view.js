@@ -65,7 +65,7 @@ $("#viewSeg").innerHTML = segHTML();
 function renderDock(d){
   const {n} = deckTotals(d);
   $("#dock").innerHTML = `${decksBtnHTML("dk-decks")}<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
-      <img src="${esc(sfPic(d.commander.art) || imgOf(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
+      <img src="${esc(artPic(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
     <div class="seg" role="group" aria-label="Show">${segHTML()}</div>
     <div class="dk-end"><div class="dk-acts">${["play", "sim", "stats", "print", "ai"].map(quickAct).join("")}</div><button class="rail-sync" data-syncpop hidden></button></div>`;
   markDock(); fitDock();

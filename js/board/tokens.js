@@ -22,7 +22,7 @@ function tokenBoxHTML(d, zone){
         ${k.card.custom ? `<span class="custom-tag" title="Custom art or name">${I.brush}</span>` : ""}
         <img src="${esc(imgOf(k.card))}" ${srcsetAttr(k.card)} alt="${esc(k.card.name)}" loading="lazy" draggable="false" onerror="this.remove()">${qtyHTML(k)}</div>
       <div class="ct-stats"><div class="st-row faint">${esc(String(k.card.pt || k.card.type.replace(/^Token\s*/, "")).slice(0, 40))}</div></div>
-      <div class="acts"><button data-tact="edit" title="Edit art and name">${I.brush}</button><button class="del" data-tact="remove" title="Remove token">${I.trash}</button></div></div>`).join("");
+      <div class="acts"><button class="del" data-tact="remove" title="Remove token">${I.trash}</button></div></div>`).join("");
   return `<div class="box tokens${folded ? " collapsed" : ""}" data-type="Token" data-zone="${zone}">
     <div class="box-head" data-fold="${fk}" title="${folded ? "Show" : "Hide"} tokens"><span class="box-grip" style="visibility:hidden"></span>
       <i class="ms ms-token"></i><h3>Tokens</h3><span class="box-right"><button class="pill-btn" data-tokfind="${zone}" title="Find the tokens your deck's cards make">Find for my deck</button><span class="box-count">${sumQ(toks)}</span><span class="box-fold" aria-hidden="true">${I.down}</span></span></div>
@@ -32,7 +32,7 @@ function tokenBoxHTML(d, zone){
 function addToken(card, zone, keep){
   const d = cur(); if (!d || guard(d)) return null;
   d.tokens = d.tokens || [];
-  const k = {uid: uid(), card: keep ? JSON.parse(JSON.stringify(card)) : plainPrint(card), qty: 1, zone: zone || A.side || "deck"};
+  const k = {uid: uid(), card: keep ? JSON.parse(JSON.stringify(card)) : withOurArt(card), qty: 1, zone: zone || A.side || "deck"};
   d.tokens.push(k); revealAfterAdd = k.uid;
   touch(d); renderBoard(); renderStats();
   return true;

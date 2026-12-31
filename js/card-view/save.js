@@ -75,15 +75,14 @@ async function buildCust(v, s){
   // everybody can draw it again from the official card and the picture: the finished one isn't stored (card-pics.js)
   const old = s.custKey === key ? (viewCust(v, s.cid) || {}) : null, re = old ? old.re : !s.legacy && (!s.user || artKey);
   return {...(re ? {re: 1} : {}), ...(old && old.keep ? {keep: 1} : {}), cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box], ...(s.baked ? {baked: [...s.baked]} : {}), ...(s.look && s.mode === "full" && Object.keys(s.look).length ? {look: {...s.look}} : {}),
-          base: plainPrint(s.custBase), ...(s.legacy ? {legacy: true} : {})};
+          base: plainPrint(s.custBase), ...(s.legacy ? {legacy: true} : {}), ...(s.of ? {of: s.of} : {}), ...(s.by && s.userKey ? {by: s.by} : {})};
 }
 /* The card exactly as set up in the view: the one in the middle, plus every version. Null if an image couldn't load. */
 async function buildViewCard(v){
   const keepV = V; V = v;
   try {
     stashCust();
-    const custs = []; for (const s of v.custs) custs.push(await buildCust(v, s));
-    const e = entries()[v.fi];
+    const custs = [], e = entries()[v.fi]; for (const s of v.custs) if (!s.lent || s.changed || (e && e.t === "c" && e.cid === s.cid)) custs.push(await buildCust(v, s));
     const chosen = e && e.t === "c" ? custs.find(c => c.cid === e.cid) : null;
     const baseOf = chosen ? v.custs.find(s => s.cid === chosen.cid).custBase : (e && e.t === "p" ? e.p : v.card);
     ownPics(v, chosen);
@@ -105,10 +104,10 @@ async function commitView(v){
     else if (v.kind === "token"){ const k = (d.tokens || []).find(x => x.uid === v.uid); if (!k) return; k.card = card; }
     else { const it = findCard(v.uid); if (!it) return; it.card = card; }
     // the view now continues from what was saved
-    for (const c of custs){ const s = v.custs.find(x => x.cid === c.cid); if (s){ s.custKey = c.key; s.userKey = c.artKey; s.changed = false; s.legacy = !!c.legacy; s.legacyKey = c.legacy ? c.key : null; } }
+    for (const c of custs){ const s = v.custs.find(x => x.cid === c.cid); if (s){ s.custKey = c.key; s.userKey = c.artKey; s.changed = false; s.lent = null; s.legacy = !!c.legacy; s.legacyKey = c.legacy ? c.key : null; } }
     if (v.cid){ const s = v.custs.find(x => x.cid === v.cid); if (s){ v.custKey = s.custKey; v.userKey = s.userKey; v.legacy = s.legacy; v.legacyKey = s.legacyKey; } }
     setTimeout(() => { const used = usedImageKeys(); for (const k of before) if (!used.has(k)){ IMG.delete(k); idb.del(k); } }, 0);
     touch(d); renderAll(); refreshPrices(d);
-    toast(card.custom ? `Saved · using your version${custs.length > 1 ? " " + (custs.findIndex(c => c.cid === chosen.cid) + 1) : ""}` : custs.length ? `Saved · using the official card (your ${custs.length > 1 ? custs.length + " versions are" : "version is"} kept)` : "Card updated");
+    if (V === keepV) renderFlow(); toast(card.custom ? `Saved · using your version${custs.length > 1 ? " " + (custs.findIndex(c => c.cid === chosen.cid) + 1) : ""}` : custs.length ? `Saved · using the official card (your ${custs.length > 1 ? custs.length + " versions are" : "version is"} kept)` : "Card updated");
   } finally { V = keepV; }
 }

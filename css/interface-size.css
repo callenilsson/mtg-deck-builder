@@ -4,8 +4,8 @@
 .cmds{zoom:calc(1 / var(--uiz))}
 .cmd-col .acts{zoom:var(--uiz)}
 .cw .acts{zoom:max(var(--uiz),.75)}
-/* narrow cards: the four buttons go 2 × 2 instead of shrinking away */
-@container (max-width:118px){ .cw .acts{display:grid;grid-template-columns:1fr 1fr;gap:4px} .cw .acts .act-slot{display:none} .cw .acts .del{margin-left:0} .cw .acts button{min-width:24px} }
+/* narrow cards: as many buttons in a row as fit, instead of shrinking away */
+@container (max-width:118px){ .cw .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(24px,1fr));gap:4px} .cw .acts .act-slot{display:none} .cw .acts .del{margin-left:0} .cw .acts button{min-width:24px} }
 .a-ico{font-family:var(--display);font-weight:700;font-size:15px;line-height:1}
 .a-ico.sm{font-size:10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

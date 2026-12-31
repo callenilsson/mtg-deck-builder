@@ -171,7 +171,7 @@ function addCard(card, zone, keep){
   // another one of the same artwork: its tile counts up (basic lands and cards you may have many of); any other artwork gets its own tile
   const same = canMulti(card) && !hasCustoms(card) && d.cards.find(c => c.zone === zone && c.card.id === card.id && !c.locked && !hasCustoms(c.card));
   if (same){ same.qty = qOf(same) + 1; revealAfterAdd = same.uid; touch(d); renderAll(); return same.uid; }
-  const item = {uid: uid(), card: keep ? JSON.parse(JSON.stringify(card)) : plainPrint(card), bucket: bucketOf(card.type), zone, locked: false, focus: false};
+  const item = {uid: uid(), card: keep ? JSON.parse(JSON.stringify(card)) : withOurArt(card), bucket: bucketOf(card.type), zone, locked: false, focus: false};
   revealAfterAdd = item.uid;
   d.cards.push(item);
   touch(d); renderAll();

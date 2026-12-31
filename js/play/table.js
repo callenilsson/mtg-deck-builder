@@ -236,9 +236,10 @@ function plShade(el, r, s, up = 0){ const w = s * PG.W0; el._sh.style.transform 
 function plWait(el, ms){ el.style.transitionDelay = el._in.style.transitionDelay = el._sh.style.transitionDelay = ms ? ms + "ms" : ""; }
 /* A card that appears or goes without a place to come from: the card shrinks or grows a little, its shadow only fades. */
 function plPop(el, show){ const o = show ? {duration: 220, easing: EASE} : {duration: 200, fill: "forwards"}, k = [{opacity: 0, transform: "scale(.7)"}, {opacity: 1, transform: "none"}], q = [{opacity: 0}, {opacity: 1}]; if (!show){ k.reverse(); q.reverse(); } el._f.animate(k, o); el._sh.animate(q, o); }
+const plAtXY = t => `translate(${(t.x - PG.W0 / 2).toFixed(2)}px,${(t.y - PG.H0 / 2).toFixed(2)}px)`;
 function plPut(el, t){
   el._t = t; plShade(el, t.r, t.s, t.up || 0);
-  el.style.transform = `translate(${(t.x - PG.W0 / 2).toFixed(2)}px,${(t.y - PG.H0 / 2).toFixed(2)}px)`;
+  el.style.transform = plAtXY(t);
   el._in.style.transform = `rotate(${t.r}deg) scale(${t.s.toFixed(4)})`;
 }
 /* Turning a card over: a quick 3D flip; the picture (or the back) changes when the card stands on its edge. */

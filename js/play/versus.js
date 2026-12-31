@@ -94,7 +94,7 @@ function plVsLife(p, n){ plAct(() => { plSide(p).life += n; }, "life" + p); plLi
 /* The decks to play against: yours first, then everyone else's. */
 function plFoeHTML(){
   const {me, mine, others} = deckPeople(), ok = d => d.commander && d.cards.some(c => c.zone === "deck") && plMatchDeck(d);
-  const foe = PL.o && plSide(1).d.id, tile = d => { const c = d.commander, art = sfPic(c.art) || imgOf(c); return `<button class="fo${d.id === foe ? " on" : ""}" data-pa="foe:${d.id}" title="${esc(displayName(d))}"><span class="fo-art">${art ? `<img src="${esc(art)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><b>${esc(displayName(d))}</b><small>${esc(plShort(d))}</small></button>`; };
+  const foe = PL.o && plSide(1).d.id, tile = d => { const c = d.commander, art = artPic(c); return `<button class="fo${d.id === foe ? " on" : ""}" data-pa="foe:${d.id}" title="${esc(displayName(d))}"><span class="fo-art">${art ? `<img src="${esc(art)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><b>${esc(displayName(d))}</b><small>${esc(plShort(d))}</small></button>`; };
   return [{...(me || {name: "My decks"}), decks: mine}, ...others].map(p => ({...p, decks: p.decks.filter(ok)})).filter(p => p.decks.length).map(p => `<header class="fo-who">${personAvatar(p)}<b>${esc(p.name)}</b></header><div class="fo-grid">${p.decks.map(tile).join("")}</div>`).join("") || `<p class="pp-empty">${PP.q ? "No deck matches." : "No other decks yet."}</p>`;
 }
 const plMatchDeck = d => { const q = PP.q.trim().toLowerCase(); return !q || `${displayName(d)} ${d.commander.name} ${(d.owner || {}).name || ""}`.toLowerCase().includes(q); };

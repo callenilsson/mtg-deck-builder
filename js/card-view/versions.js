@@ -12,7 +12,7 @@ function isDirty(){
 }
 /* Editing an official printing starts a new version of it, shown as its own card next to it. */
 function newCustFrom(base, copy){
-  const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true}
+  const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true, lent: null}
                  : {cid: uid(), name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
   const at = copy ? V.custs.findIndex(x => x.cid === copy.cid) + 1 : V.custs.length;
   V.custs.splice(at, 0, s);
@@ -63,7 +63,7 @@ function finishRebase(){
   renderFlow(); renderDetailParts(); loadBase();
 }
 function removeCust(){
-  const n = V.custs.length > 1 ? ` ${custNumber(V.cid)}` : "";
+  const n = ownCusts(V).length > 1 ? ` ${custNumber(V.cid)}` : "";
   confirmTwice([{title: `Remove your version${n}?`, text: "This customized version (its name and art) disappears from the cover flow. Your other versions and the official card stay. Press Save to make it final.", yes: "Remove version"}], () => {
     if (!V || !V.cid) return;
     const cid = V.cid, base = V.custBase;

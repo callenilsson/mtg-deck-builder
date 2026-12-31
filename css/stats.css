@@ -3,6 +3,7 @@
 .stbl{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 .stbl th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:0 6px 3px;text-align:center;white-space:nowrap}
 .stbl th.l{text-align:left}
+.stbl thead th{vertical-align:bottom}.stbl th small{display:block;font-size:9px;letter-spacing:.02em;text-transform:none;font-weight:500;color:var(--leaf);line-height:1.1}
 .stbl td{padding:0 6px;height:21px;white-space:nowrap}
 .stbl td.ic{width:18px;padding:0 2px;text-align:center;color:var(--muted)}
 .stbl td.sname{color:#d9d4c3}
@@ -19,6 +20,7 @@
 .stbl td.edh{text-align:center;color:var(--leaf)}
 .stbl td.fix{color:var(--muted)}
 .stbl tr.tot td{font-weight:600;color:var(--fg)}.stbl tr.tot td.lk{color:var(--gold)}.stbl tr.tot td.fix{color:var(--muted)}.stbl tr.tot td.edh{color:var(--leaf)}.stbl tr.tot td.good{color:var(--ok)}.stbl tr.tot td.bad{color:var(--danger)}
+.stbl tr.tok td{height:25px}.stbl tr.tok td.num{color:var(--fg)}.stbl tr.tok td.aside{color:var(--faint);font-size:11px;text-align:left}
 .stbl tr.tot.first td{border-top:1px solid var(--line);height:26px;padding-top:4px}
 .stats-foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:5px;font-size:11.5px;color:var(--muted);max-width:380px}
 .colors{display:flex;gap:8px;align-items:center}

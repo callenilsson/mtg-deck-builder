@@ -77,15 +77,14 @@ function renderDetailParts(){
   }
   let edit = "";
   if (V.editable){
-    const hint = V.rebase ? "Swipe to pick the card under this version" : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${V.custs.length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to your versions, or edit this one to make a new one" : "Rename, change power/toughness or upload art to make your own version";
+    const hint = V.rebase ? "Swipe to pick the card under this version" : centerIsCustom() && lentOf(slotOf(V.cid)) ? `From ${esc(custFrom(lentOf(slotOf(V.cid)).d))}. ${V.kind === "add" ? "Change" : "Save to use it here, or change"} what you like: that deck stays as it is` : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${ownCusts(V).length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to the art made for this card, or edit this one to make a new version" : "Rename, change power/toughness or upload art to make your own version";
     edit = `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
       <div class="ed-head"><canvas id="edMini" class="ed-mini" width="216" height="301" aria-hidden="true"></canvas><div><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div></div>
       <div class="ed-row"><span class="ed-lbl">${I.pencil}Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card">${V.name ? `<button class="x" id="nameClear" title="Use the real name">×</button>` : ""}</span></div>
       ${c.pt ? `<div class="ed-row"><span class="ed-lbl"><svg class="i" viewBox="0 0 24 24"><path d="M14 3h7v7L10 21l-7-7z"/><path d="M7 17l-4 4"/></svg>P/T</span><span class="ed-field ed-pt"><input id="artPT2" maxlength="7" autocomplete="off" spellcheck="false" placeholder="${esc(c.pt)}" value="${esc(V.pt)}" aria-label="Power/toughness on the card">${V.pt ? `<button class="x" id="ptClear" title="Use the real power/toughness">×</button>` : ""}</span></div>` : ""}
       <div class="ed-row"><span class="ed-lbl">${I.brush}Art</span><div class="ed-btns">
         <button class="btn sm on" id="artAI" title="Make new art with AI: talk about it, change this card's art, use your own photos, and go back and forth between versions">${artBtnHTML()}</button>
-        <button class="btn sm" id="artUpload" title="Use any picture: a photo, a drawing, AI-made art. You can also drop a picture file on the card.">${I.upload}Upload</button>
-        <button class="btn sm" id="artPaste" title="Use the picture you copied in another app">${I.paste}Paste</button>
+        <button class="btn sm" id="artUpload" title="Use any picture: a photo, a drawing, AI-made art. You can also drop a picture file on the card, or paste one with Ctrl + V.">${I.upload}Upload</button>
         <button class="btn sm" id="artMine" title="Use one of the pictures you made or uploaded before, also from other cards">${I.decks}My pictures</button>
         </div></div>
       ${V.user ? `<div class="ed-row ed-wide"><span class="ed-lbl">Covers</span><div class="ed-btns">
@@ -97,7 +96,7 @@ function renderDetailParts(){
       ${V.user && V.mode === "full" ? lookHTML(V.look, frontOf(V.custBase || V.card).text, "look") : ""}
       ${V.hasCust ? `<div class="ed-row ed-all ed-vers"><div class="ed-btns">${V.rebase
           ? `<span class="note">Swipe above to the card you want under it, then</span><button class="btn sm primary" id="rebaseDone">Done</button>`
-          : `<button class="btn sm" id="custNew" title="Make another version, starting as a copy of this one">${I.copy}New version</button><button class="btn sm" id="rebaseStart" title="Keep your customization and swipe to put it on another printing. Now on: ${esc(V.custBase.set || "this printing")}">${I.swap}Change base card</button>${V.cid ? `<button class="btn sm danger" id="custRemove" title="Delete this customized version">${I.trash}Remove version</button>` : ""}`}</div></div>` : ""}
+          : `<button class="btn sm" id="custNew" title="Make another version, starting as a copy of this one">${I.copy}New version</button><button class="btn sm" id="rebaseStart" title="Keep your customization and swipe to put it on another printing. Now on: ${esc(V.custBase.set || "this printing")}">${I.swap}Change base card</button>${V.cid && !(slotOf(V.cid) || {}).lent ? `<button class="btn sm danger" id="custRemove" title="Delete this customized version">${I.trash}Remove version</button>` : ""}`}</div></div>` : ""}
       <input type="file" id="artFile" accept="image/*" hidden>
       <div class="ed-foot">
         <span class="ed-save">${V.kind === "add" ? `<span class="note" title="Your edits come along when you add the card">Kept when you add it</span>` : `<button class="btn sm save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>Save changes</button>`}</span></div></div>`;

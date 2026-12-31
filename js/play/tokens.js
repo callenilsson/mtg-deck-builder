@@ -51,18 +51,24 @@ function plTokPos(n){
 }
 /* Sliding a long row. It follows the finger, and glides on when you let go: slower and slower, like any list on a phone. Only the row itself moves, nothing else is drawn. */
 let plGlide = null;       // {v: px per ms, t, raf, fan}
-function plFanShift(x){
-  PLT.x = plClamp(0, x, PLT.over); const l = PLT.ids, at = plTokPos(l.length);
-  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; el.classList.add("still"); plWait(el, 0); plPut(el, {...el._t, x: at[i].x, y: at[i].y}); });
+/* Smooth with any number of cards: only the place of the cards in sight changes, one time per picture on the screen, and each of them is a finished picture for the graphics chip (will-change in play.css). */
+let plShiftRaf = 0;
+function plFanShift(x, now){
+  PLT.x = plClamp(0, x, PLT.over); if (now){ plFanPlace(); return; } if (!plShiftRaf) plShiftRaf = requestAnimationFrame(() => { plShiftRaf = 0; if (PLT && PL) plFanPlace(); });
 }
-const plFanRest = () => { if (PLT) for (const id of PLT.ids) PLE.get(id)?.classList.remove("still"); };
+function plFanPlace(){
+  const l = PLT.ids, at = plTokPos(l.length);
+  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, t = {...was, x: at[i].x, y: at[i].y}; if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); }
+    el._t = t; if (plFanSeen(was) || plFanSeen(t)) el.style.transform = plAtXY(t); });
+}
+const plFanRest = () => { if (plShiftRaf){ cancelAnimationFrame(plShiftRaf); plShiftRaf = 0; if (PLT && PL) plFanPlace(); } if (PLT) for (const id of PLT.ids) PLE.get(id)?.classList.remove("still"); };
 /* Stops it; true when it was still going fast enough to see. */
 function plFanStop(){ const g = plGlide; if (!g) return false; cancelAnimationFrame(g.raf); plGlide = null; plFanRest(); return Math.abs(g.v) > .06; }
 function plFanFling(v){
   plFanStop(); if (!PLT || REDUCED.matches || Math.abs(v) < .04){ plFanRest(); return; } const g = plGlide = {v: plClamp(-6, v, 6), t: performance.now(), fan: PLT, raf: 0};
   const step = now => {
     if (plGlide !== g) return; if (PLT !== g.fan || !PL || (PD && PD.moved)){ plGlide = null; plFanRest(); return; }
-    const dt = plClamp(0, now - g.t, 50), k = Math.exp(-dt / 340), was = PLT.x; g.t = now; plFanShift(was + g.v * 340 * (1 - k)); g.v *= k;
+    const dt = plClamp(0, now - g.t, 50), k = Math.exp(-dt / 340), was = PLT.x; g.t = now; plFanShift(was + g.v * 340 * (1 - k), true); g.v *= k;
     if (Math.abs(g.v) < .02 || (dt && PLT.x === was)){ plGlide = null; plFanRest(); return; } g.raf = requestAnimationFrame(step);
   };
   g.raf = requestAnimationFrame(step);

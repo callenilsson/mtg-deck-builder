@@ -30,7 +30,7 @@ addEventListener("resize", closeDeckMenu);
 document.addEventListener("scroll", e => { if (e.target && e.target.id === "deckList") closeDeckMenu(); }, true);
 /* One deck: its commander's art, name, colors and count. */
 function deckItemHTML(d, mine){
-  const n = inDeckCount(d), c = d.commander, art = c && (sfPic(c.art) || imgOf(c));
+  const n = inDeckCount(d), c = d.commander, art = c && artPic(c);
   return `<div class="deck-item ${d.id === S.active ? "active" : ""}" data-deck="${d.id}" role="button" tabindex="0" title="${esc(displayName(d))}">
       <span class="deck-art">${art ? `<img src="${esc(art)}" alt="" loading="lazy">` : '<i class="ms ms-commander"></i>'}</span>
       <span class="deck-meta"><b>${esc(displayName(d))}</b>
@@ -132,6 +132,7 @@ function duplicateDeck(id){
   d.owner = meNow() || undefined; delete d.by;
   d.cards.forEach(c => { c.locked = c.locked && isMine(src); });
   d.cards.forEach(c => c.uid = uid());
+  if (!isMine(src)) for (const c of cardsWithArt(d)) for (const k of c.custs || []) k.by = k.by || (src.owner || libOwner() || {}).id || "0";          // the pictures stay theirs: not stored a second time
   S.decks[d.id] = d; save(); openDeck(d.id);
   toast(`Copied to your decks: ${d.name}`);
 }

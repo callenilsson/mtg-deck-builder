@@ -45,6 +45,13 @@ function custPic(c){
 function picShown(key, src){
   document.querySelectorAll(`img[src$="#ck=${key}"]`).forEach(im => { im.src = src; }); document.querySelectorAll(`[data-img$="#ck=${key}"]`).forEach(e => { e.dataset.img = src; });
 }
+/* Only the art, for the small wide pictures (Decks window, dock, Versus): your own picture when the card has one, a finished card by its upper half (CSS: object-position). */
+function artPic(c){
+  const k = c.custom && custList(c).find(x => x.cid === c.custom.cid || x.key === c.custom.key), key = k && k.mode !== "whole" && k.artKey, plain = sfPic(c.art) || c.img; if (!c.custom) return plain; if (!key) return custPic(c) || plain;
+  if (IMG.get(key)) return IMG.get(key); if (Date.now() - (PLOST.get(key) || 0) < 60e3) return plain;
+  if (!PWANT.has(key)){ const p = needPics([key]).then(() => { if (!IMG.get(key)) throw new Error("not here"); return IMG.get(key); }); PWANT.set(key, p); p.then(src => { PWANT.delete(key); picShown(key, src); }, () => { PWANT.delete(key); PLOST.set(key, Date.now()); picShown(key, plain); }); }
+  return picBlank(key);
+}
 /* Finds or draws one finished card. k: the version (or {key}), card: the card it is on. */
 function custGet(k, card){
   const key = k.key; if (IMG.has(key)) return Promise.resolve(IMG.get(key)); if (PWANT.has(key)) return PWANT.get(key);

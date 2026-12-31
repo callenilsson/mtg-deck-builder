@@ -35,7 +35,7 @@
     ok("the key is stored nowhere", !(J(Object.entries(localStorage)) + J(Object.entries(sessionStorage))).includes(O.key) && !document.documentElement.outerHTML.includes(O.key));
     // it fits
     const errs = [], old = UI.uiz; openDetail({kind: "item", uid: it.uid}, null); await wait(500);
-    for (const z of [40, 100, 150, 200]){ UI.uiz = z; applyUiZoom(); await wait(60); openArt(); await wait(300); for (const k of [AI.key, ""]){ const was = AI.key; AI.key = k; asRender(); const m = $("#artModal"), r = m.getBoundingClientRect(); for (const e of m.querySelectorAll("button,select,input[type=password],textarea")){ if (!e.offsetWidth || e.closest(".as-strip")) continue; const x = e.getBoundingClientRect(); if (x.right > r.right + 2 || x.left < r.left - 2) errs.push(`${z}% ${e.id || e.textContent.slice(0, 20)}`); } AI.key = was; } closeArt(); } UI.uiz = old; applyUiZoom(); ok("everything fits at every interface size", !errs.length, errs.join("; "));
+    for (const z of [40, 100, 150, 200]){ UI.uiz = z; applyUiZoom(); await wait(60); openArt(); await wait(300); for (const k of [AI.key, ""]){ const was = AI.key; AI.key = k; asRender(); const m = $("#artModal"), r = m.getBoundingClientRect(); for (const e of m.querySelectorAll("button,select,input[type=password],textarea")){ if (!e.offsetWidth || e.closest(".as-strip,.as-refs")) continue; const x = e.getBoundingClientRect(); if (x.right > r.right + 2 || x.left < r.left - 2) errs.push(`${z}% ${e.id || e.textContent.slice(0, 20)}`); } AI.key = was; } closeArt(); } UI.uiz = old; applyUiZoom(); ok("everything fits at every interface size", !errs.length, errs.join("; "));
     openArt(); await wait(200);
   } catch (e){ out.push("FAIL: stopped: " + (e && e.stack || e)); }
   return out.join("\n");

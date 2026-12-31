@@ -28,7 +28,7 @@ function slotFrom(c, card){
   const base = plainPrint(c.base || card);
   return {cid: c.cid || uid(), name: c.name || "", pt: c.pt || "", userKey: c.artKey || null, user: null, mode: c.mode || "frame", zoom: c.zoom || 1,
     pan: c.pan ? {...c.pan} : {x: 0, y: 0}, box: c.box ? [...c.box] : [...frameOf(base).box], custBase: base,
-    legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, baked: c.baked || null, look: c.look ? {...c.look} : null, snap: (c.key && custPic({custom: {key: c.key}, custs: [c], img: card.img})) || "", changed: false};
+    legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, baked: c.baked || null, look: c.look ? {...c.look} : null, snap: (c.key && custPic({custom: {key: c.key}, custs: [c], img: card.img})) || "", changed: false, of: c.of || null, by: c.by || null};
 }
 function initView(o){
   const card = o.kind === "add" ? o.card : o.kind === "token" ? cur().tokens.find(k => k.uid === o.uid).card : (o.kind === "item" ? findCard(o.uid).card : o.kind === "commander" ? cur().commander : cur().partner);
@@ -41,6 +41,8 @@ function initView(o){
     legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null, rebase: false,
     selKey: active ? "c:" + active.cid : card.id, fi: 0, card: plainPrint(card)};
   for (const s of custs) if (!v.prints.some(p => p.id === s.custBase.id)) v.prints.push(s.custBase);
+  // art made for this card in other decks stands right beside it; a card you are about to add starts with it
+  if (v.editable){ const lent = lentSlots(card, custList(card)); v.nearId = v.prints[0].id; const none = !custs.length; v.custs.push(...lent); if (o.kind === "add" && lent.length && none && !canMulti(card)) v.selKey = "c:" + lent[0].cid; }
   return v;
 }
 const slotOf = cid => V.custs.find(s => s.cid === cid);
@@ -76,7 +78,7 @@ function artMatch(p){
 }
 function entries(){
   const list = [], placed = new Set();
-  const custsFor = id => V.rebase ? [] : V.custs.filter(s => s.custBase.id === id);
+  const custsFor = id => V.rebase ? [] : V.custs.filter(s => s.near ? id === V.nearId : s.custBase.id === id);
   for (const p of V.prints){ for (const s of custsFor(p.id)){ list.push({t: "c", cid: s.cid}); placed.add(s.cid); } if (artMatch(p)) list.push({t: "p", p}); }
   if (!V.rebase) V.custs.filter(s => !placed.has(s.cid)).forEach(s => list.unshift({t: "c", cid: s.cid}));
   return list;
@@ -95,7 +97,9 @@ function syncSel(){
   V.drawCard = V.rebase ? V.card : V.custBase;
 }
 const centerIsCustom = () => !!(V && !V.rebase && String(V.selKey).startsWith("c:"));
-const custNumber = cid => V.custs.findIndex(s => s.cid === cid) + 1;
+const custNumber = cid => ownCusts(V).findIndex(s => s.cid === cid) + 1;
+/* What a version is called: yours with its number when there are several, or whose deck it is from. */
+const custTag = cid => { const x = lentOf(slotOf(cid)); return x ? custFrom(x.d) : `Yours${ownCusts(V).length > 1 ? " " + custNumber(cid) : ""}`; };
 function openDetail(o, srcEl){
   if (o.kind === "item" && !findCard(o.uid)) return;
   if (o.kind === "token" && !(cur().tokens || []).some(k => k.uid === o.uid)) return;

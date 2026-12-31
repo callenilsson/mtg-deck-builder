@@ -1,9 +1,9 @@
 "use strict";
-/* Pictures in Google Drive: MTG Deck Builder / Pictures / person / deck, all in the library owner's Drive, so they never weigh on the shared deck file. The owner's own go there as they are made or uploaded.
+/* Pictures in Google Drive: MTG Deck Builder / Pictures / card / "Version 3 - person - deck", all in the library owner's Drive, so they never weigh on the shared deck file. The owner's own go there as they are made or uploaded.
    Friends do nothing and nothing is ever put in their Drive: Google would make them pick the folder by hand first. All their custom art, on a card or not, travels with the deck file (card-pics.js:
    DS.art; here such a picture's `gid` is "lib:" + its key), and the owner's app copies it into the folder (friendPics). Everything stays until somebody throws it away. Also: how big the deck file is, and making room in it. */
 /* The app may only see files it made itself (scope drive.file); it knows them by their appProperties "mtg", so you may rename and move them freely. */
-const PDRV = {dirs: new Map(), files: new Map(), gone: null, busy: false, again: false, err: "", listed: false, t: 0, bytes: 0, ft: 0};
+const PDRV = {dirs: new Map(), cards: null, files: new Map(), gone: null, busy: false, again: false, err: "", listed: false, t: 0, bytes: 0, ft: 0};
 function picsDriveOn(){ return !!(driveUsable() && DS.token && DS.exp > Date.now() + 60e3); }
 /* A folder of the app, found again by its role, made when it isn't there. The same request is never made twice at once. */
 function driveDir(role, name, parent, from){
@@ -12,7 +12,7 @@ function driveDir(role, name, parent, from){
     const q = `mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners and appProperties has { key='mtg' and value='${role}' }`, f = ((await driveJson(`${DFILES}?q=${encodeURIComponent(q)}&orderBy=createdTime&pageSize=5&fields=files(id,name,parents)`)).files || [])[0];
     // still where the app used to put it: to its new place (somewhere else = you moved it there: it stays)
     if (f && from && from !== parent && (f.parents || [])[0] === from) await dfetch(`${DFILES}/${f.id}?addParents=${parent}&removeParents=${from}&fields=id`, {method: "PATCH", headers: jsonHead, body: "{}"});
-    if (f){ if ((role.startsWith("deck-") && f.name !== name) || f.name === "AI pictures") dfetch(`${DFILES}/${f.id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({name})}).catch(() => {}); return f.id; }
+    if (f){ if (f.name === "AI pictures") dfetch(`${DFILES}/${f.id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({name})}).catch(() => {}); return f.id; }
     return (await driveJson(`${DFILES}?fields=id`, {method: "POST", headers: jsonHead, body: JSON.stringify({name, mimeType: "application/vnd.google-apps.folder", appProperties: {mtg: role}, ...(parent ? {parents: [parent]} : {})})})).id;
   })().catch(e => { PDRV.dirs.delete(role); throw e; }));
   return PDRV.dirs.get(role);
@@ -20,9 +20,21 @@ function driveDir(role, name, parent, from){
 const ownLibrary = () => !!(DS.owner && DS.owner.me);
 /* The library owner's Pictures folder. */
 async function ownPicsDir(){ const root = await driveDir("root", "MTG Deck Builder"), pics = await driveDir("pics", "Pictures", root); tidyLibrary(root); return pics; }
-/* A folder with the person's name in it (yours, unless you name someone). */
-const personDir = async who => { const p = who || DS.me || {}; return driveDir("me-" + (p.id || "0"), p.name || "Me", await ownPicsDir()); };
-const deckDir = async (deck, whose) => { const d = S.decks[deck], who = await personDir(whose); return driveDir("deck-" + deck, d ? displayName(d) : "Other cards", who, await driveDir("pics", "Pictures")); };
+/* One folder per card, whoever and whichever deck its pictures are from: so they are easy to find again (the owner's wish). All of them are looked up with one question; `dir: "card"` marks them. */
+const fileName = t => String(t).replace(/[\/\\:*?"<>|]/g, " ").trim();
+function cardDirs(){
+  return PDRV.cards = PDRV.cards || (async () => {
+    let page = ""; do { const j = await driveJson(`${DFILES}?q=${encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners and appProperties has { key='dir' and value='card' }")}&orderBy=createdTime&pageSize=1000&fields=nextPageToken,files(id,appProperties)${page ? `&pageToken=${page}` : ""}`); for (const f of j.files || []) if (!PDRV.dirs.has(f.appProperties.mtg)) PDRV.dirs.set(f.appProperties.mtg, Promise.resolve(f.id)); page = j.nextPageToken || ""; } while (page);
+  })().catch(e => { PDRV.cards = null; throw e; });
+}
+const cardRole = name => { const n = aiFront(name).toLowerCase(), t = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return "c-" + (t || [...n].map(x => x.codePointAt(0).toString(36)).join("-") || "card").slice(0, 90); };
+async function cardDir(name){
+  const pics = await ownPicsDir(), role = cardRole(name); await cardDirs();
+  if (!PDRV.dirs.has(role)) PDRV.dirs.set(role, driveJson(`${DFILES}?fields=id`, {method: "POST", headers: jsonHead, body: JSON.stringify({name: fileName(aiFront(name)) || "Card", mimeType: "application/vnd.google-apps.folder", parents: [pics], appProperties: {mtg: role, dir: "card"}})}).then(f => f.id).catch(e => { PDRV.dirs.delete(role); throw e; }));
+  return PDRV.dirs.get(role);
+}
+/* "Version 3 - Calle - Squirrels.jpg" */
+const picName = (what, who, deck, png) => `${fileName([what, String(who || "").split(" ")[0], S.decks[deck] && displayName(S.decks[deck])].filter(Boolean).join(" - ")).slice(0, 150)}.${png ? "png" : "jpg"}`;
 /* The deck file joins the folder, once, when it's yours and still lies loose in My Drive. Same file, same sharing. */
 let tidied = false;
 async function tidyLibrary(root){
@@ -33,8 +45,20 @@ async function tidyLibrary(root){
     if (f !== root && f === my) await dfetch(`${DFILES}/${DS.file.id}?addParents=${root}${f ? `&removeParents=${f}` : ""}&fields=id`, {method: "PATCH", headers: jsonHead, body: "{}"});
   } catch (e){ if (e.message !== "reconnect") syncLog(`Couldn’t move the deck file into its folder: ${e.message}`); }
 }
-/* The deck folders from before there was one per person. */
-const decksHome = async () => { for (const id of new Set(artAll().filter(x => x.v.gid).map(x => x.s.deck))) await deckDir(id); };
+/* Once: pictures from before there was a folder per card (Pictures / person / deck) move to their card's folder. Only those that still lie where the app put them; what you moved or renamed yourself stays so.
+   The old folders are gathered in "Old folders", never thrown away by the app: it can't see whether you put something of your own in them. Stopped halfway, it goes on the next time. */
+async function cardsHome(){
+  const pics = await ownPicsDir(), mark = (await driveJson(`${DFILES}/${pics}?fields=appProperties`)).appProperties || {}; if (mark.old === "1") PDRV.old = true; if (mark.by === "card") return;
+  const all = async (q, f) => { const l = []; let page = ""; do { const j = await driveJson(`${DFILES}?q=${encodeURIComponent(q)}&pageSize=1000&fields=nextPageToken,files(${f})${page ? `&pageToken=${page}` : ""}`); l.push(...(j.files || [])); page = j.nextPageToken || ""; } while (page); return l; }, role = f => (f.appProperties || {}).mtg || "";
+  const inside = id => all(`'${id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`, "id,appProperties"), top = (await inside(pics)).filter(f => /^(me|deck)-/.test(role(f))), olds = [...top]; for (const f of top) olds.push(...(await inside(f.id)).filter(f => /^deck-/.test(role(f))));
+  const from = new Set([pics, ...olds.map(f => f.id)]), move = []; for (const k of ["pic", "card"]) move.push(...(await all(`trashed=false and 'me' in owners and appProperties has { key='mtg' and value='${k}' }`, "id,name,parents,appProperties")).filter(f => from.has((f.parents || [])[0])));
+  for (const f of move){
+    const p = f.appProperties, d = S.decks[p.d], auto = new RegExp("^.+?( own)? \\d+\\.(jpg|png)$").test(f.name) && f.name.startsWith(fileName(aiFront(p.c)).slice(0, 40)), who = p.mtg === "pic" ? (DS.me || {}).name : ownerName(d);
+    await dfetch(`${DFILES}/${f.id}?addParents=${await cardDir(p.c || "Card")}&removeParents=${f.parents[0]}&fields=id`, {method: "PATCH", headers: jsonHead, body: JSON.stringify(auto ? {name: picName(`${p.mtg === "card" ? "Picture" : p.m === "1" ? "Uploaded" : "Version"} ${p.n || 1}`, who, p.d, /png$/.test(f.name))} : {})});
+  }
+  if (top.length){ const old = await driveDir("old", "Old folders", pics); for (const f of top) await dfetch(`${DFILES}/${f.id}?addParents=${old}&removeParents=${pics}&fields=id`, {method: "PATCH", headers: jsonHead, body: "{}"}); }
+  const had = mark.old === "1" || top.some(f => role(f) === "me-" + DS.me.id && f.appProperties.old === "1"); await dfetch(`${DFILES}/${pics}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({appProperties: {by: "card", ...(had ? {old: "1"} : {})}})}); PDRV.old = had;
+}
 const cutBytes = (t, max) => { let s = String(t); while (new TextEncoder().encode(s).length > max) s = s.slice(0, -1); return s; };
 async function driveUpload(meta, blob){
   const bd = "cz" + uid(), body = new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: ${blob.type || "image/jpeg"}\r\n\r\n`, blob, `\r\n--${bd}--`]);
@@ -42,8 +66,8 @@ async function driveUpload(meta, blob){
 }
 async function picUpload(s, v){
   const src = await picGet(v.id); if (!src) { v.lost = true; return; }
-  const blob = await (await fetch(src)).blob(), dir = await deckDir(s.deck), nm = aiFront(s.name);
-  const meta = {name: `${nm}${v.mine ? " own" : ""} ${v.n}.${blob.type === "image/png" ? "png" : "jpg"}`.replace(/[\/\\:*?"<>|]/g, " "), parents: [dir], description: v.ask.slice(0, 2000), appProperties: {mtg: "pic", v: v.id, d: s.deck, c: cutBytes(nm, 110), n: String(v.n), k: v.kind, f: v.from, ...(v.used ? {u: "1"} : {}), ...(v.mine ? {m: "1"} : {}), ...(v.cid ? {i: v.cid} : {})}};
+  const blob = await (await fetch(src)).blob(), nm = aiFront(s.name), dir = await cardDir(nm);
+  const meta = {name: picName(`${v.mine ? "Uploaded" : "Version"} ${v.n}`, (DS.me || {}).name, s.deck, blob.type === "image/png"), parents: [dir], description: v.ask.slice(0, 2000), appProperties: {mtg: "pic", v: v.id, d: s.deck, c: cutBytes(nm, 110), n: String(v.n), k: v.kind, f: v.from, ...(v.used ? {u: "1"} : {}), ...(v.mine ? {m: "1"} : {}), ...(v.cid ? {i: v.cid} : {})}};
   const f = await driveUpload(meta, blob);
   v.gid = f.id; v.bytes = +f.size || blob.size; PDRV.files.set(v.id, f.id); if (!verOf(s, v.id)) picGone(v); else { artSave(s); aiKeep.fade("pic|" + v.id); }          // (thrown away while it was on its way)
 }
@@ -67,7 +91,7 @@ async function libUpload(){
 /* Friends: pictures on cards that aren't in the list yet (from before there was one). They are stored already, so this only names them. */
 function libBackfill(){
   const known = new Set(Object.values(DS.art || {}).map(a => a.a)), n = new Map();
-  for (const d of ownDecks()) for (const c of cardsWithArt(d)) for (const k of c.custs || []) if (k.artKey && !known.has(k.artKey) && !artAll().some(x => x.v.cid === k.cid || (x.s.id === artKey(d.id, c.name) && x.v.used && !x.v.mine && !x.v.cid))){ known.add(k.artKey); const id = artKey(d.id, c.name), i = (n.get(id) || artAll().filter(x => x.s.id === id && x.v.mine).length) + 1; n.set(id, i); artSet(uid(), {o: DS.me.id, a: k.artKey, d: d.id, c: aiFront(c.name), n: i, k: k.mode || "frame", f: "none", q: "Uploaded", t: Date.now(), m: 1, i: k.cid, ...(c.custom && c.custom.cid === k.cid ? {u: 1} : {})}); }
+  for (const d of ownDecks()) for (const c of cardsWithArt(d)) for (const k of c.custs || []) if (k.artKey && !k.by && !known.has(k.artKey) && !artAll().some(x => x.v.cid === k.cid || (x.s.id === artKey(d.id, c.name) && x.v.used && !x.v.mine && !x.v.cid))){ known.add(k.artKey); const id = artKey(d.id, c.name), i = (n.get(id) || artAll().filter(x => x.s.id === id && x.v.mine).length) + 1; n.set(id, i); artSet(uid(), {o: DS.me.id, a: k.artKey, d: d.id, c: aiFront(c.name), n: i, k: k.mode || "frame", f: "none", q: "Uploaded", t: Date.now(), m: 1, i: k.cid, ...(c.custom && c.custom.cid === k.cid ? {u: 1} : {})}); }
 }
 /* Pictures that only this device has. */
 const artUnsaved = () => artAll().filter(x => x.v.state === "ok" && !x.v.gid && !x.v.lost).length;
@@ -92,16 +116,16 @@ async function picsList(){
 }
 /* The owner's app copies everybody else's custom art into the folder, each picture once (a = its key), on a card or not. Quietly, a few at a time. What they threw away goes to the trash there too. */
 async function friendPics(){
-  const todo = new Map(), me = (DS.me || {}).id, add = (key, deck, card, who) => { if (!todo.has(key)) todo.set(key, {key, deck, card, who}); };
-  for (const d of Object.values(S.decks)) if (!d.deleted && d.owner && !isMine(d)) for (const c of cardsWithArt(d)) for (const k of custList(c)) if (k.artKey) add(k.artKey, d.id, c.name, d.owner);
-  const theirs = Object.values(DS.art || {}).filter(a => a.o && a.o !== me && a.a); for (const a of theirs) if (!a.x){ const o = (S.decks[a.d] || {}).owner; add(a.a, a.d, a.c || "Card", o && o.id === a.o ? o : {id: a.o, name: ((DS.members || {})[a.o] || {}).name || "Friend"}); }
+  const todo = new Map(), me = (DS.me || {}).id, add = (key, deck, card, who, what) => { if (!todo.has(key)) todo.set(key, {key, deck, card, who, what}); };
+  const theirs = Object.values(DS.art || {}).filter(a => a.o && a.o !== me && a.a); for (const a of theirs) if (!a.x){ const o = (S.decks[a.d] || {}).owner; add(a.a, a.d, a.c || "Card", o && o.id === a.o ? o : {id: a.o, name: ((DS.members || {})[a.o] || {}).name || "Friend"}, `${a.m ? "Uploaded" : "Version"} ${a.n || 1}`); }
+  for (const d of Object.values(S.decks)) if (!d.deleted && d.owner && !isMine(d)) for (const c of cardsWithArt(d)) for (const k of custList(c)) if (k.artKey && !k.by) add(k.artKey, d.id, c.name, d.owner);
   if (!todo.size && !theirs.length) return; const have = new Map(), names = new Map(); let page = "";
   do { const j = await driveJson(`${DFILES}?q=${encodeURIComponent("'me' in owners and appProperties has { key='mtg' and value='card' }")}&pageSize=1000&fields=nextPageToken,files(id,trashed,appProperties)${page ? `&pageToken=${page}` : ""}`); for (const f of j.files || []){ const p = f.appProperties || {}; have.set(p.a, f); names.set(p.d + p.c, Math.max(names.get(p.d + p.c) || 0, +p.n || 1)); } page = j.nextPageToken || ""; } while (page);          // (thrown away ones too: they don't come back)
   for (const a of theirs) if (a.x && !todo.has(a.a)){ const f = have.get(a.a); if (f && !f.trashed) await dfetch(`${DFILES}/${f.id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({trashed: true})}); }
   const next = [...todo.values()].filter(x => !have.has(x.key)); let left = 0;
-  for (const {key, deck, card, who} of next.slice(0, 40)){
+  for (const {key, deck, card, who, what} of next.slice(0, 40)){
     const had = IMG.has(key); await needPics([key]); const src = IMG.get(key); if (!src){ left++; continue; } const nm = cutBytes(aiFront(card), 110), id = deck + nm, n = (names.get(id) || 0) + 1, blob = await (await fetch(src)).blob();
-    await driveUpload({name: `${aiFront(card)} ${n}.${blob.type === "image/png" ? "png" : "jpg"}`.replace(/[\/\\:*?"<>|]/g, " "), parents: [await deckDir(deck, who)], appProperties: {mtg: "card", a: key, d: deck, c: nm, n: String(n)}}, blob); names.set(id, n); if (!had && key.startsWith("art_p") && (DS.pics || {})[key]) IMG.delete(key);
+    await driveUpload({name: picName(what || `Picture ${n}`, who.name, deck, blob.type === "image/png"), parents: [await cardDir(card)], appProperties: {mtg: "card", a: key, d: deck, c: nm, n: String(n)}}, blob); names.set(id, n); if (!had && key.startsWith("art_p") && (DS.pics || {})[key]) IMG.delete(key);
   }
   if (next.length > 40 && left < 40) friendSoon();
 }
@@ -113,7 +137,7 @@ async function picsSync(){
   PDRV.busy = true; clearTimeout(PDRV.t); const own = ownLibrary(); let ok = true;
   try {
     await artLoad(); if (!PDRV.art){ const k = await aiKeep.get("artlist"); if (k && k.file === DS.file.id) artMerge(k.art); PDRV.art = true; } if (!PDRV.gone) PDRV.gone = new Set((await aiKeep.get("gone")) || []);
-    if (!PDRV.listed){ await picsList(); if (own){ await ownPicsDir(); if (artAll().some(x => x.v.gid)) await decksHome(); } artNews(); }
+    if (!PDRV.listed){ await picsList(); if (own) await cardsHome(); artNews(); }
     for (const g of [...PDRV.gone]){ try { await dfetch(`${DFILES}/${g}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({trashed: true})}); } catch (e){ if (e.status !== 404 && e.status !== 403) throw e; } PDRV.gone.delete(g); aiKeep.set("gone", [...PDRV.gone]); }
     if (own){
     const marks = !PDRV.old && await ownBackfill();
@@ -142,8 +166,9 @@ async function ownPics(v, chosen){
 /* Once per person: pictures uploaded before there was a folder for them. Gives the folder to mark when they are all there. */
 async function ownBackfill(){
   if (!ownDecks().some(d => cardsWithArt(d).length)) return null;
-  const dir = await personDir(), f = await driveJson(`${DFILES}/${dir}?fields=appProperties`); if (f.appProperties && f.appProperties.old === "1"){ PDRV.old = true; return null; }
+  const dir = await ownPicsDir();
   for (const d of ownDecks()) for (const c of cardsWithArt(d)) for (const k of c.custs || [c.cust]){
+    if (k && (k.by || k.of)) continue;          // taken over from another deck: it is there already
     if (k && k.artKey) await needPics([k.artKey]); const cid = k && (k.cid || k.key), src = k && k.artKey && IMG.get(k.artKey), s = ART.get(artKey(d.id, c.name)); if (!src || (s && s.vers.some(v => v.cid === cid || (v.used && !v.mine && !v.cid)))) continue;
     try { await ownPicAdd(d.id, plainPrint(k.base || c), cid, k.mode || "frame", src, !!c.custom && (c.custom.cid || c.custom.key) === cid); } catch {}
   }
@@ -155,7 +180,7 @@ async function picFetchDrive(id){
   const g = PDRV.files.get(id); if (!g || !picsDriveOn()) return ""; if (g.startsWith("lib:")){ const k = g.slice(4); await needPics([k]); return IMG.get(k) || ""; }
   try { const src = await fileUrl(await (await dfetch(`${DFILES}/${g}?alt=media`)).blob()); return src.startsWith("data:image/") ? src : src.replace(/^data:[^;,]*/, "data:image/jpeg"); } catch { return ""; }
 }
-function picsDriveForget(){ clearTimeout(PDRV.t); clearTimeout(PDRV.ft); Object.assign(PDRV, {dirs: new Map(), files: new Map(), gone: null, again: false, err: "", listed: false, art: false, old: false}); tidied = false; }
+function picsDriveForget(){ clearTimeout(PDRV.t); clearTimeout(PDRV.ft); Object.assign(PDRV, {dirs: new Map(), cards: null, files: new Map(), gone: null, again: false, err: "", listed: false, art: false, old: false}); tidied = false; }
 
 /* ---------- how big it all is, and making room ---------- */
 const libBytes = () => DS.size || [...usedImageKeys()].reduce((a, k) => a + (IMG.get(k) || "").length, 0);

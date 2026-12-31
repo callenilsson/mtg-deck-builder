@@ -9,7 +9,7 @@ const INFO = {
     <li><b>🔒</b> locked final picks</li>
     <li><b>Limit</b> your goal; with your commander, the limits add up to 100</li>
     <li><b>Suggested</b> what decks like yours have on average</li>
-    <li><b>Without lands / All cards</b> the totals with your commander. Tokens aren't part of the 100, so they don't count</li></ul>
+    <li><b>Without lands / All cards</b> the totals with your commander. </li><li><b>Tokens</b> how many lie beside your deck. They aren't part of the 100, so they don't count in the totals</li></ul>
     <p class="tip">The suggested numbers come from EDHREC, a site that collects Commander decks: the theme there that best matches your cards${sg ? ` (now: ${esc(sg.short)})` : ""}, with lands adjusted to your mana curve. <b>Use suggested numbers</b> copies them into your limits.</p>`,
   power: () => `<ul><li><b>Colored numbers</b> how many cards have each color</li>
     <li><b>◆ Game Changers</b> cards on the official list of the strongest Commander cards. Even one makes a deck play at a higher power level.</li></ul>

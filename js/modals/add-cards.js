@@ -153,6 +153,7 @@ function resultHTML(r){
       : `<button class="btn ${main("options")}" data-addto="options" data-i="${i}" title="${more}card pool">+ Pool</button><button class="btn ${main("deck")}" data-addto="deck" data-i="${i}" title="${more}deck">+ Deck</button>`;
     if (canMulti(c)) meta = "Tap the picture for other artworks";
   }
-  return `<div class="rt${have ? " have" : ""}" data-r="${i}" data-have="${esc(JSON.stringify(have))}"><button class="rt-img" data-zoom="${i}" data-img="${esc(sfPic(c.large))}" title="${HOVER.matches ? "" : "Open " + esc(c.name)}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${hlBadges(r)}${tag}${haveHTML(have)}</button>
+  const ours = canMulti(c) ? null : artFor(c)[0];          // the art it will have when you add it
+  return `<div class="rt${have ? " have" : ""}" data-r="${i}" data-have="${esc(JSON.stringify(have))}"><button class="rt-img" data-zoom="${i}" data-img="${esc(ours ? custShow(ours) : sfPic(c.large))}" title="${HOVER.matches ? "" : "Open " + esc(c.name)}"><img src="${esc(ours ? custShow(ours) : c.img)}" alt="${esc(c.name)}" loading="lazy">${hlBadges(r)}${tag}${haveHTML(have)}</button>
     <div class="rt-meta"><b>${esc(c.name)}</b><span class="price${isPricey(c) ? " pricey" : ""}">${priceText(c)}</span>${meta}</div><div class="rt-acts">${acts}</div></div>`;
 }

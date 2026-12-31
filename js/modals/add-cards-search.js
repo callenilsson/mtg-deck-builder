@@ -107,7 +107,7 @@ function addedText(card, zone, extra = ""){
 }
 function setCommander(card, keep){
   const d = cur(); if (!d || guard(d)) return;
-  card = keep ? JSON.parse(JSON.stringify(card)) : plainPrint(card);
+  card = keep ? JSON.parse(JSON.stringify(card)) : withOurArt(card);
   if (A.mode === "partner"){
     d.partner = card;
     d.cards = d.cards.filter(c => c.card.name !== card.name);
