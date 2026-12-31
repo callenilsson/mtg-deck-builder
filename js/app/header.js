@@ -32,13 +32,12 @@ function renderHeader(){
   renderRail(d);
 }
 /* The same buttons sit in the rail (computers, phones held sideways) and in the bar at the bottom (view.js). */
-const QUICK_ACTS = [["add", "Add cards", '<span class="card-plus-ico">+</span>', "Add"],
-  ["play", "Play this deck on a table", '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg>', "Play"],
+const QUICK_ACTS = [["play", "Play this deck on a table", '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg>', "Play"],
   ["sim", "Simulate 5,000 games with this deck", '<svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M6 20v-5M11 20V9M16 20v-8"/><path d="M4 9.5L10 4l5 3.5L20.5 3"/></svg>', "Simulate"],
   ["stats", "Deck stats and odds", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
   ["print", "Print", '<svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>', "Print"],
   ["ai", "Ask AI about this deck", I.sparkle, "AI"]];
-const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act ${k === "add" ? "gold" : ""}" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
+const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
 const decksBtnHTML = cls => `<button class="r-act ${cls || ""}" data-decks title="Everyone’s decks" aria-label="Decks" aria-haspopup="dialog">${I.decks}<small>Decks</small></button>`;
 function renderRail(d){
   const {n, locked, value} = deckTotals(d);
@@ -90,7 +89,6 @@ $("#combo").addEventListener("click", e => {
   }
   const m = e.target.closest("[data-open]"); if (m && findCard(m.dataset.open)) openDetail({kind: "item", uid: m.dataset.open}, m);
 });
-$("#addAny").onclick = () => openAdd("Any", "options");
 function setMini(on){
   if (isCompact() || isPhone()) CMP_OPEN = !on; else { UI.cmdMini = on; saveUI(); }
   const top = $("#top"), done = () => { top.classList.toggle("mini", on); markDock(); applyZoom(); };
@@ -105,7 +103,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && CMP_OPEN &
 document.addEventListener("click", e => {
   const ra = e.target.closest("[data-ract]"); if (!ra) return;
   const k = ra.dataset.ract;
-  if (k === "add") $("#addAny").click(); else if (k === "play") openPlay(); else if (k === "sim") openSim(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
+  if (k === "play") openPlay(); else if (k === "sim") openSim(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
 });
 $("#rail").addEventListener("click", e => {
   if (e.target.closest("#railOpen")){ setMini(false); return; }

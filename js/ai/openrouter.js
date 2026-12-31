@@ -10,6 +10,8 @@ let orList = [];
 const orVals = p => Array.isArray(p) ? p : (p && (p.values || p.enum || p.allowed_values || p.options)) || null;
 /* Does this model take this setting? Not known = only what is sure to work. */
 function orCan(id, what, val){ const m = orList.find(m => m.id === id); if (!m) return what === "aspect_ratio" || (what === "resolution" && /^google\//.test(id)) || (what === "quality" && /^openai\//.test(id)); const p = m.can && m.can[what]; if (!p) return false; const l = orVals(p); return !l || !val || l.includes(val); }
+/* How many pictures it can look at at once. */
+const orMax = id => { const p = ((orList.find(m => m.id === id) || {}).can || {}).input_references; return p && +p.max > 0 ? +p.max : 99; };
 const orName = id => (OR_PICS.find(m => m[0] === id) || [])[1] || String((orList.find(m => m.id === id) || {}).name || id.split("/").pop()).replace(/^[^:]{2,30}: /, "");
 function orProblem(status, body, pic, wait){
   const e = (body && body.error) || {}, m = String(e.message || ""), more = m + JSON.stringify(e.metadata || "");

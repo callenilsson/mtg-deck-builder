@@ -122,14 +122,15 @@ function fitPanelTools(){
   const sides = [...document.querySelectorAll(".panel")].map(panel => ({panel, row: panel.querySelector(".ph-row"), tools: panel.querySelector(".ph-tools")})).filter(x => x.row && x.tools && x.panel.offsetWidth); let two = false;
   const was = sides.map(x => x.panel.className + x.tools.className), tops = sides.map(x => { const sc = x.panel.querySelector(".panel-scroll"); return [sc, sc.scrollTop]; });
   for (const {panel, row, tools} of sides){
-    panel.classList.remove("two", ...ONE); tools.classList.remove(...TIGHT);
+    panel.classList.remove("two", "n3", ...ONE); tools.classList.remove(...TIGHT);
     for (const c of ONE){ if (!over(row)) break; panel.classList.add(c); }
     if (over(row)) two = true;
   }
   // both headings are always equally tall: when one side needs a second row, the other gets it too
   if (two) for (const {panel, tools} of sides){
     panel.classList.remove(...ONE); panel.classList.add("two");
-    const h = panel.querySelector(".ph-row > h2"), meta = panel.querySelector(".ph-meta"); if (h.offsetWidth + meta.scrollWidth + 24 > panel.querySelector(".ph-row").clientWidth) panel.classList.add("n2");          // no room beside the title: it would make a third row
+    const h = panel.querySelector(".ph-row > h2"), meta = panel.querySelector(".ph-meta"), add = panel.querySelector(".ph-add"), room = panel.querySelector(".ph-row").clientWidth; if (h.scrollWidth + add.offsetWidth + 10 > room) panel.classList.add("n3");
+    if (h.scrollWidth + meta.scrollWidth + add.offsetWidth + 34 > panel.querySelector(".ph-row").clientWidth) panel.classList.add("n2");          // no room beside the title: it would make a third row
     for (const c of TIGHT){ if (!over(tools)) break; tools.classList.add(c); }
   }
   // trying it out makes the lists shorter for a moment, and at their end that would move them

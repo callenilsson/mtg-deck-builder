@@ -100,8 +100,12 @@ async function artParts(s, v){
   say(`REQUEST: ${v.ask}`); return parts;
 }
 const artAsk = (s, from, refs) => refs.length ? "Paint what the photo shows as fantasy art for this card." : from === "card" ? "Paint a fresh version of this art: same subject and mood, new details." : from === "none" ? "Paint art that fits this card." : "Make another take on this picture.";
-/* What was said so far, short, for the next picture. Pictures are only mentioned. */
-const artTalk = s => s.msgs.filter(m => m.t && m.r !== "err").slice(-14).map(m => `${m.r === "me" ? "User" : "You"}: ${m.t.replace(/\s+/g, " ").slice(0, 700)}`).join("\n");
+/* All that was said so far, for the next picture. Pictures are only mentioned. Only an endless talk loses its oldest part: the AIs take no more (the line above the text box says so). */
+const TALK_MAX = 24000;
+function artTalk(s){
+  const l = s.msgs.filter(m => m.t && m.r !== "err").map(m => `${m.r === "me" ? "User" : "You"}: ${m.t.replace(/\s+/g, " ")}`); let n = 0, from = l.length; while (from > 0 && n + l[from - 1].length < TALK_MAX) n += l[--from].length + 1;
+  return {text: l.slice(from).join("\n"), cut: from > 0};
+}
 /* The shape to ask for: the closest one the AIs know to the art window (or the whole card). Bigger when it fills the card. */
 function artShape(kind, card, box){
   const [x1, y1, x2, y2] = box || frameOf(card).box, r = kind === "frame" ? (x2 - x1) / (y2 - y1) : 672 / 936, all = ["1:1", "5:4", "4:3", "3:2", "16:9", "4:5", "3:4", "2:3", "9:16"], val = t => { const [a, b] = t.split(":"); return a / b; };
@@ -126,18 +130,38 @@ function artNews(){
 }
 $("#aiPill").onclick = () => openPics();
 
-/* ---------- the page with all pictures ---------- */
-function openPics(){ artLoad(); showScrim("#picsScrim"); picsDraw(true); }
+/* ---------- the page with all pictures ----------
+   Opened from a card ("My pictures") it is for choosing one for that card: picsFor = {s: the card's art, studio: from the AI art window}. */
+let picsFor = null;
+function openPics(to){ picsFor = to || null; artLoad(); picsSync(); showScrim("#picsScrim"); picsDraw(true); }
+/* Any picture for any card: one of another card joins this card's pictures as a copy, then it's the one the AI starts from, or it goes right on the card. */
+async function picTake(s0, v0){
+  const {s, studio} = picsFor, src = await picGet(v0.id); if (!src){ toast("That picture can’t be loaded right now"); return; } let v = v0;
+  if (s !== s0){
+    v = s.vers.find(k => k.copy === v0.id); if (!v){ v = {id: uid(), n: Math.max(0, ...s.vers.filter(k => !k.mine).map(k => k.n || 0)) + 1, copy: v0.id, from: "none", ask: `From ${s0.name.split(" // ")[0]}`, kind: v0.kind, ratio: v0.ratio, size: v0.size, nm: v0.nm, pt: v0.pt, by: v0.by, state: "ok", at: Date.now()}; s.vers.push(v); picKeep(v.id, src); artSave(s); picsSync(); }
+  }
+  picsFor = null; closePics(); if (studio){ openArt(true); asSelect(v.id); if (v.kind === "whole" && s !== s0) s.kind = "full"; asUpdate(); } else await artOnOpen(s, v);
+}
 function picsDraw(fresh){
   const all = [...ART.values()].filter(s => s.vers.length).sort((a, b) => (b.vers.slice(-1)[0].at || 0) - (a.vers.slice(-1)[0].at || 0)), xs = all.flatMap(s => s.vers), busy = AIQ.jobs.size + AIQ.list.length, bad = xs.filter(v => v.state === "err").length;
   const head = `<div class="modal-head"><h2>Pictures</h2><button class="ai-cost" title="Your credit" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
   const tile = (s, v) => `<div class="ap ${v.state}${v.isNew ? " new" : ""}${v.kind === "frame" ? "" : " tall"}" data-s="${esc(s.id)}" data-v="${v.id}"><button class="ap-pic" data-pc="open" title="${esc(v.ask)}">${v.state === "ok" ? `<img alt="" data-pic="${v.id}">` : v.state === "err" ? `<span class="ap-err">${esc(v.err)}</span>` : `<span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span>`}</button>
     <b class="ap-nm"><span>${esc(s.name.split(" // ")[0])}</span>${v.mine ? "<small>uploaded</small>" : ""}${s.deck !== (cur() || {}).id && S.decks[s.deck] ? `<small>${esc(displayName(S.decks[s.deck]))}</small>` : ""}</b><div class="ap-row">${v.state === "ok" ? `<button class="btn sm" data-pc="use">${v.used ? "✓ On the card" : "Use on card"}</button>` : v.state === "err" ? `<button class="btn sm" data-pc="again">Try again</button>` : ""}<button class="icon-btn" data-pc="drop" title="Throw away" aria-label="Throw away">${I.trash}</button></div></div>`;
   const body = !xs.length ? `<p class="ai-none">No pictures yet. Open a card and press <b>AI art</b> or <b>Upload</b>, or ask the deck chat for art on many cards at once.</p>`
-    : `<div class="pics-bar"><span>${[busy && `${busy} being drawn`, xs.filter(v => v.state === "ok").length + " ready", bad && `${bad} didn’t work`].filter(Boolean).join(" · ")}</span>${bad > 1 ? `<button class="btn sm" data-pc="allagain">Try those ${bad} again</button>` : ""}</div>${picsWhere(xs)}`
-    + `<div class="pics">${all.map(s => s.vers.map(v => tile(s, v)).join("")).join("")}</div>`;
+    : `<div class="pics-bar"><span>${[busy && `${busy} being drawn`, xs.filter(v => v.state === "ok").length + " ready", bad && `${bad} didn’t work`].filter(Boolean).join(" · ")}</span>${bad > 1 ? `<button class="btn sm" data-pc="allagain">Try those ${bad} again</button>` : ""}</div>`
+    + `<div class="pics">${all.map(s => s.vers.map(v => tile(s, v)).join("")).join("")}</div>${picsWhere(xs)}`;
+  if (picsFor){ picsPick(all.filter(s => s.vers.some(v => v.state === "ok")), fresh); return; }
   const m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state, v.used, !!v.gid])])) + busy + PDRV.err + picsDriveOn() + Math.round((DS.size || 0) / 1e5); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
   m.innerHTML = `${head}<div class="modal-body">${body}</div>`; m.querySelector(".modal-body").scrollTop = top; m.querySelectorAll(".ai-cost").forEach(aiCost); picFill(m);
+}
+/* Choosing one for a card: its own first, then this deck's, then all others. */
+function picsPick(all, fresh){
+  const {s: to} = picsFor, m = $("#picsModal"), top = fresh ? 0 : m.querySelector(".modal-body")?.scrollTop || 0, sig = "pick" + to.id + JSON.stringify(all.map(s => [s.id, s.vers.map(v => [v.id, v.state])])); if (!fresh && m.dataset.sig === sig) return; m.dataset.sig = sig;
+  const tile = (s, v) => `<div class="ap ok${v.kind === "frame" ? "" : " tall"}" data-s="${esc(s.id)}" data-v="${v.id}"><button class="ap-pic" data-pc="take" title="Use this picture for ${esc(to.name)}"><img alt="" data-pic="${v.id}"></button><b class="ap-nm"><span>${esc(s.name.split(" // ")[0])}</span>${v.mine ? "<small>uploaded</small>" : ""}</b></div>`;
+  const part = (t, l) => { const h = l.flatMap(s => s.vers.filter(v => v.state === "ok" && !(v.copy && all.some(k => k.vers.some(q => q.id === v.copy)) && s !== to)).map(v => tile(s, v))); return h.length ? `<h3 class="pics-h">${t}</h3><div class="pics">${h.join("")}</div>` : ""; };
+  const body = part("This card", all.filter(s => s === to)) + part("This deck", all.filter(s => s !== to && s.deck === to.deck)) + part("Other decks", all.filter(s => s.deck !== to.deck));
+  m.innerHTML = `<div class="modal-head"><h2>My pictures<small>for ${esc(to.name.split(" // ")[0])}</small></h2><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div><div class="modal-body">${body || `<p class="ai-none">No pictures yet. The ones you make with AI or upload are kept here, and you can use them on any card.</p>`}${body ? `<p class="pics-more"><button class="btn sm" data-pc="all">Tidy up all pictures</button></p>` : ""}</div>`;
+  m.querySelector(".modal-body").scrollTop = top; picFill(m);
 }
 /* Where they are, how much room they take, and how to get rid of what you don't need. */
 function picsWhere(xs){
@@ -152,15 +176,18 @@ function picFill(root){ root.querySelectorAll("img[data-pic]:not([src])").forEac
 function picLoad(im){ picGet(im.dataset.pic).then(q => { if (q) im.src = q; else im.replaceWith(Object.assign(document.createElement("span"), {className: "ap-err", textContent: picsDriveOn() || !driveUsable() ? "Can’t be loaded" : "Sign in to see it"})); }); }
 $("#picsModal").addEventListener("click", async e => {
   if (e.target.closest("[data-close]")){ closePics(); return; } const b = e.target.closest("[data-pc]"); if (!b) return; const a = b.dataset.pc;
+  if (a === "all"){ picsFor = null; picsDraw(true); return; }
   if (a === "clear"){ const l = artAll().filter(x => x.v.state === "ok" && !x.v.used && !x.v.mine); confirmTwice([{title: `Throw away ${l.length} pictures?`, text: `Every picture that isn’t on a card.${ownLibrary() ? " They stay in the trash of your Google Drive for 30 days." : ""}`, yes: "Throw away"}], () => l.forEach(x => artDrop(x.s, x.v))); return; }
   if (a === "allagain"){ if (!AI.key){ toast("Open a card’s AI art or the deck chat and connect your key first."); return; } artAll().forEach(({s, v}) => artAgain(s, v)); return; }
   const t = b.closest(".ap"), s = ART.get(t.dataset.s), v = s && verOf(s, t.dataset.v); if (!v) return;
+  if (a === "take"){ if (!picsFor) return; b.disabled = true; await picTake(s, v); b.disabled = false; return; }
   if (a === "drop"){ artDrop(s, v); picsDraw(); return; }
   if (a === "open"){ artGo(s, v); return; }
   if (a === "again"){ if (AI.key) artAgain(s, v); else artGo(s, v); return; }
   if (a === "use" && !v.used){ b.disabled = true; b.textContent = "Saving…"; await artPutOn(s, v); picsDraw(true); }
 });
-function closePics(){ ART.forEach(s => s.vers.forEach(v => { if (v.isNew){ v.isNew = false; artSave(s); } })); $("#picsScrim").hidden = true; artNews(); }
+/* Closed without choosing: back to where you came from. */
+function closePics(){ const back = picsFor && picsFor.studio; picsFor = null; ART.forEach(s => s.vers.forEach(v => { if (v.isNew){ v.isNew = false; artSave(s); } })); $("#picsScrim").hidden = true; artNews(); if (back && V) openArt(true); }
 /* From a picture to its card, with the studio open on it. */
 function artGo(s, v){
   const o = artSpot(s); if (!o){ toast(`${s.name} is no longer in that deck`); return; }
@@ -181,7 +208,8 @@ const artPutOn = (s, v) => artPutP = artPutP.then(async () => {
 /* On the card that is open in the card view; Save changes keeps it. */
 async function artOnOpen(s, v){
   const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return; if (v.kind === "whole" && !v.mine){ V.baked = [v.nm || "", v.pt || ""]; drawArt(); } if (V.own) delete V.own[V.cid];
-  artUsed(s, v); s.vers.forEach(k => { if (k.cid === V.cid) k.cid = null; }); v.cid = V.cid; toast("On the card. Move or zoom it if you like, then press Save changes");
+  artUsed(s, v); s.vers.forEach(k => { if (k.cid === V.cid) k.cid = null; }); v.cid = V.cid; if (V.kind === "add"){ toast("On the card. It’s kept when you add the card"); return; }
+  await saveInPlace(); toast("On the card and saved");
 }
 function artUsed(s, v){ s.vers.forEach(k => { if (!!k.used !== (k === v)) picMark(k, k === v); k.used = k === v; }); v.isNew = false; artSave(s); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ aiAwake = null; artPump(); } });

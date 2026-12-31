@@ -13,6 +13,4 @@
 .icon-btn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid transparent;background:none;color:var(--muted);flex:none}
 .icon-btn:hover{color:var(--fg);background:var(--surface-2);border-color:var(--line)}
 .icon-btn.on{color:var(--gold)}
-.card-plus-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:10px;border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);font-weight:600;white-space:nowrap}
-.card-plus-btn:hover{background:rgba(217,171,79,.24)}
 .card-plus-ico{width:20px;height:27px;border:1.8px solid currentColor;border-radius:3px;display:grid;place-items:center;font-size:16px;line-height:1;font-weight:700;flex:none}

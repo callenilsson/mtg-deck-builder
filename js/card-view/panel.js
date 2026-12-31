@@ -86,6 +86,7 @@ function renderDetailParts(){
         <button class="btn sm on" id="artAI" title="Make new art with AI: talk about it, change this card's art, use your own photos, and go back and forth between versions">${artBtnHTML()}</button>
         <button class="btn sm" id="artUpload" title="Use any picture: a photo, a drawing, AI-made art. You can also drop a picture file on the card.">${I.upload}Upload</button>
         <button class="btn sm" id="artPaste" title="Use the picture you copied in another app">${I.paste}Paste</button>
+        <button class="btn sm" id="artMine" title="Use one of the pictures you made or uploaded before, also from other cards">${I.decks}My pictures</button>
         </div></div>
       ${V.user ? `<div class="ed-row ed-wide"><span class="ed-lbl">Covers</span><div class="ed-btns">
         <div class="seg">${[["frame", "Art window", "Only the picture window; the card's real frame and text stay. Drag the gold corners to fit the window"], ["full", "Full art", "Your picture covers the whole card; the app writes the real name, cost, type and rules text on it"], ["whole", "Finished", "Your picture is a whole card already. A name or power/toughness you type is written over the one in the picture"]].map(([m, l, t]) => `<button data-mode="${m}" class="${V.mode === m ? "on" : ""}" title="${t}">${l}</button>`).join("")}</div>

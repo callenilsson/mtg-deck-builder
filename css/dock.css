@@ -35,7 +35,6 @@ body.dock #top.mini{display:none}
 /* no room for the cloud: a dot on Decks says that something isn't saved yet */
 #dock.k3[data-sync="wait"] .dk-decks::after,#dock.k3[data-sync="bad"] .dk-decks::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
 #dock.k3[data-sync="bad"] .dk-decks::after{background:var(--danger)}
-body.ro [data-ract="add"]{display:none}
 /* phones: the commander panel slides in over the cards, which stay where they are */
 #topScrim{display:none}
 body.drawer #top:not(.mini){position:absolute;grid-column:1/-1;inset:0 auto calc(var(--dockH,0px) / var(--uiz,1)) 0;height:auto;overflow-x:hidden;max-height:none;z-index:40;width:calc(min(360px,100vw - 48px) / var(--uiz));max-width:none;box-shadow:18px 0 50px rgba(0,0,0,.6);animation:drawerIn .22s cubic-bezier(.2,.8,.2,1)}
@@ -75,5 +74,5 @@ body.compact #top.mini .view-seg button:not(.on){display:none}
 /* the bar at the bottom has Decks and the cloud already, and its commander button opens and closes the panel: no second row of buttons in it */
 body.dock .deck-bar{display:none}
 /* no button twice (the owner's wish): what the bar has isn't in the commander panel. Phones have room for Decks and Add only */
-body.dock #addAny,body.dock.dockacts .top-actions{display:none!important}
+body.dock.dockacts .top-actions{display:none!important}
 body.dock .sizes{margin-bottom:0}body.dock #top:not(.mini){padding-bottom:0}

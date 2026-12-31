@@ -1,7 +1,7 @@
 "use strict";
 /* Your customized versions: unsaved state, new version, change base card, remove, use a picture file. */
 function markDirty(){ if (V && !V.dirty){ V.dirty = true; const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart; renderDetailParts(); if (id === "artName2" || id === "artPT2"){ const n = $("#" + id); n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } } }
-function markCust(){ V.custChanged = true; markDirty(); }
+function markCust(){ V.custChanged = true; V.rev = (V.rev || 0) + 1; markDirty(); }
 /* Really changed? A different card in the middle than when it opened, or a new, edited or removed version.
    Swiping around and landing back on the same card is not a change. */
 function isDirty(){

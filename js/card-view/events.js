@@ -68,6 +68,7 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "dFlip"){ V.back = !V.back; renderFlow(); return; }
   if (b.id === "artUpload"){ $("#artFile").click(); return; }
   if (b.id === "artAI"){ openArt(); return; }
+  if (b.id === "artMine"){ openPics({s: artOf(cur().id, V.card)}); return; }
   if (b.id === "artPaste"){
     let f = null; try { for (const it of await navigator.clipboard.read()){ const t = it.types.find(t => t.startsWith("image/")); if (t){ f = await it.getType(t); break; } } }
     catch { toast("This browser doesn’t let the app read what you copied. Save the picture and use Upload."); return; }

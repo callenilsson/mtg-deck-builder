@@ -86,6 +86,12 @@ function renderAddBody(){
     body = `<div class="notice">${all ? `You already have all ${all} of EDHREC’s ${hl.chip.toLowerCase()} for this deck in your deck or pool.` : hl.k === "gc" ? "None of the EDHREC picks for this deck are Game Changers. Nice for a casual table." : `EDHREC has no ${hl.chip.toLowerCase()} for this deck right now.`}</div>`;
   }
   else if (!visible.length) body = `<div class="notice">${A.q.trim() || A.mode !== "cards" ? "No cards match that search." : `EDHREC has no more ${PLURAL[A.bucket].toLowerCase()} to suggest for this deck. Try searching above.`}</div>`;
+  else if (A.q.trim() && A.mode !== "token" && (A.near || visible.some(r => r.out))){
+    // what your colors or the chosen type leave out, in its own part: first when only there the name fits
+    const q = A.q.trim(), inn = visible.filter(r => !r.out), out = visible.filter(r => r.out), best = l => Math.min(9, ...l.map(r => nameRank(r.card, q))), part = l => l.length ? `<div class="results">${l.map(r => resultHTML(r)).join("")}</div>` : "";
+    const outs = out.length ? `<h3 class="res-h">${inn.length ? "Also found, but outside your filter" : "Found, but outside your filter"}</h3>${part(out)}` : "", more = A.more ? `<div class="more"><button class="btn" id="moreBtn">${A.loading ? "Loading…" : "Show more"}</button></div>` : "";
+    body = (A.near ? `<div class="res-h">No card is called exactly that. Did you mean one of these?</div>` : "") + (out.length && best(out) < best(inn) ? outs + (inn.length ? `<h3 class="res-h">Other cards that match</h3>` : "") + part(inn) + more : part(inn) + more + outs);
+  }
   else body = `<div class="results">${visible.map(r => resultHTML(r)).join("")}</div>` + (A.more ? `<div class="more"><button class="btn" id="moreBtn">${A.loading ? "Loading…" : "Show more"}</button></div>` : "");
   $("#addBody").innerHTML = body;
 }
@@ -133,6 +139,7 @@ function resultHTML(r){
   }
   if (A.mode === "token" && r.pairs && r.pairs.length) meta = `${esc(c.pt || "")} · made by ${r.pairs.slice(0, 3).map(esc).join(", ")}${r.pairs.length > 3 ? "…" : ""}`;
   else if (r.pairs && r.pairs.length){ meta += `${meta ? "<br>" : ""}Pairs with ${r.pairs.map(esc).join(", ")}`; tag = `<span class="tag">Combo ×${r.pairs.length + (r.incl != null ? 1 : 0)}</span>`; }
+  if (r.out) meta = `<span class="rt-out">${esc(r.out)}</span>`;
   if (!meta) meta = esc(c.type);
   let acts;
   if (A.mode === "token"){

@@ -29,14 +29,17 @@ async function closeDetail(discard, opts = {}){
   if (f) landFly(f, v); else emptySpot(v, false);
 }
 /* Save without leaving the card view: store it, then carry on from the saved state. */
+/* What you change while it saves isn't in that save: the card stays "unsaved", and a second save waits for the first. */
 async function saveInPlace(){
+  if (V && V.saving){ const w = V; await w.saveP; if (V !== w) return; }
   if (!V || !V.dirty || V.saving) return;
   if (V.rebase) finishRebase();
-  const v = V; v.saving = true;
+  const v = V, rev = v.rev || 0; let done; v.saveP = new Promise(r => { done = r; }); v.saving = true;
   const btn = $("#artSave"); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   await commitView(v);
-  v.saving = false;
+  v.saving = false; done();
   if (V !== v) return;
+  if ((v.rev || 0) !== rev){ renderDetailParts(); return; }
   v.dirty = false; v.custChanged = false; v.removed = false; v.custsRemoved = false; v.startKey = v.selKey;
   renderDetailParts();
 }

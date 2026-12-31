@@ -4,7 +4,7 @@
 function plTableReady(){
   closePanelMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
   const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
-  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = plGrown = 0; PP = null; PD = null; PLT = null; root.classList.remove("tokens-out"); $("#plTokBar").hidden = $("#plLibTools").hidden = true; plPickEnd(); $("#plDiceBtn").classList.toggle("nudge", !UI.playDieDrag);
+  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = plGrown = 0; PP = null; PD = null; PLT = null; clearTimeout(plFanT); root.classList.remove("tokens-out", "fan-on", "fan-fly"); $("#plTokBar").hidden = $("#plLibTools").hidden = true; plPickEnd(); $("#plDiceBtn").classList.toggle("nudge", !UI.playDieDrag);
   $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
   root.classList.remove("opening", "nolib"); return root;
 }
@@ -17,11 +17,10 @@ function openPlay(){
   Object.assign(PCAM, {z: 1, u: 0, v: 0}); plNewGame(d); plMeasure(); plLayout({still: true}); plMarks();
   if (!PL_LAST){ const s = plGameKept(); if (s && s.deck === d.id) PL_LAST = plGameFrom(s, d); }
   const last = PL_LAST && PL_LAST.deck === d.id ? PL_LAST : null; if (!last) PL_LAST = null;
-  const me = PL, a = REDUCED.matches ? null : root.animate([{opacity: 0}, {opacity: 1}], {duration: 620, easing: "ease-out"});
-  const flight = REDUCED.matches ? (hideSpot(PL_SPOTS), Promise.resolve()) : plOpenFlight();
+  const me = PL, flight = REDUCED.matches ? Promise.resolve() : plOpenFlight();
   if (CMP_OPEN && isPhone()) setMini(true);             // phones: the panel you came from slides away behind the table
   flight.then(() => {
-    if (PL !== me || me.closing) return; if (a) a.finish(); (PL.cmdA || []).forEach(x => { try { x.finish(); } catch {} }); PL.cmdA = null;
+    if (PL !== me || me.closing) return; (PL.cmdA || []).forEach(x => { try { x.finish(); } catch {} }); PL.cmdA = null;
     document.body.classList.add("play-full"); $("#app").inert = true; plDeal(); setTimeout(() => { if (PL === me && !me.made) plTokensFind().catch(() => {}); }, 900);
     if (last) plSnack("New game", [["Continue your last game", "lastgame"]]);
   });
@@ -31,21 +30,15 @@ function closePlay(){
   const root = $("#play"), me = PL, played = PL.turn > 1 || PL.z.bf.length || PL.z.gy.length || PL.z.ex.length || PL.undo.length > 0;
   PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plPickEnd(); plTokClose(); plLibToolsHide(); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
   document.body.classList.remove("play-full", "playing"); $("#app").inert = false;
-  const end = layer => {
-    hideSpot(PL_SPOTS, false); for (const k of ["commander", "partner"]) hideSpot(`#cmds [data-cmd="${k}"]`, false);
-    root.hidden = true; root.classList.remove("opening", "nolib"); PLE.forEach(el => { clearTimeout(el._zT); clearTimeout(el._gone); el.remove(); }); PLE.clear(); PLAT.clear(); plDiceClear();
+  const end = (layer, shell = []) => {
+    plClearSpots([]); root.hidden = true; shell.forEach(a => a.cancel()); root.classList.remove("opening", "nolib"); PLE.forEach(el => { clearTimeout(el._zT); clearTimeout(el._gone); el.remove(); }); PLE.clear(); PLAT.clear(); plDiceClear();
     PL = null; plHold = false; if (played){ me.closing = false; me.cmdA = null; PL_LAST = me; } plGameLeft(played ? me : null);
-    if (layer){ const f = layer.animate([{opacity: 1}, {opacity: 0}], {duration: 110, fill: "forwards"}); f.onfinish = f.oncancel = () => layer.remove(); }
+    if (layer){ const f = layer.animate([{opacity: 1}, {opacity: 0}], {duration: 90, fill: "forwards"}); f.onfinish = f.oncancel = () => layer.remove(); }
     if (zoneHidden("deck") && !REDUCED.matches) pulseSide("deck");
   };
-  if (REDUCED.matches || S.active !== me.deck || $("#board").hidden){ end(); return; }
-  const flight = plReturnFlight();
-  $("#plStage").style.visibility = "hidden";                // the flying copies took their places
-  const a = root.animate([{opacity: 1}, {opacity: 0}], {duration: 420, easing: "ease-in-out", fill: "forwards"});
-  flight.then(({layer, flown}) => {
-    const rest = plBoardTiles().filter(t => !flown.has(t.uid)); end(layer); a.cancel(); $("#plStage").style.visibility = "";
-    rest.forEach(t => t.ct.animate([{opacity: 0}, {opacity: 1}], {duration: 180}));
-  });
+  if (REDUCED.matches){ end(); return; }
+  if (S.active !== me.deck || $("#board").hidden){ const a = root.animate([{opacity: 1}, {opacity: 0}], {duration: 220, fill: "forwards"}); a.onfinish = a.oncancel = () => { if (PL === me) end(null, [a]); }; return; }
+  plReturnFlight().then(({layer, shell}) => end(layer, shell));
 }
 function plLastGame(){
   const l = PL_LAST; if (!l || l.deck !== PL.deck) return; const now = PL; plPanelClose(); plHideSnack(); plTokClose(); plSelect(0);
@@ -57,7 +50,7 @@ const PLA = {
   vlife(a){ const [p, n] = a.split(":"); plVsLife(+p, +n); }, vnum: p => PP && PP.kind === "player" && PP.p === +p ? plPanelClose() : plPanelOpen({kind: "player", p: +p}), lastgame: plLastGame,
   keep(){ PL.kept = true; plKeepBar(); setTimeout(() => { if (PL && !PL.closing && !PP && !PD && !DD) plDiceHint(); }, 350); },
   life: a => plVsLife(PL.p, +a), help: () => PP && PP.kind === "help" ? plPanelClose() : plPanelOpen({kind: "help"}), handmenu: () => plHandTools(), tokens: () => plTokToggle(),
-  libmenu: () => plLibTools(), liblook(){ plLibToolsHide(); if (PL.z.lib.length) plPanelOpen({kind: "look"}); else toast("The library is empty"); }, libtop: z => plLibTop(z), tokclose: () => plTokClose(), tokfind: () => plTokFind(),
+  libmenu: () => plLibTools(), liblook(){ plLibToolsHide(); if (PL.z.lib.length) plPanelOpen({kind: "look"}); else toast("The library is empty"); }, libtop: z => plLibTop(z), tokclose: () => plTokClose(), tokfind: () => plTokFind(), tokretry(){ plTokenWeb(true); plPanelRefresh(); }, tokplain: () => plTokTake(plTokOwn(PP.q.trim().replace(/\s*(\d+|\*)\/(\d+|\*)\s*/, " ").trim() || PP.q.trim(), (PP.q.match(/(?:\d+|\*)\/(?:\d+|\*)/) || [""])[0])),
   pile(z){ if (z === "lib") plLibTools(); else if (z === "tk") plTokToggle(); else if (z !== "cz") plPileOpen(z); else if (PL.z.cz.length) plSelect(PL.z.cz[PL.z.cz.length - 1]); },
   panelclose: plPanelClose,
   // the picked card
@@ -93,14 +86,14 @@ $("#play").addEventListener("click", e => {
   const b = e.target.closest("[data-pa]"); if (b && !b.disabled){ const s = b.dataset.pa, i = s.indexOf(":"), k = i < 0 ? s : s.slice(0, i); PLA[k](i < 0 ? undefined : s.slice(i + 1), b.dataset.n); return; }
   if (e.target.closest("#plLook")){ plHide($("#plLook"), "", 130); return; }
   const p = e.target.closest("[data-pick]"); if (p){ const id = +p.dataset.pick; PP.sel.has(id) ? PP.sel.delete(id) : PP.sel.add(id); plPanelRefresh(); return; }
-  const t = e.target.closest("[data-tokadd]"); if (t) plTokOpen(plTokKeep(PP.list[+t.dataset.tokadd]));
+  const t = e.target.closest("[data-tokadd]"); if (t) plTokTake(PP.list[+t.dataset.tokadd], t);
 });
 $("#play").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target;
   const n = f.n.value.trim(); if (!n){ f.n.focus(); return; } const pt = f.pt.value.trim(); f.reset(); if (document.activeElement) document.activeElement.blur();
-  plTokOpen(plTokKeep({id: "own", name: n, pt, type: "Token", text: "", img: "", large: ""}));
+  plTokTake(plTokOwn(n, pt), f);
 });
-$("#play").addEventListener("input", e => { if (e.target.dataset.pq != null){ PP.q = e.target.value; plPanelRefresh(); if (PP.kind === "tokens") plTokenWeb(); } });
+$("#play").addEventListener("input", e => { if (e.target.dataset.pq != null){ PP.q = e.target.value; if (PP.kind === "tokens") plTokenWeb(); plPanelRefresh(); if (PP.kind === "tokens") $("#plPanel .pp-body").scrollTop = 0; } });
 /* While something flies, a tap anywhere finishes it. */
 window.addEventListener("pointerdown", e => { if (PL && PLFX){ e.preventDefault(); e.stopPropagation(); plSkipClick = performance.now() + 400; PLFX.skip(); } }, true);
 let plSkipClick = 0;

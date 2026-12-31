@@ -3,7 +3,6 @@
    Talk only talks (a cent at most); Draw makes pictures, in the background (pictures.js), so you can go on right away. */
 let AS = null, asCount = 1, asOnCard = null, asTalking = null;
 const AS_KINDS = [["frame", "Art window", "Only the picture window is new; the card's real frame and text stay"], ["full", "Full art", "The art covers the whole card and the app writes the real text on it"], ["whole", "All by AI", "The AI makes everything: art, frame and text"]];
-const AS_IDEAS = [["Make it cat themed", "Make this cat themed, but keep the original art as much as possible"], ["Fresh version", "Paint a fresh version of this art: same subject and mood, new details"], ["Darker", "Make it darker and more dramatic"], ["My photo as Magic art", ""]];
 const asName = (s, id) => { const v = verOf(s, id); return id === "card" ? "the card’s art" : id === "none" ? "scratch" : v ? v.mine ? "your picture" : `version ${v.n}` : "the card’s art"; };
 /* It opens on what is on the card now, whole, just as the card view shows it; when that is still the same as last time, on what you had selected. */
 function openArt(keep){
@@ -19,13 +18,13 @@ function asStart(s, v){ s.sel = v ? v.id : "card"; s.shown = v ? v.cid : "card";
 function closeArt(){ $("#artScrim").hidden = true; const s = AS; AS = null; if (s) artSave(s); artNews(); if (V) renderDetailParts(); }
 function asRender(){
   const s = AS, txt = $("#asText")?.value || ""; if (!verOf(s, s.sel) && s.sel !== "none") s.sel = "card";
-  $("#artModal").innerHTML = `<div class="modal-head"><h2>AI art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="ai-cost" title="Your credit" hidden></button><button class="icon-btn" data-as="pics" title="All pictures" aria-label="All pictures">${I.photo}</button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
+  $("#artModal").innerHTML = `<div class="modal-head"><h2>AI art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="ai-cost" title="Your credit" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
     <div class="as-main"><div class="as-left"><div class="as-stage" id="asStage"></div><div class="as-strip" id="asStrip" role="listbox" aria-label="What to start from"></div></div>
     <div class="ai-talk">${AI.key ? `<div class="ai-log" id="asLog" aria-live="polite"></div>
       <div class="ai-bar"><div class="as-kinds seg" role="group" aria-label="What to make">${AS_KINDS.map(([k, l, t]) => `<button data-kind="${k}" title="${t}"><i class="kd kd-${k}"></i>${l}</button>`).join("")}</div><div class="as-row"><p class="as-how" id="asHow"></p><button class="as-opt" data-as="opt" id="asOpt" aria-expanded="false" title="Which AI paints, and how many pictures at once"></button></div><div class="as-pop" id="asPop" hidden></div>
-        <div class="ai-refs" id="asRefs"></div><textarea id="asText" rows="1" aria-label="What should the picture be like?"></textarea>
-        <div class="ai-btns"><button class="icon-btn" data-as="photo" title="Add your own photos for the AI to use" aria-label="Add photos">${I.photo}</button><span class="gap"></span><button class="btn" data-as="talk" title="Only talk about it, nothing is drawn (Enter)"></button><button class="btn primary" data-as="draw" title="Make the picture (Ctrl + Enter)"></button></div></div>`
-    : `<div class="ai-log">${aiKeyHTML("Talk about the art you want, change this card’s art or turn your own photos into Magic art. A picture costs about $0.04 to $0.06.", `<div class="ai-free"><p><b>Or for free, by hand:</b> copy a description of this card, paste it in the Gemini app or ChatGPT, and bring the picture back with <b>Paste</b>.</p><button type="button" class="btn sm" data-as="copy">${I.copy}Copy description</button></div>`)}</div>`}</div></div><input type="file" id="asFile" accept="image/*" multiple hidden>`;
+        <div class="ai-refs" id="asRefs"></div><p class="as-uses" id="asUses"></p><textarea id="asText" rows="1" aria-label="What should the picture be like?"></textarea>
+        <div class="ai-btns"><button class="btn sm" data-as="photo" title="Add your own photos for the AI to use">${I.photo}Photos</button><span class="gap"></span><button class="btn" data-as="talk" title="Only talk about it, nothing is drawn (Enter)"></button><button class="btn primary" data-as="draw" title="Make the picture (Ctrl + Enter)"></button></div></div>`
+    : `<div class="ai-log">${aiKeyHTML("Talk about the art you want, change this card’s art or turn your own photos into Magic art. A picture costs about $0.04 to $0.06.")}</div>`}</div></div><input type="file" id="asFile" accept="image/*" multiple hidden>`;
   if ($("#asText")) $("#asText").value = txt; asModels(); asUpdate(true); const log = $("#asLog"); if (log) log.scrollTop = log.scrollHeight;
   document.querySelectorAll("#artModal .ai-cost").forEach(aiCost); const on = $("#asStrip .on"); if (on) on.scrollIntoView({block: "nearest", inline: "center"});
 }
@@ -40,16 +39,17 @@ const asPut = (el, html, sig = html) => { if (!el || el._sig === sig) return fal
 function asUpdate(){
   const s = AS; if (!s) return; asStage(); const art = sfPic(s.card.art) || s.card.img;
   const tile = (id, inner, label, more = "") => `<button class="as-t${s.sel === id ? " on" : ""}${more}" data-sel="${id}" role="option" aria-selected="${s.sel === id}"><span class="as-th">${inner}</span><small>${label}</small></button>`, strip = $("#asStrip"), n0 = strip._n || 0;
-  if (asPut(strip, tile("card", `<img src="${esc(art)}" alt="">`, "Card’s art") + tile("none", `<b>+</b>`, "From scratch") + s.vers.map(v => tile(v.id, v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`, v.mine ? v.n > 1 ? `Yours ${v.n}` : "Yours" : v.n, `${v.isNew ? " new" : ""}${v.state === "err" ? " err" : ""}`)).join(""))){ picFill(strip); if (s.vers.length > n0 && strip._n != null) strip.scrollTo({left: strip.scrollWidth, behavior: REDUCED.matches ? "auto" : "smooth"}); strip._n = s.vers.length; }
+  if (asPut(strip, tile("card", `<img src="${esc(art)}" alt="">`, "Card’s art") + tile("none", `<b>+</b>`, "From scratch") + `<button class="as-t" data-as="pics" title="Choose one of your pictures, also from other cards"><span class="as-th">${I.decks}</span><small>My pictures</small></button>` + s.vers.map(v => tile(v.id, v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`, v.mine ? v.n > 1 ? `Yours ${v.n}` : "Yours" : v.n, `${v.isNew ? " new" : ""}${v.state === "err" ? " err" : ""}`)).join(""))){ picFill(strip); if (s.vers.length > n0 && strip._n != null) strip.scrollTo({left: strip.scrollWidth, behavior: REDUCED.matches ? "auto" : "smooth"}); strip._n = s.vers.length; }
   const log = $("#asLog"); if (!log) return;
   const bub = m => m.r === "me" ? `<div class="msg me">${(m.refs || []).length ? `<span class="ai-refs">${m.refs.map(r => `<img data-pic="${r}" alt="Your photo">`).join("")}</span>` : ""}${esc(m.t)}</div>${(m.v || []).length ? `<div class="msg pics">${m.v.map(id => verOf(s, id)).filter(Boolean).map(v => `<button class="as-t${s.sel === v.id ? " on" : ""}${v.kind === "frame" ? "" : " tall"}" data-sel="${v.id}" title="Version ${v.n}"><span class="as-th">${v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`}</span></button>`).join("")}</div>` : ""}`
     : m.r === "err" ? `<div class="msg err">${esc(m.t)}</div>` : `<div class="msg ai">${m.t ? aiMD(m.t) : `<span class="ai-dots"><i></i><i></i><i></i></span>`}</div>`;
-  const html = s.msgs.length ? s.msgs.map(bub).join("") : `<div class="ai-hello"><p>You start from the picture that’s selected. <b>Talk</b> to think it through first, <b>Draw</b> when you want to see it.</p><div class="ai-chips">${AS_IDEAS.map(([l], i) => `<button class="chip" data-idea="${i}">${l}</button>`).join("")}</div></div>`;
-  aiFollow(log, () => { if (asPut(log, html)) picFill(log); }); if (asPut($("#asRefs"), s.refs.map(r => `<span class="ai-ref"><img data-pic="${r}" alt="Your photo"><button data-unref="${r}" title="Don’t use this photo" aria-label="Remove photo">×</button></span>`).join(""))) picFill($("#asRefs"));
+  const html = s.msgs.length ? s.msgs.map(bub).join("") : `<div class="ai-hello"><p>You start from the picture that’s selected. <b>Talk</b> to think it through first, <b>Draw</b> when you want to see it.</p></div>`;
+  aiFollow(log, () => { if (asPut(log, html)) picFill(log); }); if (asPut($("#asRefs"), s.refs.map(r => `<span class="ai-ref"><img data-pic="${r}" alt="Your photo"><button data-unref="${r}" title="Don’t use this photo" aria-label="Remove photo">×</button></span>`).join("") + (s.refs.length && s.refs.length < AS_PHOTOS ? `<button class="ai-more" data-as="photo" title="Add more photos" aria-label="Add more photos">+</button>` : ""))) picFill($("#asRefs"));
   document.querySelectorAll("#artModal [data-kind]").forEach(b => b.classList.toggle("on", b.dataset.kind === s.kind));
   const from = artBase(s, s.sel), t = $("#asText"), fw = artIsWhole(s, from, s.kind);
-  asPut($("#asHow"), {frame: "Only the picture window is new. The real frame and text stay.", full: "The art covers the whole card. The app writes the text on it, always right.", whole: "The AI makes the frame and the text too, and it can misspell."}[s.kind] + (fw && s.kind !== "whole" ? " The old frame and text are left out." : "")); t.placeholder = from === "none" ? "Describe a new picture…" : `What should change in ${asName(s, from)}?`; aiGrow(t);
-  asModels(); asPut($('#artModal [data-as="talk"]'), asTalking ? "Stop" : "Talk"); asPut($('#artModal [data-as="draw"]'), `${I.brush}Draw${asCount > 1 ? ` ${asCount}<small>$${(asCount * aiPrice(s.kind)).toFixed(2)}</small>` : ""}`);
+  asPut($("#asHow"), {frame: "Only the picture in the card’s frame is new.", full: "Art over the whole card. The app writes the text.", whole: "The frame and text too. It can misspell."}[s.kind] + (fw && s.kind !== "whole" ? " The old text is left out." : "")); t.placeholder = from === "none" ? "Describe a new picture…" : `What should change in ${asName(s, from)}?`; aiGrow(t);
+  { const talk = artTalk(s), bits = [from === "none" ? "" : asName(s, from), s.refs.length ? `${s.refs.length} photo${s.refs.length === 1 ? "" : "s"}` : "", talk.text ? talk.cut ? "the latest part of your chat" : "your chat" : ""].filter(Boolean); asPut($("#asUses"), `<span>${bits.length ? `The AI uses: <b>${bits.length > 1 ? bits.slice(0, -1).join(", ") + " and " + bits[bits.length - 1] : bits[0]}</b>` : "The AI starts from scratch"}</span>${talk.text ? `<button data-as="forget">Forget chat</button>` : ""}`); }
+  asModels(); asPut($('#artModal [data-as="talk"]'), asTalking ? "Stop" : "Talk"); asPut($('#artModal [data-as="draw"]'), `${I.brush}Draw${asCount > 1 ? ` ${asCount}` : ""}<small>$${(asCount * aiPrice(s.kind)).toFixed(2)}</small>`);
 }
 /* The big picture: the one selected below. On the card = how it will look, drawn by the same code as the real thing. */
 function asStage(){
@@ -58,7 +58,7 @@ function asStage(){
   const pic = base === "none" ? "" : base === "card" ? `<img class="as-pic" src="${esc(on ? sfPic(s.card.large) || s.card.img : sfPic(s.card.art) || s.card.img)}" alt="The card’s art">` : on ? `<canvas class="as-pic" width="1344" height="1872"></canvas>` : `<img class="as-pic" data-pic="${base}" alt="">`;
   const now = v && ok && V && V.hasCust && v.cid && v.cid === V.cid, from = now ? `${v.mine ? "Your picture" : `Version ${v.n}`}, on the card now` : v && !v.mine ? `Version ${v.n}, from ${asName(s, v.from)}${v.by ? ` · ${v.by}` : ""}` : v ? "Your picture" : id === "none" ? "Start from scratch" : "The card’s own art";
   box.innerHTML = `<div class="as-view${ok ? "" : " wait"}">${pic || `<span class="as-empty">${I.brush}</span>`}${v && v.state === "err" ? `<div class="as-over"><p>${esc(v.err)}</p><button class="btn sm" data-as="again">Try again</button></div>` : !ok ? `<div class="as-over"><span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span></div>` : ""}</div>
-    <div class="as-foot"><span class="as-cap" title="${esc(v ? v.ask : "")}">${esc(from)}${ok && v && kind === "whole" && !v.mine ? "<em>Read the text: AI can misspell</em>" : ok && id !== "none" && !UI.asTap ? "<em>Tap the picture to see only the art</em>" : ""}</span>
+    <div class="as-foot"><span class="as-cap" title="${esc(v ? v.ask : "")}">${esc(from)}${ok && v && kind === "whole" && !v.mine ? "<em>Read the text: AI can misspell</em>" : ok && id !== "none" && !UI.asTap ? "<em class=\"tip\">Tap the picture to see only the art</em>" : ""}</span>
       ${v ? `${ok ? `<button class="icon-btn" data-as="save" title="Download this picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" data-as="drop" title="Throw this version away" aria-label="Throw away">${I.trash}</button>` : ""}${ok && v && !now ? `<button class="btn sm primary" data-as="use">Use on card</button>` : ""}</div>`;
   picFill(box); const cv = box.querySelector("canvas"); if (cv) asPreview(cv, verOf(s, base));
 }
@@ -71,8 +71,9 @@ async function asPreview(cv, v){
 }
 function asSelect(id){ const s = AS, v = verOf(s, id); s.sel = id; if (v && !v.mine) s.kind = v.kind; asOnCard = null; asUpdate(); artSave(s); const t = $(`#asStrip [data-sel="${id}"]`); if (t) t.scrollIntoView({block: "nearest", inline: "nearest", behavior: REDUCED.matches ? "auto" : "smooth"}); if (!asOnCard) artNews(); }
 function asDraw(){
+  const need = AS.refs.length + (artBase(AS, AS.sel) === "none" ? 0 : 1), max = orMax(AI.image); if (need > max){ toast(`${orName(AI.image)} takes at most ${max} picture${max === 1 ? "" : "s"}, and this is ${need} with the one you start from. Take away a photo or pick another AI.`); return; }
   const s = AS, t = $("#asText"), said = t.value.trim(), from = artBase(s, s.sel), {ratio, size} = artShape(s.kind, s.card, V && V.box);
-  const talked = s.msgs.length && s.msgs[s.msgs.length - 1].r === "ai", ask = said || (talked ? "Draw what we just agreed on." : artAsk(s, from, s.refs)), talk = artTalk(s);
+  const talked = s.msgs.length && s.msgs[s.msgs.length - 1].r === "ai", ask = said || (talked ? "Draw what we just agreed on." : artAsk(s, from, s.refs)), talk = artTalk(s).text;
   const made = artDraw(s, ask, {from, kind: s.kind, ratio, size, refs: s.refs, n: asCount, talk, nm: V ? V.name.trim() : "", pt: V ? String(V.pt || "").trim() : ""}); s.msgs.push({r: "me", t: said || (talked ? "Draw that" : ask), refs: [...s.refs], v: made.map(v => v.id)});
   s.sel = made[0].id; asOnCard = null; t.value = ""; asUpdate(); const log = $("#asLog"); log.scrollTop = log.scrollHeight; artSave(s);
 }
@@ -80,7 +81,7 @@ async function asTalk(){
   const s = AS, t = $("#asText"), said = t.value.trim(); if (asTalking){ asTalking.abort(); return; } if (!said){ t.focus(); return; }
   const m = {r: "ai", t: ""}, ctl = asTalking = new AbortController(), turns = []; s.msgs.push({r: "me", t: said, refs: s.refs.length ? [...s.refs] : undefined}, m); t.value = ""; asUpdate(); const log = $("#asLog"); log.scrollTop = log.scrollHeight;
   try {
-    for (const k of s.msgs.slice(0, -1).filter(k => k.t && k.r !== "err").slice(-24)){ const role = k.r === "me" ? "user" : "model", text = k.t + (k.v ? ` (${k.v.length} picture${k.v.length > 1 ? "s were" : " was"} drawn)` : ""), last = turns[turns.length - 1]; if (last && last.role === role) last.parts.push({text}); else turns.push({role, parts: [{text}]}); }
+    for (const k of s.msgs.slice(0, -1).filter(k => k.t && k.r !== "err").slice(-200)){ const role = k.r === "me" ? "user" : "model", text = k.t + (k.v ? ` (${k.v.length} picture${k.v.length > 1 ? "s were" : " was"} drawn)` : ""), last = turns[turns.length - 1]; if (last && last.role === role) last.parts.push({text}); else turns.push({role, parts: [{text}]}); }
     if (turns[0] && turns[0].role === "model") turns.shift(); const now = turns[turns.length - 1].parts, from = artBase(s, s.sel), base = await artSrc(s, from, "frame"), c = frontOf(s.card);
     if (base) now.push({text: `(The picture selected now, ${asName(s, from)}:)`}, aiInline(await aiSend(base))); for (const r of s.refs){ const p = await picGet(r); if (p) now.push({text: "(My photo:)"}, aiInline(await aiSend(p))); }
     const r = await aiWords({signal: ctl.signal, contents: turns, onText: x => { m.t = x; if (AS === s) asUpdate(); }, system: `You help someone think up art for a home-made proxy of a Magic: The Gathering card, before it is painted. Card: ${c.name} · ${c.type}${c.pt ? ` · ${c.pt}` : ""}${c.text ? `. Text: ${c.text.replace(/\s+/g, " ").slice(0, 600)}` : ""}.\nBe a warm, imaginative art director. Answer in the user's language, short: two to five sentences or a few bullet points. Give concrete visual ideas (subject, pose, setting, light, colors). Ask at most one question. When an idea is clear, end with one or two sentences saying exactly what would be painted. You can't paint yourself: the user presses Draw, and your conversation is used for it.`});
@@ -88,9 +89,11 @@ async function asTalk(){
   } catch (e){ if (e.name === "AbortError") m.t = m.t || "Stopped."; else { if (!m.t) s.msgs.splice(s.msgs.indexOf(m), 1); s.msgs.push({r: "err", t: e.message}); } }
   if (asTalking === ctl) asTalking = null; artSave(s); if (AS === s) asUpdate();
 }
+const AS_PHOTOS = 10;
 async function asPhotos(files){
-  const s = AS; for (const f of [...files].filter(f => f.type.startsWith("image/")).slice(0, 6)){
-    try { const id = uid(); picKeep(id, await aiSend(await fileUrl(f))); if (s.refs.length >= 6) s.refs.shift(); s.refs.push(id); } catch { toast("That file isn’t a picture this browser can open."); }
+  const s = AS, l = [...files].filter(f => f.type.startsWith("image/")), room = AS_PHOTOS - s.refs.length; if (l.length > room) toast(`At most ${AS_PHOTOS} photos at once${room > 0 ? `, so the first ${room} are used` : ". Press × on one to make room"}`);
+  for (const f of l.slice(0, Math.max(0, room))){
+    try { const id = uid(); picKeep(id, await aiSend(await fileUrl(f))); s.refs.push(id); } catch { toast("That file isn’t a picture this browser can open."); }
   }
   // a photo with nothing made yet: most likely the photo is the subject, not the card's own art
   if (s.refs.length && !s.vers.length && s.sel === "card") s.sel = "none"; if (AS === s){ asUpdate(); artSave(s); $("#asText")?.focus({preventScroll: true}); }
@@ -101,12 +104,11 @@ $("#artModal").addEventListener("click", async e => {
   if (b.dataset.sel){ asSelect(b.dataset.sel); return; }
   if (b.dataset.kind){ s.kind = b.dataset.kind; asOnCard = null; asUpdate(); artSave(s); return; }
   if (b.dataset.unref){ s.refs = s.refs.filter(r => r !== b.dataset.unref); asUpdate(); artSave(s); return; }
-  if (b.dataset.idea){ const t = AS_IDEAS[+b.dataset.idea][1]; if (!t) $("#asFile").click(); else { const x = $("#asText"); x.value = t; asUpdate(); if (HOVER.matches) x.focus(); } return; }
-  if (a === "draw") asDraw(); else if (a === "talk") asTalk(); else if (a === "photo") $("#asFile").click(); else if (a === "pics"){ closeArt(); openPics(); }
+  if (a === "forget"){ if (asTalking) asTalking.abort(); confirmTwice([{title: "Start on a new idea?", text: "The AI remembers everything you’ve written here. If you talked about a dragon and now want a cat, the dragon can sneak into the picture. Forget the chat to start fresh. Your pictures and photos stay.", yes: "Forget chat"}], () => { s.msgs = []; artSave(s); if (AS === s) asUpdate(); }); return; }
+  if (a === "draw") asDraw(); else if (a === "talk") asTalk(); else if (a === "photo") $("#asFile").click(); else if (a === "pics"){ closeArt(); openPics({s, studio: true}); }
   else if (a === "opt") asPop($("#asPop").hidden);
   else if (a === "again") artAgain(s, v); else if (a === "drop"){ if (v.state !== "ok" || v.mine) artDrop(s, v); else confirmTwice([{title: `Throw away version ${v.n}?`, text: "The picture is gone for good. Versions made from it stay.", yes: "Throw away"}], () => artDrop(s, v)); }
   else if (a === "save"){ const l = document.createElement("a"); l.href = await picGet(v.id); l.download = `${slugify(s.name)}-${v.n || "art"}.${l.href.startsWith("data:image/png") ? "png" : "jpg"}`; document.body.appendChild(l); l.click(); l.remove(); }
-  else if (a === "copy") toast(await copyText(artPromptText(s.card)) ? "Copied. Paste it into your AI app, then copy the picture and press Paste here." : "Couldn’t copy automatically in this browser.");
   else if (a === "use"){ closeArt(); artOnOpen(s, v); }
 });
 $("#artModal").addEventListener("submit", e => { e.preventDefault(); aiKeySubmit(e.target, () => { asRender(); if (HOVER.matches) $("#asText").focus(); }); });
@@ -126,7 +128,3 @@ $("#artModal").addEventListener("pointerdown", e => { if ($("#asPop") && !$("#as
 document.addEventListener("paste", e => { if (!AS || !AI.key || $("#artScrim").hidden) return; const f = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/")); if (f.length){ e.preventDefault(); asPhotos(f); } });
 $("#artModal").addEventListener("dragover", e => { if (AI.key) e.preventDefault(); });
 $("#artModal").addEventListener("drop", e => { if (!AS || !AI.key || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); asPhotos(e.dataTransfer.files); });
-/* For another AI app, by hand. */
-const artPromptText = c => `Create a new fantasy illustration for the Magic: The Gathering card "${c.name.split(" // ")[0]}" (${c.type}). `
-  + `What the card does: ${String(c.text).replace(/\s+/g, " ").slice(0, 300)} If I attached an image, keep its subject and composition but reimagine it with fresh detail. `
-  + `Style: detailed painterly fantasy art, dramatic lighting, rich color. No text, no card frame, no border. Landscape format, about 4:3.`;

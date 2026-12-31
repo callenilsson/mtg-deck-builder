@@ -11,6 +11,8 @@ function plPick(e){
   const el = e.target.closest(".pc"), p = plAt(e), R = 88 / 63;
   const card = el && plC(+el.dataset.pc) && {id: +el.dataset.pc, zone: plZoneOf(+el.dataset.pc)}; if (card && !(el._busy > performance.now())) return card;       // (a card still on its way never catches a tap meant for the pile below it)
   for (const k in PG.pile){ const q = PG.pile[k]; if (Math.abs(p.x - q.x) < PG.pw / 2 + 4 && Math.abs(p.y - q.y) < PG.pw * R / 2 + 4) return {id: k === "lib" ? PL.z.lib[0] || 0 : 0, zone: k, pile: true}; }
+  // zoomed out far a card is smaller than a fingertip: the nearest one counts
+  if (!card && PG.bw < 34 && plInBf(p)){ let best = null, far = 18; for (const id of [...PL.z.bf].reverse()){ const q = plBfPos(plC(id)), d = Math.max(0, Math.hypot(q.x - p.x, q.y - p.y) - PG.bw / 2); if (d < far){ far = d; best = id; } } if (best) return {id: best, zone: "bf"}; }
   return card || null;
 }
 /* Which place a card would land in if let go here. */
@@ -66,7 +68,7 @@ function plLift(e){
   const v = plRot({x: p.x - c.x, y: p.y - c.y}, -t.r);
   PD.o = {x: plClamp(0, m.x + v.x / t.s, PG.W0), y: plClamp(0, m.y + v.y / t.s, PG.H0)};
   PD.r = PD.zone === "bf" && k.tap ? 90 : 0; PD.over = null; PD.el = el; PD.host = PD.zone === "bf" ? k.on : 0; PD.mates = PD.zone === "bf" ? plMates(PD.id) : [];
-  el.style.transitionDelay = el._in.style.transitionDelay = ""; el._in.style.transformOrigin = `${PD.o.x}px ${PD.o.y}px`;
+  plWait(el, 0); el._sh.style.transformOrigin = el._in.style.transformOrigin = `${PD.o.x}px ${PD.o.y}px`;
   el.className = "pc drag" + (el._down ? " down" : "") + (PD.r ? " tapped" : ""); el.style.zIndex = 3000;
   $("#play").classList.add("dragging");
   plFollow(e); plLayout(); plMarks();
@@ -77,7 +79,7 @@ function plFollow(e){
   let relay = false;
   if (over !== PD.over){
     relay = over === "hand" || PD.over === "hand"; PD.over = over;
-    PD.s = plDragScale(over) * 1.06 * (over === "bf" && PD.r ? PL_TAP : 1); PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`;
+    PD.s = plDragScale(over) * 1.06 * (over === "bf" && PD.r ? PL_TAP : 1); PD.now = over === "bf" ? PD.r : 0; el._in.style.transform = `rotate(${PD.now}deg) scale(${PD.s})`; plShade(el, PD.now, PD.s, 1);
     document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over"));
     const mark = over === "hand" ? $(plPileOut() ? "#plTokBar" : "#play .pl-handzone") : over === "fan" ? plPileOut() && PD.zone !== PLT.z ? $("#play .pl-handzone") : null : over === "bf" ? null : $(`#plStage [data-pz="${over}"]`); if (mark) mark.classList.add("over");
   }
@@ -114,7 +116,7 @@ function plUp(e, cancel){
   // the card's middle, with the held point still under the finger
   const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, over === "bf" ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
   const f1 = h.r ? PL_TAP : 1, s1 = plDragScale(h.over) * (h.over === "bf" ? f1 : 1), now = mid(s1 * 1.06), at = mid(plZoneScale("bf") * f1);
-  el.classList.add("still"); el._in.style.transformOrigin = ""; plPut(el, {x: now.x, y: now.y, r: h.over === "bf" ? h.r : 0, s: s1 * 1.06}); el._zone = null; el.offsetWidth; el.classList.remove("still", "drag");
+  el.classList.add("still"); el._in.style.transformOrigin = el._sh.style.transformOrigin = ""; plPut(el, {up: 1, x: now.x, y: now.y, r: h.over === "bf" ? h.r : 0, s: s1 * 1.06}); el._zone = null; el.offsetWidth; el.classList.remove("still", "drag");
   $("#play").classList.remove("dragging"); document.querySelectorAll("#plStage .over").forEach(x => x.classList.remove("over")); if (h.link) plLinkMark(0);
   PD = null; plTapped.id = 0; if (plPileOut()) plFanBar();
   if (h.panel){ if (h.born) plPanelClose(); else plPanelShow(true); }

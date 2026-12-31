@@ -38,6 +38,14 @@ for (const s of steps){
   if (s.swipejs){ const pt = await ev(s.swipejs); const steps = 12; await send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: pt.x, y: pt.y}]}); for (let k = 1; k <= steps; k++){ await send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: pt.x + pt.dx * k / steps, y: pt.y + (pt.dy || 0) * k / steps}]}); await sleep(16); } await send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []}); console.log("swiped", JSON.stringify(pt)); }
   // another screen size meanwhile, e.g. a keyboard that takes room: {"size": [w, h]}
   if (s.size) await send("Emulation.setDeviceMetricsOverride", {width: s.size[0], height: s.size[1], deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile});
+  // an animation in slow motion, picture by picture: {film: name, film_js: what starts it, ms: how long it is watched, every: ms between pictures, slow: 12}. Files: name-0000.png (= the ms)
+  if (s.film){
+    const K = s.slow || 12, every = s.every || 40; await send("Animation.enable"); await send("Animation.setPlaybackRate", {playbackRate: 1 / K});
+    await ev(`(() => { if (window.__film) return; const st = window.setTimeout, pn = performance.now.bind(performance), raf = window.requestAnimationFrame; const f = window.__film = {k: 1, base: 0, at: 0, st}; const now = () => f.base + (pn() - f.at) / f.k; f.set = k => { f.base = now(); f.at = pn(); f.k = k; }; f.at = f.base = pn(); performance.now = now; window.setTimeout = (g, ms, ...a) => st(g, (ms || 0) * f.k, ...a); window.requestAnimationFrame = g => raf(() => g(now())); })(); __film.set(${K});`);
+    await send("Runtime.evaluate", {expression: s.film_js}); const t0 = Date.now(); let last = -1e9;
+    for (;;){ const t = (Date.now() - t0) / K; if (t > (s.ms || 1000)) break; if (t - last < every){ await sleep(4); continue; } last = t; await shot(`${s.film}-${String(Math.round(t)).padStart(4, "0")}`); }
+    await ev("__film.set(1)"); await send("Animation.setPlaybackRate", {playbackRate: 1});
+  }
   if (s.wait) await sleep(s.wait);
   if (s.shot) await shot(s.shot + (mobile ? "-m" : ""));
 }

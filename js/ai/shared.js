@@ -27,7 +27,7 @@ const aiKeyHTML = (lead, after = "") => `<form class="ai-key">
   ${orFailed ? `<div class="ai-back"><p class="ai-small">If the login doesn’t work: make a key on <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter’s own page ↗</a> and paste it here.</p>
     <input class="ai-user" type="text" name="username" autocomplete="username" value="OpenRouter key" tabindex="-1" aria-hidden="true" readonly>
     <div class="ai-key-row"><input type="password" name="password" autocomplete="current-password" placeholder="Paste your key" aria-label="Your OpenRouter key" autocapitalize="off" spellcheck="false"><button class="btn">Connect</button></div></div>` : ""}
-  <p class="ai-small">OpenRouter gives you many AIs with one account, like GPT Image and Nano Banana. You log in on its page, come right back, and pay only for what you use. Everyone connects their own account, and the app forgets the login when it closes.</p>
+  <p class="ai-small">One account for many AIs. You log in on its page, come right back, and pay only for what you use. The app forgets the login when it closes.</p>
   ${after}</form>`;
 /* The form is the same everywhere; `then` runs once the key works. */
 async function aiKeySubmit(form, then){

@@ -10,12 +10,18 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 /* cards: .pc places, .pc-in turns and sizes, .pc-f flips */
 .pc{position:absolute;left:0;top:0;width:var(--w0);height:var(--h0);transition:transform .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .pc-in{width:100%;height:100%;pointer-events:auto;cursor:grab;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-.pc.still,.pc.still .pc-in,.pc.drag{transition:none!important}
+/* its shadow: soft on every side, drawn once and then only moved, turned and faded; higher up it is wider and softer (::after). Stacked cards: only the top one throws a full one (.low) */
+.pc-sh{position:absolute;inset:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.pc-sh::before,.pc-sh::after{content:"";position:absolute;transition:opacity .2s}
+.pc-sh::before{--b:calc(var(--w0) * .042);inset:var(--b);border-radius:4.6%/3.3%;background:rgba(0,0,0,.62);box-shadow:0 0 calc(var(--b) * 2) var(--b) rgba(0,0,0,.62)}
+.pc-sh::after{--b:calc(var(--w0) * .085);inset:var(--b);border-radius:8%/6%;background:rgba(0,0,0,.5);box-shadow:0 0 calc(var(--b) * 2) var(--b) rgba(0,0,0,.5);opacity:0}
+.pc:is(.drag,.grown,.lift) .pc-sh::before{opacity:0}.pc:is(.drag,.grown,.lift) .pc-sh::after{opacity:1}
+.pc.low .pc-sh{opacity:0}
+.pc.still,.pc.still .pc-in,.pc.still .pc-sh,.pc.drag{transition:none!important}
 .pc.drag{will-change:transform}
-.pc.drag .pc-in{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.pc.drag :is(.pc-in,.pc-sh){transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 #play.dragging,#play.dragging *{cursor:grabbing!important}
-.pc-f{position:relative;width:100%;height:100%;border-radius:4.6%/3.3%;box-shadow:0 2px 7px rgba(0,0,0,.5);transition:box-shadow .15s}
-.pc.drag .pc-f{box-shadow:0 20px 36px rgba(0,0,0,.6)}
+.pc-f{position:relative;width:100%;height:100%;border-radius:4.6%/3.3%;transition:box-shadow .15s}
 .pc-face,.pc-back,.pf-f,.pf-b{position:absolute;inset:0;border-radius:4.6%/3.3%;overflow:hidden}
 .pc-face{background:linear-gradient(160deg,#2a3150,#1a1e30)}
 .pc-face img,.pf-f>img,.lk-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -26,10 +32,10 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pc-back{opacity:0}.pc.down .pc-back{opacity:1}
 .pc:is(.in-hand,.in-fan,.in-cz){--ks:var(--ku)}
 .pc.grown{--ks:var(--ku)}
-.pc.quick,.pc.quick .pc-in{transition-duration:.16s}
-.pc.grown .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold),0 calc(18px * var(--ks)) calc(44px * var(--ks)) rgba(0,0,0,.7)!important}
+.pc.quick,.pc.quick :is(.pc-in,.pc-sh){transition-duration:.16s}
+.pc.grown .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold)!important}
 .pc.grown .pc-face::after{opacity:0!important}
-.pc.sel .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold),0 8px 20px rgba(0,0,0,.55)}
+.pc.sel .pc-f{box-shadow:0 0 0 calc(2px * var(--ks)) var(--gold)}
 @media (hover:hover){.pc:is(.in-hand,.in-fan):hover{z-index:695!important}.pc:is(.in-hand,.in-fan):not(.sel):hover .pc-f{transform:translateY(-7%)} .pc-f{transition:box-shadow .15s,transform .15s}}
 /* the commander's tax */
 .pc.in-cz .pc-f[data-tax]:not([data-tax=""])::after{content:attr(data-tax);position:absolute;right:-6%;top:-5%;padding:.1em .38em;border-radius:99px;background:var(--gold);color:#1b1407;font:800 calc(12px * var(--ks3))/1.3 Inter,system-ui,sans-serif}
@@ -57,10 +63,15 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-floor{position:absolute;z-index:470;background:#0d0f17;pointer-events:none}
 .pl-handzone{z-index:471}
 /* a long row of tokens or graveyard cards slides in under the corner with life and piles, never over it */
-.pl-side{display:none;position:absolute;z-index:700;background:#0d0f17;box-shadow:-8px 0 12px #0d0f17;pointer-events:none}
-#play:not([data-mode="port"]).tokens-out .pl-side{display:block}
-#play:not([data-mode="port"]).tokens-out :is(.pl-game,.pl-pile){z-index:701}
-#play:not([data-mode="port"]).tokens-out .pc:is(.in-gy,.in-ex,.in-cz):not(.grown){z-index:702!important}
+.pl-side{display:none;position:absolute;z-index:700;background:#0d0f17;pointer-events:none}
+.pl-side::before{content:"";position:absolute;inset:0 100% 0 -16px;background:linear-gradient(90deg,transparent,#0d0f17);opacity:0;transition:opacity .22s}
+#play.tokens-out .pl-side::before{opacity:1}
+/* (.fan-on: from the moment a pile opens until its cards are back) */
+#play:not([data-mode="port"]).fan-on .pl-side{display:block}
+#play:not([data-mode="port"]).fan-on :is(.pl-game,.pl-pile){z-index:701}
+#play:not([data-mode="port"]).fan-on .pc:is(.in-gy,.in-ex,.in-cz):not(.grown):not(.fly){z-index:702!important}
+/* while they fly: the pile they come out of and the buttons under them stay in front, from the first moment to the last */
+#play.fan-fly .pl-pile.src,#play.fan-fly .pl-tokbar{z-index:1000}
 .pl-pile{position:absolute;z-index:475}
 /* the library's own menu */
 .lib-more{position:absolute;z-index:3;right:calc(-9px * var(--plz));top:calc(-9px * var(--plz));width:calc(27px * var(--plz));height:calc(27px * var(--plz));padding:0;border-radius:50%;border:1px solid var(--gold-line);background:#1b2036;color:var(--gold);display:grid;place-items:center;box-shadow:0 2px 7px rgba(0,0,0,.55)}
@@ -365,13 +376,15 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pp-search input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--fg);font-size:16px;user-select:text;-webkit-user-select:text}
 .pb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(74px,21%,122px),1fr));gap:9px}
 [data-at="side"] .pb-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}      /* phones sideways: low, so smaller cards */
-/* tokens on a phone: one row; slide it sideways, pull one up out of it */
-.tk-row{display:flex;gap:10px;margin:0 -14px;padding:2px 14px 10px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
-.tk-row::-webkit-scrollbar{display:none}
-.tk-row .pb{flex:none;width:min(calc(112px * var(--plz)),30vw)}
-.k-tokens .pp-search{margin:12px 0 0}
-.k-tokens .cn-own{margin:8px 0 2px}
-.k-tokens[data-at="pop"]{width:calc(420px * var(--plz));max-height:min(560px,calc(100% - 16px))}
+/* finding any token: the search stays at the top, your own at the bottom, the list between them */
+.pl-panel.k-tokens[data-at="sheet"]{height:72%}
+.pl-panel.k-tokens[data-at="pop"]{width:calc(470px * var(--plz));height:min(620px,calc(100% - 16px))}
+.k-tokens .pp-body{padding-top:12px}
+.k-tokens h3:first-child{margin-top:0}
+.k-tokens .cn-own{margin:0;flex-wrap:nowrap}
+.k-tokens .pp-empty .btn{margin-left:6px;vertical-align:middle}
+.pb.sk{animation:pb-wait 1.1s ease-in-out infinite alternate}
+@keyframes pb-wait{from{opacity:.75}to{opacity:.35}}
 .pb{position:relative;aspect-ratio:63/88;padding:0;border:0;border-radius:4.6%/3.3%;overflow:hidden;background:linear-gradient(160deg,#2a3150,#1a1e30);-webkit-touch-callout:none}
 .pb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .pb-n{position:absolute;inset:0;display:grid;place-items:center;padding:6px;font-size:11px;font-weight:600;color:var(--fg)}
@@ -393,11 +406,14 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pl-fly{position:fixed;inset:0;z-index:460;perspective:1200px;pointer-events:none;overflow:hidden}
 .pf{position:absolute;transform-style:preserve-3d;will-change:transform}
 .pf-f,.pf-b{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.pf-b{transform:rotateY(180deg);box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.pf-b{transform:rotateY(180deg)}
+.pf-f,.pf-b{box-shadow:1px 2px 5px rgba(0,0,0,.4)}
+.pf.flat :is(.pf-f,.pf-b){box-shadow:none}          /* (a whole pile of them: no black edge) */
+.pf-dim{position:absolute;inset:0;border-radius:4.6%/3.3%;background:#070912}
 .pf-f.pf-b{transform:none}
 .pf-f{overflow:visible}
 .pf-f>img{border-radius:4.6%/3.3%}
-.pf-f>.cw{width:100%}
+.pf-f>.cw{position:absolute;inset:0;width:100%}
 /* Play next to Test hand, two by two, in the commander panel */
   .top-actions .btn{flex-basis:calc(50% - 6px)}
 #playBtn svg.i{color:var(--gold)}

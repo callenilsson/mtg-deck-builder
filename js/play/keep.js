@@ -34,7 +34,7 @@ function plComeBack(){
   const s = plGameKept(), d = s && s.open && S.decks[s.deck]; if (!d || d.deleted || !d.commander) return; const g = plGameFrom(s, d); if (!g) return;
   if (S.active !== d.id){ S.active = d.id; save(false); render(); }
   const root = plTableReady(); root.hidden = false; document.body.classList.add("playing", "play-full"); $("#app").inert = true; if (CMP_OPEN && isPhone()) setMini(true);
-  PL = g; plHold = false; Object.assign(PCAM, s.cam || {z: 1, u: 0, v: 0}); plMeasure(); plLayout({still: true}); plMarks(); hideSpot(PL_SPOTS);
+  PL = g; plHold = false; Object.assign(PCAM, s.cam || {z: 1, u: 0, v: 0}); plMeasure(); plLayout({still: true}); plMarks();
   toast("Your game is back"); setTimeout(() => { if (PL === g && !g.made) plTokensFind().catch(() => {}); }, 900);
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") plGameSave(); });
