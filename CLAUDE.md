@@ -19,7 +19,7 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
   content itself (e.g. picks in Add cards), and fetch it only when that view actually needs it.
   Reuse caches (EDHREC pages, prices for 3 days, card data) and keep Scryfall under its rate limit.
 - Keep things simple. No backups (git is the history). No GitHub Actions. No extra services.
-- Tests live in `dev/tests` (never only in a scratch folder: those get wiped).
+- Tests live in `dev/tests` (never only in a scratch folder: those get wiped); run them all together with `node dev/run-tests.mjs`.
 
 ## Screens it must work on (test these after layout changes)
 | Device | Size (CSS px) | Notes |
@@ -95,9 +95,9 @@ AI (OpenRouter, straight from the browser with the user's own account; there is 
 - The studio (button "AI art") opens on what is on the card now, shown as the whole card (`asStart`, `s.shown`), and that is what the AI starts from. From a picture that already is a whole card (or a borderless print, `artIsWhole`)
   the first choice is Full art: the AI leaves frame and text out and the app writes the text. On "whole" pictures a typed name / power-toughness is written over (`V.baked` = what the AI already wrote into it).
 - Above the text box stands everything the AI gets, as pictures (`#asRefs`, `asGets`): Start, the added ones with their numbers and names, Your chat (× = Forget chat); beside "The AI uses" always the two buttons Add artworks (existing ones, several at once) and Upload, equally clear (the owner's wish). The empty text box says how to refer to them. The whole chat goes along (`artTalk`, only cut above `TALK_MAX`, and then the line says so); at most `AS_PHOTOS` photos; photos stay on the device (the owner's choice), what is made or uploaded for a card goes to Drive. No suggestion buttons here (removed by the owner).
-- The row under the big picture: Card's art (and other printings you chose, `s.starts`), Other art, From scratch, a line, then the versions with the newest first ("Version 3", "Uploaded", ✓ = on the card now), Clean up at the end from three versions (`asTidy`). Under the big picture stands what was asked for; no renaming on purpose.
+- The row under the big picture: Card's art, From scratch, a line, then the versions with the newest first ("Version 3", "Uploaded", ✓ = on the card now), Clean up at the end from three versions (`asTidy`). No "Other art" there any more (removed with the owner: it did nearly the same as Add artworks; what you start from is on the left, what the AI looks at on the right). Under the big picture stands what was asked for; no renaming on purpose.
 - Add pictures (`picsFor.add`): extra pictures for the AI, several at once: other printings ("p:" + id in `s.pr`, never stored as a picture), any of my pictures, uploads. They are numbered, and the prompt says which is which (START PICTURE, PICTURE 1…).
-- My pictures (`openPics({s, studio})`, `picTake`): every picture can be used on every card; one from another card joins as a copy (`v.copy`). It stands with Card's art and From scratch in the studio, and beside Upload and Paste on the card. "Use on card" also saves (the owner's wish: fewer steps). The page with all pictures has the storage at the bottom.
+- My pictures (`openPics({s})` on the card, `openPics({s, add: []})` = Add artworks; `picTake`): every picture can be used on every card; one from another card joins as a copy (`v.copy`). It stands beside Upload on the card. "Use on card" also saves (the owner's wish: fewer steps). The page with all pictures has the storage at the bottom.
   Test: dev/tests/ai-buttons.json presses every button of these windows like a finger would; add new buttons there.
 - Custom art belongs to the card, for everybody and in every deck (reuse.js; the owner's rule: no pop-up, it just shows): a card you add gets the art somebody already made for it (`withOurArt`; your own decks first, the newest; not on cards you play many of),
   and the card view shows everybody's versions beside the printings (`lentSlots`: `slot.lent` until chosen or changed, then this card gets its own copy with `of` = where from and `by` = whose, so it is never stored twice). The other deck never changes. A gold "Your art" button under the flow leads there.
@@ -176,24 +176,17 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 ```
 
 ## Testing
-- `STEPS=dev/tests/sweep.json dev/test.sh /tmp/t W H [mobile]` — opens every window, checks it fits, and
-  checks the headings and rails at every interface size. `dev/tests/anim.json` — card view open/close
-  (no jumps, no blank or doubled frames, board spot empty while open).
-- `dev/tests/duplicates.json`: adding cards you already have (`fake-scryfall.js` stands in for Scryfall and EDHREC: load it first in any test that needs them).
-- `dev/tests/no-scroll.json`: moving, locking, dragging or removing cards never scrolls either side (board.js `HOLD`; only adding a card scrolls to it).
-- `dev/tests/views.json`: hiding either side, the dock and rail at every interface size, the Decks window (all lines must be "ok:").
-- Several runs at once: give each its own `PORT=` and output folder.
+- **`node dev/run-tests.mjs`** before every publish: runs only the tests that belong to the files you changed (the table `T` at its top says which), six at once, and says only what failed. Usually under a minute; `all` takes about three.
+  `node dev/run-tests.mjs play views` runs just those. What fails is tried once more alone. Never run the tests one by one; one round at the end is enough, not after every little change (the owner found publishing too slow).
+  `all` only after big changes (core/, loading, a new way of storing). A change that is only a word, a color or a size: look at one screenshot, the general sweep is enough (`node dev/run-tests.mjs sweep`).
+- A new test: a file in dev/tests + its line in `T`. It must print lines "ok: …" / "FAIL: …"; wait for a state (`until`), not for a fixed time. A new button of an AI window goes into ai-buttons.
+- What they cover: `sweep` every window fits, and headings, rails and dock at every interface size · `views` hiding a side, dock, rail, Decks window · `jump` the card types row and table · `no-scroll` moving cards never scrolls · `duplicates`, `search`, `keyboard` Add cards ·
+  `anim`, `look`, `pictures`, `card-pics` card view and pictures · `reuse` custom art in every deck · `ai`, `ai-buttons`, `openrouter`, `ai-drive` the AI windows and Drive folders · `sim` · `play`, `versus`, `keep` the Play table · `sync`, `entry`, `races` saving and sign-in.
+- Saving, merging or sign-in changed: also `PORT=9711 dev/races.sh /tmp/r 6` by itself, twice.
+- The decks in every test are made by dev/test-decks.py: drawn pictures (no internet in the sandbox), invented people. `fake-scryfall.js` and `fake-openrouter.js` stand in for the real ones: load them first.
+- Looking at things: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs; see dev/cdp.mjs), run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs. Several at once: own `PORT=` and folder each.
 - Animations in slow motion, picture by picture: a step `{"film": "open", "film_js": "openPlay()", "ms": 1300, "every": 50}` saves `open-0000.png`, … (the number = ms). Look at every one.
-- Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
-  dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
-- `dev/tests/sim.json`: Simulate against exact odds, and its window.
-- `dev/tests/keyboard.json` (phone size): windows stay open when the keyboard moves them; Add cards comes back after a restart (`addKeep`, this tab only); typing never starts Google's sign-in renewal.
-- `dev/tests/keep.json`: the game comes back after a restart. `dev/races.sh`: the saving stress test.
-- `dev/tests/play.json` — the Play table: every gesture, no card lost or doubled, mulligan / restart / undo, all interface sizes,
-  the board exactly as before after leaving, the deck unchanged. Must print only "ok:" lines.
-- Sync safety: `[{"jsfile":"dev/tests/merge.js","log":"m"},{"jsfile":"dev/tests/outbox.js","log":"o"},{"jsfile":"dev/tests/drive-safety.js","log":"d"}]` must print only "ok:" lines (drive-safety fakes Google Drive).
-- Test decks: `dev/fixtures/decks.json` (embedded into a copy of the page; background price refresh off).
-- Run the sweep on a phone size and a desktop size after any layout change; all sizes for big ones.
+- Does something lag? Steps `{"cpu": 6}` (a processor six times slower) and `{"work": "name", "work_js": "…"}` (how much drawing work it took): compare before and after.
 
 ## Pictures
 - Pictures on cards (drive/card-pics.js). Never store what the internet has: a customized card is drawn again on every device (`drawCust`) from the official card, the user's own picture and the settings;

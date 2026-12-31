@@ -16,7 +16,7 @@ t = t.replace('<head>', '<head>' + own, 1); i = t.index('<script src="js/app/mai
 open(p, 'w', encoding='utf-8').write(t[:i] + '<script>window.dfetch = (p, o) => parent["drive_" + C_[0]](p, o); window.initGoogle = () => {}; if (typeof keptSign === "undefined"){ window.signedInAs = u => { DS.user = u; DS.me = LAST_ME = {id: u.permissionId, name: u.displayName}; }; window.keptSign = {save(){}}; setTimeout(() => { const n = C_[0]; DS.token = "t"; DS.exp = Date.now() + 3500e3; signedInAs(parent.eval("USERS")[n]); if (DS.file) driveSync(false); }, 0); }</script>' + t[i:])
 PY
 (cd "$OUT/site" && exec "$PY" -m http.server "$WEB" >/dev/null 2>&1) & WS=$!
-"$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir="$OUT/prof" --remote-debugging-port="$PORT" about:blank >/dev/null 2>&1 & CH=$!; sleep 4
+"$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir="$OUT/prof" --remote-debugging-port="$PORT" about:blank >/dev/null 2>&1 & CH=$!; sleep 1
 echo '[{"wait":500},{"js":"run().catch(e => \"FAIL: crashed \" + e.stack)","log":"races"}]' > "$OUT/steps.json"
 (cd "$OUT" && timeout 550 node "$HERE/cdp.mjs" "$PORT" "http://localhost:$WEB/races.html?rounds=$ROUNDS" "$OUT" 1200 800) || true
 kill $CH $WS 2>/dev/null; wait $CH $WS 2>/dev/null || true

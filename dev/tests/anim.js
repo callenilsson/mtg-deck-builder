@@ -13,5 +13,6 @@
   }
   requestClose(); await new Promise(r => setTimeout(r, 1500));
   const back = getComputedStyle(document.querySelector(`#board .cw[data-uid="${uid}"] .ct`)).visibility;
-  return {jumps, blankFrames: blank, doubleFrames: both, spotShownWhileOpen: spotShown, spotAfterClose: back, ms: Math.round(performance.now() - t0)};
+  const ok = (w, c, i) => (c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + i);
+  return [ok("no card jumps", !jumps, jumps), ok("the card is never missing", blank <= 1, blank), ok("nor there twice", both <= 1, both), ok("its place on the board is empty while it's open", !spotShown, spotShown), ok("and it is back afterwards", back === "visible", back)].join("\n");
 })()

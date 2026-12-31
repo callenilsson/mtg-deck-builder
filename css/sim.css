@@ -37,3 +37,6 @@
 /* a big interface on a small screen */
 .simm .modal-body{container-type:inline-size;container-name:sim}
 @container sim (max-width:290px){.sm-big{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-t td:first-child{white-space:normal;font-size:12px}.sm-t{font-size:11.5px}.sm-turn{grid-template-columns:16px minmax(0,1fr);gap:4px 8px}.sm-turn small{grid-column:2;text-align:left}.sm-turn br{display:none}.sm-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.sm-find .op-d b{font-size:12px}.sm-find .op-d small{font-size:9.5px}.sm-bars{gap:3px}.sm-col .cv-n{font-size:9.5px}.sm-cols .viz-h{flex-wrap:wrap}}
+
+/* very large interface on a phone: the heading takes two lines, Close always stays in sight */
+.sm-head{flex-wrap:wrap}.sm-head .icon-btn{margin-left:auto}

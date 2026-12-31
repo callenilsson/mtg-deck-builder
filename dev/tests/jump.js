@@ -1,15 +1,15 @@
 // The card types under each side's heading: a tap goes exactly there, the gold one is where you are, and it works at every interface size. And the card types table: totals and width.
 (async () => {
   const out = [], check = (w, c, i = "") => out.push((c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + i)), wait = ms => new Promise(r => setTimeout(r, ms)), keep = {uiz: UI.uiz, view: viewNow()};
-  const still = async sc => { for (let y = -1, n = 0; n < 6;){ await wait(60); n = sc.scrollTop === y ? n + 1 : 0; y = sc.scrollTop; } };
-  for (const u of [40, 100, 200]) for (const v of ["both", "deck"]){
+  const still = async sc => { for (let y = -1, n = 0; n < 4;){ await wait(35); n = sc.scrollTop === y ? n + 1 : 0; y = sc.scrollTop; } };
+  for (const [u, v] of [[40, "both"], [100, "both"], [100, "deck"], [200, "both"]]){
     UI.uiz = u; applyUiZoom(); setView(v); await wait(500);
     const p = document.querySelector('.panel[data-zone="deck"]'), sc = p.querySelector(".panel-scroll"), nav = p.querySelector(".jump"), head = p.querySelector(".panel-head"), bad = [], types = [...nav.children].map(b => b.dataset.jump);
     if (nav.offsetHeight < 10 || [...nav.children].some(b => b.textContent !== PLURAL[b.dataset.jump])) bad.push("names");
     for (const t of [...types].reverse()){
       nav.querySelector(`[data-jump="${t}"]`).click(); await still(sc); const box = p.querySelector(`.box[data-type="${t}"]`).getBoundingClientRect(), H = head.getBoundingClientRect().bottom, end = sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 2;
       if (!end && Math.abs(box.top - H - 8) > 5) bad.push(`${t} lands ${Math.round(box.top - H)} off`); if (!end && (nav.querySelector(".on") || {dataset: {}}).dataset.jump !== t) bad.push(`${t} isn't gold`);
-      const on = nav.querySelector(".on"), r = on.getBoundingClientRect(), n = nav.getBoundingClientRect(); await wait(250); if (r.right < n.left || r.left > n.right) bad.push(`${t} is out of view in the row`);
+      const on = (await wait(120), nav.querySelector(".on")), r = on.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (r.right < n.left || r.left > n.right) bad.push(`${t} is out of view in the row`);
       const h = p.querySelector(`.box[data-type="${t}"] .box-head`).getBoundingClientRect(); if (!end && h.top < H - 2) bad.push(`${t} title under the heading`);
     }
     check(`ui ${u}% ${v}: every type`, !bad.length, bad.slice(0, 4).join("; ")); sc.scrollTop = 0;

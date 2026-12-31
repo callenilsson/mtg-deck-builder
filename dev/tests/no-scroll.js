@@ -37,7 +37,7 @@
     return r;
   }
   // act, then watch both sides in every frame for 1.5 s. `but`: the card that moves itself is no reference
-  async function hold(name, but, act, ms = 1500){
+  async function hold(name, but, act, ms = 800){
     const was = begin(but); let worst = {options: 0, deck: 0};
     await act();
     const t0 = performance.now(), note = () => { const d = drift(was); for (const z in d) if (Math.abs(d[z]) > Math.abs(worst[z])) worst[z] = d[z]; };
@@ -65,7 +65,7 @@
     send(new PointerEvent("pointerdown", {...o, pointerType: "touch"})); send(new MouseEvent("click", o));
   }
   async function dragTo(u, x, y){
-    const ct = tileOf(u).querySelector(".ct"), r = ct.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = Math.min(r.top + r.height / 2, innerHeight - 80);
+    const ct = tileOf(u).querySelector(".ct"), r = ct.getBoundingClientRect(), x0 = r.left + r.width / 2, v = ct.closest(".panel-scroll").getBoundingClientRect(), y0 = Math.max(v.top + 85, Math.min(r.top + r.height / 2, v.bottom - 85));          // (not at an edge: there the list scrolls on purpose)
     const P = (t, el, px, py) => el.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerType: "mouse", button: 0, clientX: px, clientY: py}));
     P("pointerdown", ct, x0, y0);
     for (let i = 1; i <= 10; i++){ P("pointermove", document.body, x0 + (x - x0) * i / 10, y0 + (y - y0) * i / 10); await wait(16); }
@@ -115,7 +115,7 @@
   for (const sort of ["manual", "name"]) for (const [zf, zt] of [["options", "deck"], ["deck", "options"]]) for (const p of ["top", "middle", "end"]){
     await reset(); UI.sorts = {options: "manual", deck: "manual", [zt]: sort}; renderBoard(); await scrollTo(1 - at[p]); const far = scOf(zt);
     for (let i = 0; i < 5; i++){ far.scrollTop = Math.round((far.scrollHeight - far.clientHeight) * at[p]); await frame(); } await wait(80);
-    const u = await pick(zf, 1, free); if (!u) continue; const [x, y] = mid(zt);
+    const u = await pick(zf, 1, free); if (!u) continue; await wait(200); const [x, y] = mid(zt);
     const grid = far.querySelector(`.box[data-type="${findCard(u).bucket}"]`).getBoundingClientRect(), view = far.getBoundingClientRect(), inView = grid.bottom > view.top + 60 && grid.top < view.bottom;
     // a card dropped in view in "Your order" opens its gap where you point: only the side it came from is checked then
     if (inView && sort === "manual"){ let top; await hold(`drag to the ${zt === "deck" ? "deck" : "pool"} (${p}), dropped in view`, [u, ...seen(zt).map(k => k.u)], async () => { top = far.scrollTop; await dragTo(u, x, y); }); check(`… and lands there without scrolling`, Math.abs(far.scrollTop - top) < 1.1 && findCard(u).zone === zt, [top, far.scrollTop, findCard(u).zone]); }

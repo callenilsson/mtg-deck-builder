@@ -43,7 +43,7 @@ async function loadPrints(){
     V.pre = list.slice(Math.max(0, at - 9), at + 10).map(p => { const im = new Image(); im.src = p.img; return im; });
   } catch (e){ if (e !== "none" && V && V.token === tok) V.printsFailed = true; }
   if (!V || V.token !== tok) return;
-  V.printsDone = true; if (picsFor && picsFor.studio) picsDraw();
+  V.printsDone = true; if (picsFor && picsFor.add) picsDraw();
   renderFlow(); renderDetailParts();
 }
 async function loadMorePrints(url, page, tok, isTok){
@@ -55,7 +55,7 @@ async function loadMorePrints(url, page, tok, isTok){
     const have = new Set(V.prints.map(p => p.id));
     const add = (j ? j.data : []).map(toCard).filter(p => p.img && !/^Card\b/.test(p.type) && !have.has(p.id) && (!isTok || sameToken(p, V.card)));
     savePrices();
-    if (add.length){ V.prints = V.prints.concat(add); if (picsFor && picsFor.studio) picsDraw(); if (!flowDrag) renderFlow(); }
+    if (add.length){ V.prints = V.prints.concat(add); if (picsFor && picsFor.add) picsDraw(); if (!flowDrag) renderFlow(); }
     if (j && j.has_more){ loadMorePrints(url, page + 1, tok, isTok); return; }
   } catch {}
   if (V && V.token === tok){ V.morePrints = false; if (!flowDrag) renderFlow(); }

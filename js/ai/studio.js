@@ -17,7 +17,7 @@ function openArt(keep){
 function asStart(s, v){ s.sel = v ? v.id : "card"; s.shown = v ? v.cid : "card"; if (v) s.kind = v.mine && v.kind === "whole" ? "full" : v.kind; asOnCard = null; artSave(s); }
 function closeArt(){ asEditClose(); $("#artScrim").hidden = true; const s = AS; AS = null; if (s) artSave(s); artNews(); if (V) renderDetailParts(); }
 function asRender(){
-  const s = AS, txt = $("#asText")?.value || ""; if (!verOf(s, s.sel) && !prOf(s, s.sel) && s.sel !== "none") s.sel = "card";
+  const s = AS, txt = $("#asText")?.value || ""; if (!verOf(s, s.sel) && s.sel !== "none") s.sel = "card";
   $("#artModal").innerHTML = `<div class="modal-head"><h2>AI art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
     <div class="as-main"><div class="as-left"><div class="as-stage" id="asStage"></div><div class="as-strip" id="asStrip" role="listbox" aria-label="What to start from"></div></div>
     <div class="ai-talk">${AI.key ? `<div class="ai-log" id="asLog" aria-live="polite"></div>
@@ -47,9 +47,9 @@ const asPut = (el, html, sig = html) => { if (!el || el._sig === sig) return fal
 function asUpdate(){
   const s = AS; if (!s) return; asStage(); asEditDraw(); const art = sfPic(s.card.art) || s.card.img;
   const tile = (id, inner, label, more = "") => `<button class="as-t${s.sel === id ? " on" : ""}${more}" data-sel="${id}" role="option" aria-selected="${s.sel === id}"><span class="as-th">${inner}</span><small>${label}</small></button>`, strip = $("#asStrip"), n0 = strip._n || 0;
-  // the three ways to begin, a line, then what you made: the newest first, so it's always in sight
+  // the two ways to begin, a line, then what you made: the newest first, so it's always in sight
   const nm = v => v.mine ? v.n > 1 ? `Uploaded ${v.n}` : "Uploaded" : v.copy ? esc(v.ask.replace(/^From /, "")) : `Version ${v.n}`;
-  if (asPut(strip, tile("card", `<img src="${esc(art)}" alt="">`, "Card’s art") + (s.starts || []).filter(id => prOf(s, id)).map(id => tile(id, `<img src="${esc(prThumb(prOf(s, id)))}" alt="">`, esc(prOf(s, id).set || "Artwork"))).join("") + `<button class="as-t" data-as="pics" title="Start from another artwork of this card, or from one of your pictures"><span class="as-th dash">${I.decks}</span><small>Other art</small></button>` + tile("none", I.brush, "From scratch") + (s.vers.length ? `<i class="as-line"></i>` : "")
+  if (asPut(strip, tile("card", `<img src="${esc(art)}" alt="">`, "Card’s art") + tile("none", I.brush, "From scratch") + (s.vers.length ? `<i class="as-line"></i>` : "")
     + [...s.vers].reverse().map(v => tile(v.id, v.state === "ok" ? `<img data-pic="${v.id}" alt="">${v.used ? `<i class="as-used" title="On the card now">✓</i>` : ""}` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`, nm(v), `${v.isNew ? " new" : ""}${v.state === "err" ? " err" : ""}`)).join("") + (asSpare(s).length > 1 ? `<button class="as-t" data-as="tidy" title="Throw away the versions you don’t need"><span class="as-th dash">${I.trash}</span><small>Clean up</small></button>` : ""))){ picFill(strip); if (s.vers.length > n0 && strip._n != null) strip.scrollTo({left: 0, behavior: REDUCED.matches ? "auto" : "smooth"}); strip._n = s.vers.length; }
   const log = $("#asLog"); if (!log) return;
   const bub = m => m.r === "me" ? `<div class="msg me">${(m.refs || []).length ? `<span class="ai-refs">${m.refs.map(r => refImg(s, r)).join("")}</span>` : ""}${esc(m.t)}</div>${(m.v || []).length ? `<div class="msg pics">${m.v.map(id => verOf(s, id)).filter(Boolean).map(v => `<button class="as-t${s.sel === v.id ? " on" : ""}${v.kind === "frame" ? "" : " tall"}" data-sel="${v.id}" title="Version ${v.n}"><span class="as-th">${v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`}</span></button>`).join("")}</div>` : ""}`
@@ -87,7 +87,7 @@ function asStage(){
   const now = v && ok && V && V.hasCust && v.cid && v.cid === V.cid, from = now ? `${v.mine ? "Your picture" : `Version ${v.n}`}, on the card now` : v && !v.mine ? `Version ${v.n}${v.by ? ` · ${v.by}` : ""}` : v ? "Your picture" : prOf(s, id) ? `The artwork from ${prOf(s, id).set || "another set"}` : id === "none" ? "Start from scratch" : "The card’s own art";
   box.innerHTML = `<div class="as-view${ok ? "" : " wait"}" title="${v && ok ? "Tap the text to change it, the art to see it alone" : ""}">${pic || `<span class="as-empty">${I.brush}</span>`}${v && v.state === "err" ? `<div class="as-over"><p>${esc(v.err)}</p><button class="btn sm" data-as="again">Try again</button></div>` : !ok ? `<div class="as-over"><span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span></div>` : ""}</div>
     <div class="as-foot"><span class="as-cap" title="${esc(v ? v.ask : "")}">${esc(from)}${v && !v.mine && !v.copy && v.ask ? `<q>${esc(v.ask.length > 70 ? v.ask.slice(0, 68).trimEnd() + "…" : v.ask)}</q>` : ""}${ok && v && kind === "whole" && !v.mine ? "<em>Read the text: AI can misspell</em>" : ok && id !== "none" && !UI.asEd ? (v && on ? "<em class=\"tip\">Tap the text on the card to change it</em>" : "") : ""}</span>
-      ${prOf(s, id) ? `<button class="icon-btn" data-as="unstart" title="Take this artwork out of the row" aria-label="Take away">${I.trash}</button>` : ""}${v ? `${ok ? `<button class="icon-btn" data-as="save" title="Download this picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" data-as="drop" title="Throw this version away" aria-label="Throw away">${I.trash}</button>` : ""}${ok && v ? `<button class="btn sm as-edbtn${UI.asEd ? "" : " hey"}" data-as="edit" title="Name, stats, text and see-through boxes: change them right here, for free">${I.pencil}Edit text</button>` : ""}${ok && v && !now ? `<button class="btn sm primary" data-as="use">Use on card</button>` : ""}</div>`;
+      ${v ? `${ok ? `<button class="icon-btn" data-as="save" title="Download this picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" data-as="drop" title="Throw this version away" aria-label="Throw away">${I.trash}</button>` : ""}${ok && v ? `<button class="btn sm as-edbtn${UI.asEd ? "" : " hey"}" data-as="edit" title="Name, stats, text and see-through boxes: change them right here, for free">${I.pencil}Edit text</button>` : ""}${ok && v && !now ? `<button class="btn sm primary" data-as="use">Use on card</button>` : ""}</div>`;
   picFill(box); const cv = box.querySelector("canvas"); if (cv) asPreview(cv, verOf(s, base));
 }
 /* How the app writes the text on a full art version: on the card already = the card's own setting, else what you chose here, else like the last one. */
@@ -142,10 +142,9 @@ $("#artModal").addEventListener("click", async e => {
   if (b.dataset.kind){ s.kind = b.dataset.kind; asOnCard = null; asUpdate(); artSave(s); return; }
   if (b.dataset.unref){ s.refs = s.refs.filter(r => r !== b.dataset.unref); asUpdate(); artSave(s); return; }
   if (a === "tidy"){ asTidy(); return; }
-  if (a === "unstart"){ s.starts = s.starts.filter(k => k !== s.sel); s.sel = "card"; asUpdate(); artSave(s); return; }
   if (a === "forget"){ if (asTalking) asTalking.abort(); confirmTwice([{title: "Start on a new idea?", text: "The AI remembers everything you’ve written here. If you talked about a dragon and now want a cat, the dragon can sneak into the picture. Forget the chat to start fresh. Your pictures stay.", yes: "Forget chat"}], () => { s.msgs = []; artSave(s); if (AS === s) asUpdate(); }); return; }
   if (a === "edit"){ asEditOpen(); return; } if (a === "edone"){ asEditClose(); return; }
-  if (a === "draw") asDraw(); else if (a === "talk") asTalk(); else if (a === "add"){ closeArt(); openPics({s, studio: true, add: []}); } else if (a === "pics"){ closeArt(); openPics({s, studio: true}); } else if (a === "up") $("#asFile").click();
+  if (a === "draw") asDraw(); else if (a === "talk") asTalk(); else if (a === "add"){ closeArt(); openPics({s, add: []}); } else if (a === "up") $("#asFile").click();
   else if (a === "opt") asPop($("#asPop").hidden);
   else if (a === "again") artAgain(s, v); else if (a === "drop"){ if (v.state !== "ok" || v.mine) artDrop(s, v); else confirmTwice([{title: `Throw away version ${v.n}?`, text: "The picture is gone for good. Versions made from it stay.", yes: "Throw away"}], () => artDrop(s, v)); }
   else if (a === "save"){ const l = document.createElement("a"); l.href = await picGet(v.id); l.download = `${slugify(s.name)}-${v.n || "art"}.${l.href.startsWith("data:image/png") ? "png" : "jpg"}`; document.body.appendChild(l); l.click(); l.remove(); }
@@ -159,7 +158,7 @@ $("#artModal").addEventListener("keydown", e => {
   else if (!/INPUT|TEXTAREA/.test(e.target.tagName) && /^Arrow(Left|Right)$/.test(e.key)) asStep(e.key === "ArrowRight" ? 1 : -1);
 });
 /* The next or previous picture: arrow keys, or a sideways swipe over the big one. */
-function asStep(by){ const ids = ["card", ...(AS.starts || []), "none", ...AS.vers.map(v => v.id).reverse()], i = ids.indexOf(AS.sel) + by; if (ids[i]) asSelect(ids[i]); }
+function asStep(by){ const ids = ["card", "none", ...AS.vers.map(v => v.id).reverse()], i = ids.indexOf(AS.sel) + by; if (ids[i]) asSelect(ids[i]); }
 let asSwipe = null;
 $("#artModal").addEventListener("pointerdown", e => { asSwipe = e.target.closest(".as-view") && !e.target.closest("button") ? {x: e.clientX, y: e.clientY} : null; });
 $("#artModal").addEventListener("pointerup", e => { const p = asSwipe; asSwipe = null; if (p && AS && Math.abs(e.clientX - p.x) > 40 && Math.abs(e.clientX - p.x) > Math.abs(e.clientY - p.y) * 1.5) asStep(e.clientX < p.x ? 1 : -1); else if (p && AS && AS.sel !== "none" && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10){ const v = verOf(AS, AS.sel); if (v && v.state !== "ok") return; const k = textAt(e); if (k){ asEditOpen(k); return; } if (asEd) return; asOnCard = asOnCard === false; asUpdate(); } });

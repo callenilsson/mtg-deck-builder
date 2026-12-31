@@ -1,9 +1,8 @@
 // Drive headless Chromium over the DevTools protocol: run steps, collect console errors, take screenshots.
 import fs from "node:fs";
 const [port, url, outDir, w, h, mobile] = process.argv.slice(2);
-const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-const page = list.find(t => t.type === "page");
-const ws = new WebSocket(page.webSocketDebuggerUrl);
+let at = process.env.PAGE_WS; for (let i = 0; !at && i < 200; i++){ try { at = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === "page").webSocketDebuggerUrl; } catch { await new Promise(r => setTimeout(r, 50)); } }
+const ws = new WebSocket(at);
 await new Promise(r => ws.onopen = r);
 let id = 0; const pending = new Map(); const errors = [];
 ws.onmessage = ev => {
@@ -20,7 +19,9 @@ await send("Runtime.enable"); await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", {width: +w, height: +h, deviceScaleFactor: mobile ? 2 : 1, mobile: !!mobile});
 if (mobile) await send("Emulation.setTouchEmulationEnabled", {enabled: true});
 await send("Page.navigate", {url});
-await sleep(9000);
+// ready as soon as the app is: its last script ran and the board is there
+for (let i = 0; i < 180; i++){ await sleep(100); const r = await send("Runtime.evaluate", {expression: 'document.readyState === "complete" && (!document.querySelector("#board") || (typeof cur === "function" && !!document.querySelector(cur() && cur().cards.length ? "#board .cw" : "#board")))', returnByValue: true}); if (r.result?.result?.value) break; }
+await sleep(400);
 const stepsPath = process.env.STEPS || `${outDir}/steps.json`;
 const steps = JSON.parse(fs.readFileSync(stepsPath, "utf8"));
 // {"jsfile": "dev/tests/x.js"} runs a script file from the repo (paths relative to the repo root)

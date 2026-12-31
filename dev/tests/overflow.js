@@ -18,5 +18,5 @@
     out.push(`ui ${u}%: ${probs.length ? [...new Set(probs)].slice(0, 4).join("; ") : "ok"}`);
   }
   UI.uiz = keep; applyUiZoom(); applyZoom();
-  return out.join("\n");
+  return out.map(l => (/: ok$/.test(l) ? "ok: " : "FAIL: ") + l.replace(/: ok$/, "")).join("\n");
 })()
