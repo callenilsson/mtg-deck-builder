@@ -1,5 +1,5 @@
 "use strict";
-/* Search, Filter (color, mana value, role, locked/expensive/…, creature type), Move all and Order in the heading of the card pool and of the deck.
+/* Search, Filter (color, mana value, role, locked/expensive/…, creature type), Order, and Move all (at the end of the Filter menu: seldom used, so it can't be hit by accident) for the card pool and the deck.
    Each side has its own. */
 const SORT_SHORT = {manual: "Your order", incl: "% of decks", syn: "Synergy", price: "Price ↓", cheap: "Price ↑", cmc: "Mana value", ctype: "Creature type", name: "Name"};
 function renderPanelTools(d){
@@ -35,9 +35,9 @@ function filterMenuHTML(d, zone){
   const f = F[zone], other = zone === "deck" ? "card pool" : "deck", types = ctypeCounts(d, zone);
   const cards = d.cards.filter(c => c.zone === zone);
   const sorts = [...document.querySelector(`[data-psort="${zone}"]`).options].map(o => `<option value="${o.value}" ${o.value === sortOf(zone) ? "selected" : ""}>${o.textContent}</option>`).join("");
-  // controls that stepped aside on a narrow side (search box, order, move all) show up in this menu instead
+  // controls that stepped aside on a narrow side (search box, order) show up in this menu instead
   const row = document.querySelector(`.ph-tools[data-zone="${zone}"]`);
-  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth, moveHidden = !row.querySelector(".pt-move").offsetWidth, sizeHidden = zone === "deck" && !$("#sizeBtn").offsetWidth;
+  const searchHidden = !row.querySelector(".pt-filter").offsetWidth, sortHidden = !row.querySelector(".pt-sort").offsetWidth;
   const groups = FILTER_GROUPS.map(g => {
     const sel = g.multi ? f[g.k] : (f[g.k] ? [f[g.k]] : []);
     const chips = g.opts().map(([v, html, tip]) => {
@@ -52,8 +52,7 @@ function filterMenuHTML(d, zone){
     <div class="fgroup"><span class="fg-l">Creature type</span><select data-pctype="${zone}" aria-label="Creature type">
       <option value="">All creature types</option>${types.map(([s, n]) => `<option value="${esc(s)}" ${f.ctype === s ? "selected" : ""}>${esc(s)} (${n})</option>`).join("")}</select></div>
     ${hasFilters(zone) ? `<button class="fclear" data-pact="clear">${I.close}Clear filters</button>` : ""}
-    ${moveHidden ? `<div class="menu-sep"></div><button role="menuitem" data-pact="moveAll">${zone === "deck" ? "←" : "→"}<span><b>Move all to the ${other}</b><small>${zone === "deck" ? "Unlocked cards" : "Every card"}${filtering(zone) ? ", only the ones shown" : ""}</small></span></button>` : ""}
-    ${sizeHidden ? `<div class="menu-sep"></div><button role="menuitem" data-pact="size"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="10" width="7" height="10" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="16" rx="1.5"/></svg><span><b>Size</b><small>Cards and interface</small></span></button>` : ""}`;
+    <div class="menu-sep"></div><button role="menuitem" data-pact="moveAll">${zone === "deck" ? "←" : "→"}<span><b>Move all to the ${other}</b><small>${zone === "deck" ? "Unlocked cards" : "Every card"}${filtering(zone) ? ", only the ones shown" : ""}</small></span></button>`;
 }
 function openPanelMenu(btn){
   const zone = btn.dataset.pmore, was = document.getElementById("panelMenu");
@@ -91,7 +90,6 @@ function openPanelMenu(btn){
       apply(); return;
     }
     const b = e.target.closest("[data-pact]"); if (!b) return;
-    if (b.dataset.pact === "size"){ const anchor = document.querySelector(`[data-pmore="${zone}"]`); closePanelMenu(); openSizeMenu(anchor); return; }
     if (b.dataset.pact === "moveAll"){ closePanelMenu(); moveAll(zone === "deck" ? "options" : "deck"); }
     else if (b.dataset.pact === "clear"){ const q = F[zone].q; F[zone] = newFilter(); F[zone].q = q; apply(); }
   });
@@ -108,8 +106,7 @@ $("#board").addEventListener("change", e => {
   if (sel.value !== "manual") toast("Dragging a card switches that side back to “Your order”. Locked cards stay first.");
 });
 $("#board").addEventListener("click", e => {
-  const b = e.target.closest("[data-pmore]"); if (b){ e.stopPropagation(); openPanelMenu(b); return; }
-  const mv = e.target.closest("[data-pmove]"); if (mv) moveAll(mv.dataset.pmove === "deck" ? "options" : "deck");
+  const b = e.target.closest("[data-pmore]"); if (b){ e.stopPropagation(); openPanelMenu(b); }
 });
 // (composedPath: a tapped chip may already be replaced by the redrawn menu, but it was inside it)
 document.addEventListener("click", e => { if (!e.composedPath().some(n => n.id === "panelMenu" || (n.dataset && n.dataset.pmore))) closePanelMenu(); });
@@ -117,19 +114,26 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closePanelMe
 addEventListener("resize", closePanelMenu);
 document.addEventListener("scroll", e => { if (!e.target.closest || !e.target.closest("#panelMenu")) closePanelMenu(); }, true);
 /* Filter, sort and ⋯ sit on the title row when there's room. When the row is too full, things step aside:
-   the Order and Filter labels, the type-jump icons, the card count. Still too full (phones): the tools get their own row,
-   where the labels, the Order and Move buttons, the Search box, then the Size button step aside (they then appear in the Filter menu). */
-const ONE = ["n1", "n2", "n3"], TIGHT = ["t1", "t2", "t3", "t4"];
+   the Order and Filter labels, the card count. Still too full (phones): the tools get their own row,
+   where the labels, the Order button, then the Search box step aside (they then appear in the Filter menu). */
+const ONE = ["n1", "n2"], TIGHT = ["t1", "t2", "t3"];
 const over = el => el.scrollWidth > el.clientWidth + 1;
 function fitPanelTools(){
-  document.querySelectorAll(".panel").forEach(panel => {
-    const row = panel.querySelector(".ph-row"), tools = panel.querySelector(".ph-tools"); if (!row || !tools) return;
+  const sides = [...document.querySelectorAll(".panel")].map(panel => ({panel, row: panel.querySelector(".ph-row"), tools: panel.querySelector(".ph-tools")})).filter(x => x.row && x.tools && x.panel.offsetWidth); let two = false;
+  const was = sides.map(x => x.panel.className + x.tools.className), tops = sides.map(x => { const sc = x.panel.querySelector(".panel-scroll"); return [sc, sc.scrollTop]; });
+  for (const {panel, row, tools} of sides){
     panel.classList.remove("two", ...ONE); tools.classList.remove(...TIGHT);
     for (const c of ONE){ if (!over(row)) break; panel.classList.add(c); }
-    if (!over(row)) return;
+    if (over(row)) two = true;
+  }
+  // both headings are always equally tall: when one side needs a second row, the other gets it too
+  if (two) for (const {panel, tools} of sides){
     panel.classList.remove(...ONE); panel.classList.add("two");
+    const h = panel.querySelector(".ph-row > h2"), meta = panel.querySelector(".ph-meta"); if (h.offsetWidth + meta.scrollWidth + 24 > panel.querySelector(".ph-row").clientWidth) panel.classList.add("n2");          // no room beside the title: it would make a third row
     for (const c of TIGHT){ if (!over(tools)) break; tools.classList.add(c); }
-  });
+  }
+  // trying it out makes the lists shorter for a moment, and at their end that would move them
+  if (sides.every((x, i) => x.panel.className + x.tools.className === was[i])) for (const [sc, y] of tops) if (Math.abs(sc.scrollTop - y) > .5) sc.scrollTop = y;
 }
 let fitRaf = 0;
 const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitPanelTools(); }); };

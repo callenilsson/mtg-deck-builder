@@ -35,7 +35,7 @@ function setView(v){
   saveUI(); markJump();
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-setview]"); if (!b) return;
-  const alone = b.closest("#viewSeg") && ![...$("#viewSeg").children].some(x => x !== b && x.offsetWidth);          // a phone held sideways: one button, on to the next
+  const alone = b.closest("#viewSeg") && ![...$("#viewSeg").querySelectorAll("[data-setview]")].some(x => x !== b && x.offsetWidth);          // a phone held sideways: one button, on to the next
   setView(alone ? {both: "deck", deck: "pool", pool: "both"}[viewNow()] : b.dataset.setview); });
 
 /* A card that goes to the hidden side flies to that side's button, which lights up for a moment. */
@@ -56,19 +56,19 @@ function flyAway(z, from){
 }
 
 /* ---------------- The dock: the bar at the bottom of phones and unfolded foldables ----------------
-   It replaces the folded rails, so the cards get the full width: the commander (opens the commander panel), Pool / Both / Deck,
-   the sync cloud, Decks and Add. Wider screens also get Play, Test, Stats, Print and AI (on phones they are in the panel). */
+   It replaces the folded rails, so the cards get the full width. From the left: which deck (Decks), this deck (the commander opens its panel), what you see
+   (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Wider screens also get Play, Simulate, Stats, Print and AI (on phones they are in the panel). */
 const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="7.5" height="14" rx="1.6" ${a ? 'fill="currentColor"' : ""}/><rect x="13" y="5" width="7.5" height="14" rx="1.6" ${b ? 'fill="currentColor"' : ""}/></svg>`;
 const VIEW_SEG = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
 const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("");
-$("#viewSeg").innerHTML = segHTML();
+const SIZE_ICO = `<svg class="i" viewBox="0 0 24 24"><rect x="3" y="10" width="7" height="10" rx="1.2"/><rect x="12.5" y="4" width="8.5" height="16" rx="1.5"/></svg>`;
+$("#viewSeg").innerHTML = `${segHTML()}<button class="vs-size" data-size title="Card size and interface size" aria-label="Card size and interface size" aria-haspopup="dialog">${SIZE_ICO}</button>`;
 function renderDock(d){
   const {n} = deckTotals(d);
-  $("#dock").innerHTML = `<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
+  $("#dock").innerHTML = `${decksBtnHTML("dk-decks")}<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
       <img src="${esc(sfPic(d.commander.art) || imgOf(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
-    <div class="seg" role="group" aria-label="Show">${segHTML()}</div>
-    <div class="dk-acts">${["play", "hand", "stats", "print", "ai"].map(quickAct).join("")}</div>
-    <div class="dk-end"><button class="rail-sync" data-syncpop hidden></button>${decksBtnHTML("dk-decks")}${quickAct("add")}</div>`;
+    <div class="seg" role="group" aria-label="Show">${segHTML()}</div><button class="r-act dk-size" data-size title="Card size and interface size" aria-label="Card size and interface size" aria-haspopup="dialog">${SIZE_ICO}<small>Size</small></button>
+    <div class="dk-end"><div class="dk-acts">${["play", "sim", "stats", "print", "ai"].map(quickAct).join("")}</div><button class="rail-sync" data-syncpop hidden></button>${quickAct("add")}</div>`;
   markDock(); fitDock();
 }
 function markDock(){
@@ -84,6 +84,7 @@ function fitDock(){
   const dock = $("#dock"); if (!dock.clientWidth) return document.documentElement.style.setProperty("--dockH", "0px");
   dock.classList.remove(...DOCK_TIGHT);
   for (const c of DOCK_TIGHT){ if (!over(dock)) break; dock.classList.add(c); }
+  document.body.classList.toggle("dockacts", !dock.classList.contains("k1"));          // the tools fit in the bar: then they aren't in the commander panel too
   document.documentElement.style.setProperty("--dockH", Math.round(dock.getBoundingClientRect().height) + "px");   // messages at the bottom sit above it
 }
 new ResizeObserver(() => requestAnimationFrame(fitDock)).observe($("#dock"));

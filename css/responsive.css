@@ -18,8 +18,8 @@
   .panel-head{margin:0 calc(-6px / var(--uiz,1));padding:0 8px}
   .box-head{min-height:36px;padding:4px 8px 4px 2px}
   .ph-meta{display:none}
-  .jump button{width:22px;height:24px}
-  .jump button .ms{font-size:12px}
+  .jump{margin:0 -4px}
+  .jump button{padding:0 7px 3px;font-size:12px}
   .panel-head h2{font-size:13px}
   .grid{grid-template-columns:repeat(auto-fill,min(var(--tile),100%));justify-content:center;gap:12px 6px;padding:8px 6px}
   .box-head h3{font-size:12px}

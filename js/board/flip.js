@@ -23,11 +23,11 @@ function landPulse(el){
   const ct = el && el.querySelector(".ct"); if (!ct || REDUCED.matches) return;
   ct.animate([{boxShadow: "0 0 0 0 rgba(217,171,79,.95)"}, {boxShadow: "0 0 0 10px rgba(217,171,79,0)"}], {duration: 650, easing: "ease-out", iterations: 2});
 }
-/* It landed out of view: that type's icon in the side's heading lights up for a moment (when it shows). */
+/* It landed out of view: that type's name in the side's heading lights up for a moment (when it shows). */
 function pulseType(box){
-  const nav = box.closest(".panel").querySelector(".jump"), i = nav.querySelector(`[data-jump="${box.dataset.type}"] .ms`); if (!i) return;
+  const nav = box.closest(".panel").querySelector(".jump"), i = nav.querySelector(`[data-jump="${box.dataset.type}"]`); if (!i) return;
   const n = nav.getBoundingClientRect(), r = i.getBoundingClientRect(); if (r.left < n.left || r.right > n.right) return;
-  i.animate([{color: "#d9ab4f", transform: "scale(1.45)"}, {color: "#d9ab4f", transform: "none", offset: .7}, {}], {duration: 900, easing: "ease-out"});
+  i.animate([{color: "#d9ab4f", transform: "scale(1.12)"}, {color: "#d9ab4f", transform: "none", offset: .7}, {}], {duration: 900, easing: "ease-out"});
 }
 /* Where a card in the air is heading: its spot on the board. Out of view (nothing scrolls to it): the edge of its side in that direction,
    or the heading of its folded section; there it fades out. */

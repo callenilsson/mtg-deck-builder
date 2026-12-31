@@ -8,8 +8,9 @@ const INFO = {
     <ul><li><b>Deck</b> cards of this type in your deck</li>
     <li><b>🔒</b> locked final picks</li>
     <li><b>Limit</b> your goal; with your commander, the limits add up to 100</li>
-    <li><b>EDHREC</b> what similar decks run; <span class="up">+1</span> / <span class="dn">−1</span> is the difference from your limit</li></ul>
-    <p class="tip">The EDHREC numbers come from the EDHREC theme that best matches your cards${sg ? ` (now: ${esc(sg.short)})` : ""}, with lands adjusted to your mana curve. <b>Use EDHREC numbers</b> copies them into your limits.</p>`,
+    <li><b>Suggested</b> what decks like yours have on average</li>
+    <li><b>Without lands / All cards</b> the totals with your commander. Tokens aren't part of the 100, so they don't count</li></ul>
+    <p class="tip">The suggested numbers come from EDHREC, a site that collects Commander decks: the theme there that best matches your cards${sg ? ` (now: ${esc(sg.short)})` : ""}, with lands adjusted to your mana curve. <b>Use suggested numbers</b> copies them into your limits.</p>`,
   power: () => `<ul><li><b>Colored numbers</b> how many cards have each color</li>
     <li><b>◆ Game Changers</b> cards on the official list of the strongest Commander cards. Even one makes a deck play at a higher power level.</li></ul>
     <p class="tip">Click Game Changers to see which cards.</p>`,
@@ -32,20 +33,12 @@ const INFO = {
     <ul><li><b>Chart</b> the chance of 0, 1, 2 … 7 lands in your first 7 cards; green bars are keepable hands (2–4 lands)</li>
     <li><b>Turns 1–6</b> the chance you've been able to play a land every turn so far</li>
     <li><b>Commander</b> the chance to have enough mana, in its colors, to cast it on its turn (approximate)</li></ul>
-    <p class="tip">From 99 cards, on the play, no mulligan. <b>Test a sample hand</b> lets you try it for real.</p>`,
-  sim: () => `<p>Your deck played 1,000 times in a split second, with the same simple rules as the test hand, to show what usually happens.</p>
-    <ul><li><b>Each game</b> one free mulligan if the 7 has fewer than 2 or more than 4 lands; then every turn: draw, play a land, play mana rocks and mana creatures (cheapest first), and cast the commander as soon as there's enough mana</li>
-    <li><b>Commander on turn X</b> how often it was cast on its own mana value or earlier</li>
-    <li><b>Mana on turn 4 / 6</b> the average mana available that turn, lands plus mana makers</li></ul>
-    <p class="tip">Unlike the exact odds in Opening hand, this lets your ramp actually make mana. Colors and other card effects are not simulated. Each run is a new random sample, so numbers move a little.</p>`,
-  hand: () => `<p>A quick, simplified game to feel how your deck starts. Every hand is a fresh random shuffle of your deck.</p>
-    <ul><li><b>Mulligan</b> shuffle and draw 7 again; the first one is free, after that you put 1 card per mulligan on the bottom (London rules)</li>
-    <li><b>Tap a card</b> to play it: one land a turn, other cards if you have that much mana left</li>
-    <li><b>Mana</b> each land gives 1; mana rocks and creatures (green outline) give 1 from your next turn</li>
-    <li><b>Next turn</b> draws a card and refreshes your mana</li>
-    <li><b>Command zone</b> cast your commander when you have the mana; the top bar shows the turn you did</li>
-    <li><b>Free play</b> turns the rules off, for cards the simple rules don't cover</li></ul>
-    <p class="tip">Simplified on purpose: colors, cost reductions, X costs, what spells do (like searching for lands) and opponents are not simulated. Tap or drag cards to play them. Try a few hands to see how often the deck gets going; the exact odds are in Opening hand.</p>`,
+    <p class="tip">From 99 cards, no mulligan, with a card drawn every turn. <b>Simulate</b> also counts your ramp and card draw.</p>`,
+  sim: () => `<p>The app plays your deck 5,000 times by itself and writes down what happens.</p>
+    <ul><li><b>Every game</b> draw, play a land, then mana rocks and land search, your commander as soon as it can be paid with the right colors, then the most expensive card that still fits</li>
+    <li><b>First hand</b> kept with 2 to 4 lands; the first mulligan is free, as in Commander</li>
+    <li><b>Card draw</b> counts when a card simply says how many cards you draw</li></ul>
+    <p class="tip">You're alone at the table: nobody attacks, removes or counters anything, and most card texts are ignored. Use it to compare versions of your deck, not to predict a real game. Numbers move a little every time.</p>`,
   pricey: () => `<p>Marks cards that cost a lot, as a hint they may be too strong for a casual table.</p>
     <ul><li><b>Price</b> the card's cheapest printing (Cardmarket €, TCGplayer $), not the artwork you picked</li>
     <li><b>Marked</b> purple outline and price tag, here and in Add cards</li>

@@ -34,7 +34,7 @@ function renderHeader(){
 /* The same buttons sit in the rail (computers, phones held sideways) and in the bar at the bottom (view.js). */
 const QUICK_ACTS = [["add", "Add cards", '<span class="card-plus-ico">+</span>', "Add"],
   ["play", "Play this deck on a table", '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg>', "Play"],
-  ["hand", "Test hand", '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-12 7.5 12.5)"/><rect x="9" y="4" width="9" height="13" rx="1.5"/><path d="M13.5 8.5v4M11.5 10.5h4"/></svg>', "Test"],
+  ["sim", "Simulate 5,000 games with this deck", '<svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M6 20v-5M11 20V9M16 20v-8"/><path d="M4 9.5L10 4l5 3.5L20.5 3"/></svg>', "Simulate"],
   ["stats", "Deck stats and odds", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
   ["print", "Print", '<svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>', "Print"],
   ["ai", "Ask AI about this deck", I.sparkle, "AI"]];
@@ -105,7 +105,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && CMP_OPEN &
 document.addEventListener("click", e => {
   const ra = e.target.closest("[data-ract]"); if (!ra) return;
   const k = ra.dataset.ract;
-  if (k === "add") $("#addAny").click(); else if (k === "play") openPlay(); else if (k === "hand") openHand(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
+  if (k === "add") $("#addAny").click(); else if (k === "play") openPlay(); else if (k === "sim") openSim(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
 });
 $("#rail").addEventListener("click", e => {
   if (e.target.closest("#railOpen")){ setMini(false); return; }

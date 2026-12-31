@@ -14,4 +14,3 @@
 .size-menu{position:fixed;right:auto;width:min(300px,calc(100vw - 16px));padding:8px 12px;gap:4px}
 .size-menu .tool.size{padding:4px 0}
 .size-menu .tool.size input[type=range]{width:auto}
-.pt-size.open{color:var(--gold);border-color:var(--gold-line)}

@@ -1,5 +1,5 @@
 "use strict";
-/* Card size and interface size (the Size window from the deck's heading), pinch to resize cards. */
+/* Card size and interface size (the Size window: beside Pool / Both / Deck, on phones in the commander panel), pinch to resize cards. */
 /* Resizing cards or the interface: keep the card at the top of each list where it was, so the view doesn't jump. */
 function keepAnchors(fn){
   const anchors = [...document.querySelectorAll(".panel-scroll")].map(sc => {
@@ -70,12 +70,12 @@ function applyUiZoom(){
   placeSizeMenu();
 }
 $("#uiZoomVal").addEventListener("dblclick", () => { UI.uiz = 100; keepAnchors(applyUiZoom); saveUI(); });
-/* The Size window: opens under the Size button in the deck's heading (or under Filter, when Size stepped into its menu),
-   stays open while sizes change. */
+/* The Size window opens at the Size button that was pressed and stays open while sizes change. */
 let sizeAnchor = null;
 function placeSizeMenu(){
   const m = $("#sizeMenu"); if (m.hidden) return;
-  const r = (sizeAnchor && sizeAnchor.offsetWidth ? sizeAnchor : $("#sizeBtn")).getBoundingClientRect();
+  if (!sizeAnchor || !sizeAnchor.isConnected || !sizeAnchor.offsetWidth) sizeAnchor = [...document.querySelectorAll("[data-size]")].find(b => b.offsetWidth) || null;          // (redrawn meanwhile)
+  const r = sizeAnchor ? sizeAnchor.getBoundingClientRect() : {width: 0};
   const mw = m.offsetWidth, mh = m.offsetHeight;
   if (!r.width){ m.style.left = Math.max(8, (innerWidth - mw) / 2) + "px"; m.style.top = "8px"; return; }
   m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + "px";
@@ -83,12 +83,12 @@ function placeSizeMenu(){
 }
 function openSizeMenu(anchor){
   sizeAnchor = anchor || null;
-  $("#sizeMenu").hidden = false; $("#sizeBtn").classList.add("open"); $("#sizeBtn").setAttribute("aria-expanded", "true");
+  $("#sizeMenu").hidden = false;
   updateZoomMax(); placeSizeMenu();
 }
-function closeSizeMenu(){ $("#sizeMenu").hidden = true; sizeAnchor = null; $("#sizeBtn").classList.remove("open"); $("#sizeBtn").setAttribute("aria-expanded", "false"); }
-$("#sizeBtn").addEventListener("click", e => { e.stopPropagation(); if (!$("#sizeMenu").hidden) closeSizeMenu(); else openSizeMenu(null); });
-document.addEventListener("pointerdown", e => { if ($("#sizeMenu").hidden || e.composedPath().some(n => n.id === "sizeMenu" || n.id === "sizeBtn")) return; closeSizeMenu(); });
+function closeSizeMenu(){ $("#sizeMenu").hidden = true; sizeAnchor = null; }
+document.addEventListener("click", e => { const b = e.target.closest("[data-size]"); if (!b) return; if (!$("#sizeMenu").hidden) closeSizeMenu(); else openSizeMenu(b); });
+document.addEventListener("pointerdown", e => { if ($("#sizeMenu").hidden || e.composedPath().some(n => n.id === "sizeMenu" || (n.dataset && "size" in n.dataset))) return; closeSizeMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sizeMenu").hidden) closeSizeMenu(); });
 addEventListener("resize", () => placeSizeMenu());
 new ResizeObserver(() => placeSizeMenu()).observe($("#board"));

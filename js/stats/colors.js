@@ -19,7 +19,7 @@ function sourceColors(card, ci){
   return [...out].filter(c => ci.includes(c));
 }
 /* Castability: for every spell, the chance to have enough sources of its color by the turn matching its mana value
-   (on the play, no mulligan: 7 cards + 1 per turn after the first, from a 99-card deck). Goal: 90%. */
+   (no mulligan: 7 cards + 1 every turn, the first too, as in every game with more than two players, from a 99-card deck). Goal: 90%. */
 /* Chance to cast one card by the turn equal to its mana value: enough mana makers in total, and enough of each of its colors. */
 function castCtx(d){
   const deck = d.cards.filter(c => c.zone === "deck"), ci = deckCI(d), src = {};
@@ -31,7 +31,7 @@ function castCtx(d){
 }
 function castOnTime(d, card, ctx = castCtx(d)){
   if (!card || /\bLand\b/.test(String(card.type).split("//")[0])) return null;
-  const turn = Math.max(1, Math.round(card.cmc || 0)), seen = 7 + turn - 1;
+  const turn = Math.max(1, Math.round(card.cmc || 0)), seen = 7 + turn;
   let p = atLeast(ctx.N, ctx.makers, seen, turn);
   const pips = {}; for (const m of String(card.mana || "").split(" // ")[0].matchAll(/\{([WUBRG])\}/g)) pips[m[1]] = (pips[m[1]] || 0) + 1;
   for (const [col, k] of Object.entries(pips)) p *= atLeast(ctx.N, ctx.src[col] || 0, seen, k);
@@ -48,11 +48,11 @@ function colorBalanceHTML(d, deck){
     if (/\bLand\b/.test(String(c.card.type).split("//")[0])) continue;
     const cost = String(c.card.mana || "").split(" // ")[0], pips = {};
     for (const m of cost.matchAll(/\{([WUBRG])\}/g)) pips[m[1]] = (pips[m[1]] || 0) + 1;
-    const turn = Math.max(1, Math.round(c.card.cmc || 0)), seen = 7 + turn - 1;
+    const turn = Math.max(1, Math.round(c.card.cmc || 0)), seen = 7 + turn;
     for (const [col, k] of Object.entries(pips)) if (per[col]) per[col].push({name: c.card.name, cost, k, turn, p: atLeast(N, src[col], seen, k)});
   }
   const pct = p => Math.round(p * 100) + "%";
-  const needFor = it => { for (let K = src[it.col] || 0; K <= 60; K++) if (atLeast(N, K, 7 + it.turn - 1, it.k) >= GOAL) return K; return null; };
+  const needFor = it => { for (let K = src[it.col] || 0; K <= 60; K++) if (atLeast(N, K, 7 + it.turn, it.k) >= GOAL) return K; return null; };
   let worst = null;
   const rows = [...ci].filter(c => per[c].length).sort((a, b) => Math.min(...per[a].map(x => x.p)) - Math.min(...per[b].map(x => x.p))).map(c => {
     const list = per[c].sort((a, b) => a.p - b.p), ok = list.filter(x => x.p >= GOAL).length, hard = list[0];

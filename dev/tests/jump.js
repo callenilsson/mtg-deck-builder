@@ -1,0 +1,23 @@
+// The card types under each side's heading: a tap goes exactly there, the gold one is where you are, and it works at every interface size. And the card types table: totals and width.
+(async () => {
+  const out = [], check = (w, c, i = "") => out.push((c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + i)), wait = ms => new Promise(r => setTimeout(r, ms)), keep = {uiz: UI.uiz, view: viewNow()};
+  const still = async sc => { for (let y = -1, n = 0; n < 6;){ await wait(60); n = sc.scrollTop === y ? n + 1 : 0; y = sc.scrollTop; } };
+  for (const u of [40, 100, 200]) for (const v of ["both", "deck"]){
+    UI.uiz = u; applyUiZoom(); setView(v); await wait(500);
+    const p = document.querySelector('.panel[data-zone="deck"]'), sc = p.querySelector(".panel-scroll"), nav = p.querySelector(".jump"), head = p.querySelector(".panel-head"), bad = [], types = [...nav.children].map(b => b.dataset.jump);
+    if (nav.offsetHeight < 10 || [...nav.children].some(b => b.textContent !== PLURAL[b.dataset.jump])) bad.push("names");
+    for (const t of [...types].reverse()){
+      nav.querySelector(`[data-jump="${t}"]`).click(); await still(sc); const box = p.querySelector(`.box[data-type="${t}"]`).getBoundingClientRect(), H = head.getBoundingClientRect().bottom, end = sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 2;
+      if (!end && Math.abs(box.top - H - 8) > 5) bad.push(`${t} lands ${Math.round(box.top - H)} off`); if (!end && (nav.querySelector(".on") || {dataset: {}}).dataset.jump !== t) bad.push(`${t} isn't gold`);
+      const on = nav.querySelector(".on"), r = on.getBoundingClientRect(), n = nav.getBoundingClientRect(); await wait(250); if (r.right < n.left || r.left > n.right) bad.push(`${t} is out of view in the row`);
+      const h = p.querySelector(`.box[data-type="${t}"] .box-head`).getBoundingClientRect(); if (!end && h.top < H - 2) bad.push(`${t} title under the heading`);
+    }
+    check(`ui ${u}% ${v}: every type`, !bad.length, bad.slice(0, 4).join("; ")); sc.scrollTop = 0;
+  }
+  UI.uiz = keep.uiz; applyUiZoom(); setView(keep.view);
+  // the table
+  const d = cur(), {n} = deckTotals(d), rows = [...document.querySelectorAll(".stbl tbody tr")], num = r => +r.children[2].textContent, by = t => rows.find(r => r.children[1].textContent === t);
+  check("All cards = the count everywhere else", num(by("All cards")) === n, [num(by("All cards")), n]); check("Without lands + Lands = All cards", num(by("Without lands")) + num(by("Lands")) === n); check("the rows add up", rows.filter(r => !/tot|sub/.test(r.className)).reduce((a, r) => a + num(r), 0) === n); check("tokens aren't in it", !by("Tokens"));
+  if (isDock()) openStats(); await wait(300); const t = document.querySelector(".stbl"), w = t.closest(".viz"); check("the table fits", t.getBoundingClientRect().right <= w.getBoundingClientRect().right + 1.5 && $("#top").scrollWidth <= $("#top").clientWidth + 1, [t.getBoundingClientRect().right, w.getBoundingClientRect().right, $("#top").scrollWidth, $("#top").clientWidth]); if (isDock()) closeStats();
+  return out.join("\n");
+})()

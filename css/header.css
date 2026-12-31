@@ -62,22 +62,7 @@ body.compact #top.mini + #topGrip,body.drawer #topGrip{display:none!important}
   .modal-top .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .modal-top .chip-break{display:none}
   .modal-top .searchrow{padding-top:6px;padding-bottom:6px}
-  #handModal.handm{display:grid;overflow-y:auto;grid-template-columns:minmax(0,1fr) minmax(220px,34%);grid-auto-flow:row dense;align-content:start;width:100%;height:100%}
-  #handModal.handm .modal-head{grid-column:1/-1}
-  #handModal.handm .hand-top,#handModal.handm .sim,#handModal.handm .hand-note,#handModal.handm .hand-acts{grid-column:2}
-  #handModal.handm .zone{grid-column:1}
-  #handModal.handm .hand-acts{position:static;flex-direction:column;flex-wrap:nowrap;align-items:stretch;border-top:0;margin-top:6px;padding:0 16px 12px}
-  #handModal.handm .hand-acts .btn{height:38px;justify-content:center}
-  #handModal.handm .hand-acts #hNext{order:-1}
-  #handModal.handm .hand-top{border-bottom:0;padding-bottom:4px}
-  #handModal.handm .sim{margin:6px 16px 0}
-  #handModal.handm .hc{width:clamp(64px,9vw,92px)}
-  #handModal.handm .cz .hc{width:58px}
-  #handModal.handm .zone{padding-bottom:4px}
-  #handModal.handm .bf{min-height:96px}
-  #handModal.handm .hand-acts .ha-gap{display:none}
-  #handModal.handm .sim-grid{grid-template-columns:1fr 1fr}
-  #handScrim,#statsScrim,#addScrim,#pdfScrim{padding:6px}
+  #simScrim,#statsScrim,#addScrim,#pdfScrim{padding:6px}
 }
 .phone-only{display:none!important}
 .statsm{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column}

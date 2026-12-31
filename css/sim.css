@@ -1,0 +1,39 @@
+/* ---------- Simulate (js/sim/window.js) ---------- */
+.simm{width:min(1120px,100%);height:min(900px,100%);display:flex;flex-direction:column}
+.simm .modal-head h2{display:flex;align-items:center;gap:8px;flex:none}.simm .modal-head .icon-btn{margin-left:0}
+.sm-sub{margin-right:auto;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.simm .modal-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px 22px}
+.sm-wait{height:100%;display:grid;align-content:center;justify-items:center;gap:14px;color:var(--muted);text-align:center}.sm-wait .sm-prog{width:min(320px,80%)}
+.sm-prog{height:6px;border-radius:6px;background:var(--surface-3);overflow:hidden}.sm-prog i{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:0 50%;transition:transform .15s linear}
+/* what stands out, in words */
+.sm-tips{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}
+.sm-tips li{display:flex;gap:11px;align-items:flex-start;font-size:14px;line-height:1.45;color:#d9d4c3}.sm-tips b{color:var(--fg)}
+.sm-tips i{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;background:var(--surface-3);color:var(--muted)}
+.sm-tips .good i{background:rgba(85,196,143,.16);color:var(--ok)}.sm-tips .bad i{background:var(--gold-soft);color:var(--gold)}
+.sm-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:6px}
+.sm-big div{display:grid;gap:2px;align-content:start;padding:11px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-soft)}
+.sm-big b{font-family:var(--display);font-size:24px;line-height:1.1}.sm-big b.good{color:var(--ok)}.sm-big b.bad{color:#f1a08f}.sm-big span{font-size:12px;line-height:1.3;color:var(--muted)}
+.sm-cols{columns:2 min(380px,100%);column-gap:28px}.sm-cols .viz{break-inside:avoid;max-width:none;width:100%;margin:0;padding:16px 0 14px;border-top:1px solid var(--line-soft)}.sm-cols .viz-h{cursor:default}
+.sm-cols .viz-h{align-items:center}.sm-cols .viz-h .eyebrow{white-space:nowrap}.sm-cols .viz-h small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sm-cols .viz-h .pill-btn{margin-left:auto;flex:none}
+.sm-lands>.pill-btn{justify-self:start;padding:7px 14px;font-size:13px}
+.sm-bars{display:flex;gap:6px;height:118px;align-items:stretch;margin-top:4px}.sm-col{flex:1 1 0;min-width:0;display:grid;grid-template-rows:14px minmax(0,1fr) 16px;justify-items:center}
+.sm-col .cv-n{font-size:11px;color:var(--fg)}.sm-col .cv-l{font-size:11px;align-self:end}
+.sm-col i{align-self:end;width:100%;max-width:44px;border-radius:5px 5px 2px 2px;background:var(--surface-3);display:flex;align-items:flex-end;overflow:hidden}.sm-col i b{width:100%;background:linear-gradient(180deg,var(--gold),#a87f34)}
+.sm-bars.lands{height:96px}.sm-bars.lands .best i{background:linear-gradient(180deg,var(--gold),#a87f34)}.sm-bars.lands .best .cv-n{color:var(--gold)}.sm-bars.lands .now i{outline:1.5px solid var(--muted);outline-offset:-1.5px}
+.sm-key{display:flex;gap:16px;margin-top:6px;font-size:11.5px;color:var(--muted)}.sm-key span{display:flex;align-items:center;gap:6px}.sm-key i{width:11px;height:11px;border-radius:3px;background:var(--surface-3)}.sm-key .k2{background:var(--gold)}
+.sm-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.sm-t th{font-size:11px;font-weight:500;color:var(--faint);padding:0 0 4px}.sm-t td{padding:2px 0;text-align:center}.sm-t td:first-child{text-align:left;color:#d9d4c3;white-space:nowrap;padding-right:8px}
+.sm-dot{display:block;margin:0 2px;padding:4px 0;border-radius:6px;background:color-mix(in srgb,var(--ok) calc(var(--v) * 34%),var(--surface-2));font-weight:600}
+.sm-note{margin:6px 0 10px;font-size:12.5px;line-height:1.45;color:var(--muted)}.sm-note b{color:var(--fg)}
+.sm-c{display:block;padding:0;border:0;background:none;border-radius:4.6%/3.3%;overflow:hidden;aspect-ratio:63/88;box-shadow:0 3px 9px rgba(0,0,0,.45);transition:transform .15s}.sm-c img{width:100%;height:100%;object-fit:cover;display:block}
+@media (hover:hover){.sm-c:hover{transform:translateY(-3px)}}
+.sm-picks{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 8px}.sm-pick{position:relative}.sm-pick .sm-c,.sm-addc{width:62px}
+.sm-pick>button:last-child{position:absolute;right:-6px;top:-6px;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface-3);color:var(--fg);font-size:14px;line-height:1}
+.sm-addc{position:relative;aspect-ratio:63/88;border:1.5px dashed var(--gold-line);border-radius:6px;display:grid;place-items:center;color:var(--gold);font-size:22px;cursor:pointer}.sm-addc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.sm-find .op-drops{grid-template-columns:repeat(5,1fr)}.sm-find .op-d small{font-size:11px}.sm-find .op-d b{font-size:14px}
+.sm-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:4px}.sm-cards small{display:block;margin-top:5px;text-align:center;font-size:11.5px;line-height:1.25;color:var(--muted)}
+.sm-turns{display:grid;gap:7px}.sm-turn{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:64px;padding:7px 10px;border-radius:10px;background:var(--surface-2)}
+.sm-tn{font-family:var(--display);font-size:18px;color:var(--gold)}.sm-played{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sm-played .sm-c{width:40px}.sm-played .sm-c:first-child{margin-right:6px}.sm-miss{font-size:12px;color:#f1a08f;margin-right:6px}.sm-turn small{text-align:right;font-size:11.5px;line-height:1.35;color:var(--muted);white-space:nowrap}
+@media (max-width:560px){.simm .modal-body{padding:12px 14px 20px}.simm .modal-head{gap:8px}.sm-sub{display:none}.simm .modal-head #smRun{margin-left:auto}.sm-big{grid-template-columns:repeat(3,minmax(0,1fr))}.sm-big div{padding:9px 9px}.sm-big b{font-size:20px}.sm-big span{font-size:11px}}
+/* a big interface on a small screen */
+.simm .modal-body{container-type:inline-size;container-name:sim}
+@container sim (max-width:290px){.sm-big{grid-template-columns:repeat(2,minmax(0,1fr))}.sm-t td:first-child{white-space:normal;font-size:12px}.sm-t{font-size:11.5px}.sm-turn{grid-template-columns:16px minmax(0,1fr);gap:4px 8px}.sm-turn small{grid-column:2;text-align:left}.sm-turn br{display:none}.sm-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.sm-find .op-d b{font-size:12px}.sm-find .op-d small{font-size:9.5px}.sm-bars{gap:3px}.sm-col .cv-n{font-size:9.5px}.sm-cols .viz-h{flex-wrap:wrap}}

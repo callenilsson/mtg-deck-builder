@@ -2,7 +2,8 @@
 #board{flex:1;min-height:0;overflow:clip;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 10px minmax(0,1fr)}
 .panel{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
 .panel-scroll{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 60px;overscroll-behavior:contain}
-.panel{--ph-row:42px;--ph-tools:0px}
+.panel{--ph-row:42px;--ph-tools:0px;--ph-jump:30px}
+.panel.nojump{--ph-jump:0px}
 .panel.two{--ph-tools:38px}
 .panel-head{position:sticky;top:0;z-index:6;margin:0 calc(-14px / var(--uiz,1));padding:0 14px;display:flex;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line-soft)}
 .ph-row{height:var(--ph-row);display:flex;align-items:center;gap:10px;min-width:0}
@@ -11,13 +12,13 @@
 .ph-meta{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .box-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ph-meta{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
-.jump{margin-left:auto;display:flex;justify-content:flex-end;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1 1 0}
 .panel-head .ph-meta{flex:0 0 auto}
+/* the card types by name, under the heading: a tap goes there */
+.jump{position:relative;height:var(--ph-jump);display:flex;align-items:stretch;gap:2px;margin:0 -8px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}.jump[hidden]{display:none}
 .jump::-webkit-scrollbar{display:none}
-.jump button{flex:none;width:28px;height:28px;border-radius:7px;border:1px solid transparent;background:none;color:var(--faint);display:grid;place-items:center;padding:0;transition:color .15s,background .15s,border-color .15s}
-.jump button .ms{font-size:14px}
-.jump button:hover{color:var(--fg);background:var(--surface-2);border-color:var(--line)}
-.jump button.on{color:var(--gold);background:var(--gold-soft);border-color:var(--gold-line)}
+.jump button{flex:none;position:relative;padding:0 8px 3px;border:0;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;transition:color .15s}
+.jump button:hover{color:var(--fg)}
+.jump button.on{color:var(--gold)}.jump button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--gold)}
 .panel.drop-target .panel-scroll{background:rgba(217,171,79,.03)}
 .splitter{position:relative;cursor:col-resize;touch-action:none;display:grid;place-items:center}
 .splitter::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line)}
@@ -49,7 +50,7 @@
 .ph-fold,.ph-chip{display:none!important}      /* the switch at the bottom left does this on every screen (dragging the divider to an edge too) */
 
 .box{border:1px solid var(--line-soft);border-radius:12px;background:var(--surface);margin-top:12px;position:relative}
-.box-head{position:sticky;top:calc(var(--ph-row) + var(--ph-tools));z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-bottom:1px solid var(--line-soft);min-height:42px;background:var(--surface);border-radius:12px 12px 0 0}
+.box-head{position:sticky;top:calc(var(--ph-row) + var(--ph-tools) + var(--ph-jump));z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-bottom:1px solid var(--line-soft);min-height:42px;background:var(--surface);border-radius:12px 12px 0 0}
 .box-grip{display:grid;place-items:center;width:28px;height:30px;border-radius:6px;color:var(--faint);cursor:grab;touch-action:none;background:none;border:0;padding:0}
 .box-grip:hover{color:var(--fg);background:var(--surface-3)}
 .box-head .ms{font-size:16px;color:var(--gold)}
@@ -184,9 +185,7 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 /* each side's own filter, sort and ⋯ menu, under its title */
 .ph-tools{flex:0 1 auto;height:30px;display:flex;align-items:center;gap:6px;margin-left:6px}
 .ph-tools .pt-filter{max-width:220px}
-/* one row: the jump icons keep their width so a full row is noticed (not squeezed into a scroll strip) */
-.panel:not(.two) .ph-row .jump{flex:none;overflow:visible}
-.panel.n1 .pt-lbl,.panel.n2 .ph-row .jump,.panel.n3 .ph-row .ph-meta{display:none}
+.panel.n1 .pt-lbl,.panel.n2 .ph-row .ph-meta{display:none}
 /* two rows: title row as before, tools below it across the whole width */
 .panel.two .ph-row{flex-wrap:wrap;height:auto;row-gap:0}
 .panel.two .ph-row>h2{height:var(--ph-row);display:flex;align-items:center}
@@ -215,7 +214,7 @@ body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!imp
 .panel-menu input{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--fg);outline:none}
 .panel-menu button{font-size:13.5px}
 /* controls that don't fit step aside (panel-tools.js measures): label, then sort button, then filter box */
-.ph-tools.t4 .pt-size,.ph-tools.t1 .pt-lbl,.ph-tools.t2 .pt-sort,.ph-tools.t2 .pt-move,.ph-tools.t2 .pt-filter .i,.ph-tools.t3 .pt-filter{display:none}
+.ph-tools.t1 .pt-lbl,.ph-tools.t2 .pt-sort,.ph-tools.t2 .pt-filter .i,.ph-tools.t3 .pt-filter{display:none}
 .ph-tools.t2 .pt-filter{padding:0 7px}
 .ph-tools.t3 .pt-more{flex:1;min-width:0;padding:0}
 .ph-tools.t2 .pt-more.sorted,.ph-tools.t3 .pt-more.filtered{color:var(--gold);border-color:var(--gold-line)}

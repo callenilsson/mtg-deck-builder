@@ -32,7 +32,7 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 | Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom |
 | Ultrawide | 2560×1440, 3440×1440 | nothing stretched or lost in the middle |
 
-Plus every **Interface size 40–200%** (Size button in the deck's heading). Rules that keep this working:
+Plus every **Interface size 40–200%** (the Size button beside Pool / Both / Deck; on phones in the commander panel). Rules that keep this working:
 - There is one side panel: the commander panel (left, vertical, can be dragged wider). Folded, it takes as little as possible:
   phones and unfolded foldables (`body.dock`) get a bar at the bottom (the dock) and lose no width at all; computers and phones held
   sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards. Where the dock is, its commander button opens and closes the panel, so the panel has no Decks, cloud or fold button of its own (the owner's wish).
@@ -42,6 +42,9 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 - All decks of all people are in the Decks window (Decks button in the panel, rail and dock), never in a side list. The names at its top (`#deckWho`, `DK_WHO`) show one person's decks with one tap; the banner on a friend's deck opens it on that friend.
 - Never a sideways page scroll. Controls that don't fit step aside by measuring (see
   board/panel-tools.js `fitPanelTools`), not by fixed breakpoints: the interface size changes everything.
+- Under each side's heading the card types stand by name (board/jump.js; no icons, the owner found they say nothing); a tap goes exactly there. Heading height = `--ph-row` + `--ph-tools` + `--ph-jump`. Test: dev/tests/jump.json (also the card types table).
+- What goes where: the bar at the bottom (or the foot of the panel) = the whole deck and what you see; a side's heading = only that side's own search, order and filter. Both headings are always equally tall.
+- The dock from the left: which deck (Decks), this deck (commander), what you see (Pool / Both / Deck); tools on the right (the owner's order).
 - Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
   unzoomed padding are divided by `var(--uiz)`.
 - Card size slider: 100% on phones = ~70% of a column; max = the widest column (`updateZoomMax`).
@@ -67,12 +70,12 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 | data/ | scryfall (`sf`, rate limit), prices, edhrec, game-changers, decks (`S`, merge, load/save, `cur`), deck-actions (lock, move, qty, remove), files (JSON backup/import) |
 | app/ | render (`render()`), deck-list (the Decks window: everyone's decks), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), opening, colors (castability), panel (types table, curve, creature types, foldable sections, phone stats window) |
-| board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter / Move all; deck also Size), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
-| layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card/interface size: the Size window from the deck heading's Size button, pinch), scrims |
+| board/ | flip, scroll-bars, suggestions, sorting (per-side sort `UI.sorts`, filters `F`; locked cards always first, drag stays inside its group), panel-tools (each side's Search / Order / Filter; Move all at the end of the Filter menu), tiles, tokens, board (`renderBoard`), jump, hover, drag, clicks |
+| layout/ | panels (divider, commander panel width), view (which sides show, the dock), toolbar.js (card/interface size: the Size window, any `[data-size]` button; pinch), scrims |
 | modals/ | add-cards (open/render), add-cards-search (load/events/commander), confirm, pdf (preview, Download PDF, Print) |
 | card-view/ | state (`V`), flights (open/close animation, empty board spot while open), panel (window + details), coverflow (3D cards, dealing), prints (artworks), versions (customizations), swipe, canvas (drawing), full-art (the app writes the text over a picture that fills the card), art-gestures, events (buttons/keys), save |
 | drive/ | auth (token, renewal, Picker, `dfetch`), sync (pull/push/poll, safety copy, activity log), card-pics (the pictures on cards, outside the deck file), panel (the one Google Drive window: clouds in the panel, rail and dock + status under your name in the Decks window, warning bar) |
-| test-hand/ | simulate (rules, 1,000 games), window |
+| sim/ | Simulate (in place of the old Test hand): engine (`simGame`, one game by simple rules with colors, ramp, land search and card draw; `simRun`, many in small bites), window (`SM`: 5,000 games, what stands out in words, mana per turn, roles and commander in time, chance to draw chosen cards, best number of lands, cards that wait in hand, one game turn by turn) |
 | play/ | the Play table: state (`PL`: zones, undo, every action), table (places `PG`, camera `PCAM`, card elements, bar, turn/life/dice row), drag (tap, double tap, hold, drag, pinch, pan), dice-3d (the die's shapes and drawing), dice (dice on the table), links (cards attached to cards), tokens (the tokens spread out like a hand), pick (several cards at once), versus (against another deck), panels (card buttons, library, lists, tokens), anim (gather, shuffle, deal, fly back), keep (the game survives a restart), open (open/close, buttons `PLA`, keys) |
 | ai/ | deck-text (the deck as text; the copied review prompt), gemini (key, calls, `aiKeep`, shared bits), pictures (each card's art `ART`, the drawing line `AIQ`, the button on the deck, the Pictures page: from the pill, the studio and the cloud window), drive-pics (the pictures' folder in Drive, size of the deck file, making room, the credit button), studio (AI art, `AS`), changes (what the chat may call; checking, doing and undoing a list), chat (Ask AI, `CH`) |
 
@@ -162,6 +165,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Several runs at once: give each its own `PORT=` and output folder.
 - Ad-hoc: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs — see
   dev/cdp.mjs) and run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs to look at.
+- `dev/tests/sim.json`: Simulate against exact odds, and its window.
 - `dev/tests/keep.json`: the game comes back after a restart. `dev/races.sh`: the saving stress test.
 - `dev/tests/play.json` — the Play table: every gesture, no card lost or doubled, mulligan / restart / undo, all interface sizes,
   the board exactly as before after leaving, the deck unchanged. Must print only "ok:" lines.

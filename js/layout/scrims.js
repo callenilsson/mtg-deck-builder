@@ -4,6 +4,7 @@ function showScrim(sel){ if (sel === "#detailScrim"){ if (detailCloseA){ detailC
 function hideScrim(sel){
   if (sel === "#detailScrim"){ if (!$(sel).classList.contains("closing")) requestClose(); return; }
   if (sel === "#statsScrim"){ closeStats(); return; }
+  if (sel === "#simScrim" && !$(sel).hidden){ $(sel).hidden = true; closeSim(); return; }
   if (sel === "#artScrim"){ closeArt(); return; }
   if (sel === "#chatScrim"){ closeChat(); return; }
   if (sel === "#picsScrim"){ closePics(); return; }
@@ -15,5 +16,5 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (document.activeElement && document.activeElement.id === "artName"){ document.activeElement.blur(); return; }
   if (!$("#aiPeek").hidden){ $("#aiPeek").hidden = true; return; }
-  for (const id of ["#confirmScrim", "#artScrim", "#chatScrim", "#picsScrim", "#detailScrim", "#statsScrim", "#handScrim", "#pdfScrim", "#addScrim", "#decksScrim"]) if (!$(id).hidden){ if (id !== "#pdfScrim" || !pdfBusy) hideScrim(id); return; }
+  for (const id of ["#confirmScrim", "#artScrim", "#chatScrim", "#picsScrim", "#detailScrim", "#statsScrim", "#simScrim", "#pdfScrim", "#addScrim", "#decksScrim"]) if (!$(id).hidden){ if (id !== "#pdfScrim" || !pdfBusy) hideScrim(id); return; }
 });

@@ -74,9 +74,10 @@
 #top:not(.mini){container-type:inline-size;container-name:cmd}
 @container cmd (max-width:300px){
   .stbl{font-size:11.5px}
-  .stbl td.sname,.stbl th.sname{display:none}
-  .stbl td,.stbl th{padding:0 2px}
-  .stbl input{width:32px}
+  .stbl td.ic,.stbl th:first-child{display:none}
+  .stbl th{letter-spacing:0;font-size:9.5px}
+  .stbl td,.stbl th{padding:0 1px}
+  .stbl input{width:28px}
   #total .pricey-row{flex-wrap:wrap}
   #total .pricey-row .pr-lbl{flex:1 1 100%;overflow-wrap:normal}
   #total{grid-template-columns:1fr;grid-template-areas:"num" "lbl" "sub" "pr" "inf"}
