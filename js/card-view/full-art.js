@@ -58,6 +58,7 @@ function lookColor(look, cols){
   if (c === "card"){ const h = hexRGB(cols.length === 1 ? MANA_LINE[cols[0]] : cols.length ? "#d9ab4f" : "#b4b8c4"); return h.map(v => Math.round(v * .3 + 8)); }
   return [13, 13, 20];
 }
+let fullTop = 0;          // where the text box begins on the card drawn last
 function paintFull(ctx){
   const card = V.drawCard || V.card, c = frontOf(card), nm = V.name.trim() || c.name, pt = String(V.pt || "").trim() || c.pt, cols = (card.colors && card.colors.length ? card.colors : /Land/.test(c.type) ? card.ci : []) || [];
   const look = V.look || {}, bg = lookColor(look, cols), dark = lumOf(bg) < 140, solid = look.a == null ? LOOK_A : look.a; if (look.t != null) c.text = look.t.trim();
@@ -83,7 +84,7 @@ function paintFull(ctx){
     for (const l of t.lines){ for (const b of l.line){ if (b.sym) paintMana(ctx, b.sym, L + 18 + b.x + b.w / 2, y - t.fs * .04, t.fs * .86); else { ctx.font = t.face(b.it); ctx.fillStyle = b.it ? soft : ink; put(b.t, L + 18 + b.x, y); } } y += t.fs * 1.2 + (l.end ? t.fs * .38 : 0); }
     top -= 6;
   }
-  plate(L, top - 46, R, top, 12); ctx.fillStyle = ink; fit(c.type, R - L - 32 - (pt && !c.text ? 110 : 0), 26, 13); put(c.type, L + 16, top - 22);
+  fullTop = top; plate(L, top - 46, R, top, 12); ctx.fillStyle = ink; fit(c.type, R - L - 32 - (pt && !c.text ? 110 : 0), 26, 13); put(c.type, L + 16, top - 22);
   if (pt){ const P = frameOf(card).pt, [x1, y1, x2, y2] = P.cover; plate(x1 - 8, y1 - 5, Math.max(x2 + 8, 638), y2 + 6, 13, 1.24); ctx.fillStyle = ink; fit(pt, x2 - x1 - 4, 35, 14); ctx.textAlign = "center"; put(pt, (x1 - 8 + Math.max(x2 + 8, 638)) / 2, (y1 + y2) / 2 + 2); }          // where the field for it lies
   ctx.restore();
 }

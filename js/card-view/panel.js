@@ -94,7 +94,7 @@ function renderDetailParts(){
       <div class="ed-row ed-zoom"><span class="ed-lbl">Zoom</span><div class="ed-btns"><input type="range" id="artZoom" min="1" max="6" step="0.01" value="${V.zoom}" aria-label="Zoom" title="Zoom. On the card: pinch with two fingers, or use the scroll wheel"></div></div>
       ${V.mode === "full" ? `<div class="ed-row"><span class="ed-lbl">See-through</span><div class="ed-btns"><input type="range" id="lookA" min="0" max="100" step="1" value="${lookPct(V.look)}" aria-label="How see-through the text boxes are" title="Left: solid boxes. Right: no boxes, only the text"></div></div>` : ""}
       <p class="ed-tip">Drag the picture on the card to move it, ${HOVER.matches ? "scroll" : "pinch"} to zoom, double-${HOVER.matches ? "click" : "tap"} to reset.</p>` : ""}
-      ${V.user && V.mode === "full" ? lookHTML() : ""}
+      ${V.user && V.mode === "full" ? lookHTML(V.look, frontOf(V.custBase || V.card).text, "look") : ""}
       ${V.hasCust ? `<div class="ed-row ed-all ed-vers"><div class="ed-btns">${V.rebase
           ? `<span class="note">Swipe above to the card you want under it, then</span><button class="btn sm primary" id="rebaseDone">Done</button>`
           : `<button class="btn sm" id="custNew" title="Make another version, starting as a copy of this one">${I.copy}New version</button><button class="btn sm" id="rebaseStart" title="Keep your customization and swipe to put it on another printing. Now on: ${esc(V.custBase.set || "this printing")}">${I.swap}Change base card</button>${V.cid ? `<button class="btn sm danger" id="custRemove" title="Delete this customized version">${I.trash}Remove version</button>` : ""}`}</div></div>` : ""}
@@ -104,12 +104,12 @@ function renderDetailParts(){
   }
   $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${edit}`; drawMini();
 }
-/* For full art: size, color and words of the text the app writes. Everything is automatic until you change it. */
-function lookHTML(){
-  const k = V.look || {}, c = k.c || "", own = c.startsWith("#"), real = frontOf(V.custBase || V.card).text, size = Math.round((k.s || 1) * 100);
+/* For full art, in Customize and in the AI art window (card-text.js; id tells their fields apart): size, color and words of the text the app writes. Everything is automatic until you change it. */
+function lookHTML(look, real, id){
+  const k = look || {}, c = k.c || "", own = c.startsWith("#"), size = Math.round((k.s || 1) * 100);
   return `<div class="ed-row"><span class="ed-lbl">Text size</span><div class="ed-btns look-size"><button class="pm" data-look="s-" aria-label="Smaller text"${size <= 60 ? " disabled" : ""}>−</button><output>${size === 100 ? "Automatic" : size + "%"}</output><button class="pm" data-look="s+" aria-label="Bigger text"${size >= 160 ? " disabled" : ""}>+</button></div></div>
-      <div class="ed-row ed-wide"><span class="ed-lbl">Boxes</span><div class="ed-btns"><div class="seg">${[["", "Automatic"], ["light", "Light"], ["card", "Card color"]].map(([v, l]) => `<button data-look="c:${v}" class="${c === v ? "on" : ""}">${l}</button>`).join("")}</div><label class="look-own${own ? " on" : ""}" title="Your own color"><input type="color" id="lookC" value="${own ? esc(c) : "#3a2a5c"}" aria-label="Your own color"></label></div></div>
-      <div class="ed-row ed-wide"><span class="ed-lbl">Rules text</span><div class="ed-btns"><textarea id="lookT" rows="4" spellcheck="false" aria-label="Rules text on the card">${esc(k.t != null ? k.t : real)}</textarea><span class="note look-tip">{G} makes a symbol, *stars* make italics</span>${k.t != null ? `<button class="btn sm" data-look="t">Real text again</button>` : ""}</div></div>
+      <div class="ed-row ed-wide"><span class="ed-lbl">Boxes</span><div class="ed-btns"><div class="seg">${[["", "Automatic"], ["light", "Light"], ["card", "Card color"]].map(([v, l]) => `<button data-look="c:${v}" class="${c === v ? "on" : ""}">${l}</button>`).join("")}</div><label class="look-own${own ? " on" : ""}" title="Your own color"><input type="color" id="${id}C" value="${own ? esc(c) : "#3a2a5c"}" aria-label="Your own color"></label></div></div>
+      <div class="ed-row ed-wide"><span class="ed-lbl">Rules text</span><div class="ed-btns"><textarea id="${id}T" rows="4" spellcheck="false" aria-label="Rules text on the card">${esc(k.t != null ? k.t : real)}</textarea><span class="note look-tip">{G} makes a symbol, *stars* make italics</span>${k.t != null ? `<button class="btn sm" data-look="t">Real text again</button>` : ""}</div></div>
       ${Object.keys(k).length ? `<div class="ed-row ed-all"><div class="ed-btns"><button class="btn sm" data-look="auto">Everything automatic</button></div></div>` : ""}`;
 }
 /* One setting; an empty value makes it automatic again. */
