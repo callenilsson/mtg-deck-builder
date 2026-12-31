@@ -1,5 +1,6 @@
 "use strict";
 /* Startup. Loaded last: every other file is ready. */
+orReturn();              // back from logging in at OpenRouter: its code leaves the address first
 applyZoom();
  applySplit();
  applyUiZoom();
@@ -13,6 +14,6 @@ renderDrive();
 DS.resuming = keptSign.likely(); if (DS.resuming) renderDrive();
  initGoogle();
 resumeSignIn();
-if (!gated()){ plComeBack(); addComeBack(); }
+if (!gated()){ plComeBack(); addComeBack(); orComeBack(); }
 setTimeout(artLoad, 3000);
 idb.loadAll().then(() => { if (IMG.size) render(); });

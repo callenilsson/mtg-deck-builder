@@ -7,9 +7,9 @@
     // --- the key ---
     const item = d.cards.find(c => c.zone === "deck" && !c.locked && c.card.pt && c.card.text.length > 40) || d.cards.find(c => c.zone === "deck" && c.card.pt), nm = item.card.name; openDetail({kind: "item", uid: item.uid}, null); await wait(700);
     openArt(); ok("without a key the studio asks for one", $("#artModal .ai-key") && !$("#asText"));
-    const form = $("#artModal .ai-key"), inp = form.querySelector("[type=password]"); inp.value = "wrong-key-wrong-key-wrong"; form.querySelector(".primary").click(); await until(() => !form.querySelector(".ai-key-err").hidden);
+    const form = $("#artModal .ai-key"), inp = form.querySelector("[type=password]"); inp.value = "wrong-key-wrong-key-wrong"; form.querySelector(".ai-key-row button").click(); await until(() => !form.querySelector(".ai-key-err").hidden);
     ok("a wrong key is explained", /doesn’t know this key/.test(form.querySelector(".ai-key-err").textContent) && !AI.key, form.textContent.slice(0, 80));
-    inp.value = " " + KEY_ + " "; form.querySelector(".primary").click(); await until(() => $("#asText")); ok("a right key opens the studio", AI.key === KEY_ && AI.image === "gemini-nano-banana-3" && AI.text === "gemini-4-hydrogen", AI.image);
+    inp.value = " " + KEY_ + " "; form.querySelector(".ai-key-row button").click(); await until(() => $("#asText")); ok("a right key opens the studio", AI.key === KEY_ && AI.image === "gemini-nano-banana-3" && AI.text === "gemini-4-hydrogen", AI.image);
     // --- drawing, versions, going back ---
     const s = AS, say = t => { $("#asText").value = t; }; ok("starts from the card's own art", s.sel === "card" && !s.vers.length);
     asCount = 4; say("Make it a cat"); G.log.length = 0; asDraw(); ok("you can write on while it draws", $("#asText").value === "" && !$("#asText").disabled && artBusy(s) === 4); await until(() => !artBusy(s)); asCount = 1;

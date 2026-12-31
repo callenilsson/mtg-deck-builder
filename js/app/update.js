@@ -13,7 +13,7 @@ async function checkForUpdate(onStart){
   try {
     const b = await latestBuild();
     if (!b || b === BUILD) return;
-    if (onStart && !sessionStorage.getItem("mtg-updated-to-" + b)){ sessionStorage.setItem("mtg-updated-to-" + b, "1"); location.replace(freshUrl(b)); return; }
+    if (onStart && !orBack && !sessionStorage.getItem("mtg-updated-to-" + b)){ sessionStorage.setItem("mtg-updated-to-" + b, "1"); location.replace(freshUrl(b)); return; }
     $("#updateBar").hidden = false; $("#updateBar").onclick = () => location.replace(freshUrl(b));
   } catch {}
 }

@@ -1,8 +1,9 @@
 "use strict";
 /* AI: the connection to Google's Gemini, shared by the art studio and the deck chat, and what both windows have in common.
+   The other way in is OpenRouter (openrouter.js): AI.via says which one is connected, aiPicture and aiWords ask the right one.
    Everybody uses their own key. It is typed in every time, held in memory only (never stored, never in Drive, never in the code),
-   sent to nobody but Google, and gone when the app closes or you sign out. */
-const AI = {key: "", image: "", text: "", spent: 0};
+   sent to nobody but the service it belongs to, and gone when the app closes or you sign out. */
+const AI = {via: "google", key: "", image: "", text: "", spent: 0};
 const AI_URL = "https://generativelanguage.googleapis.com/v1beta/";
 /* The models we'd like, best first. The list Google gives for the key decides which one is used, so a retired model doesn't break anything. */
 const AI_IMAGE = ["gemini-nano-banana-3", "gemini-nano-banana-2.1", "gemini-3-pro-image", "gemini-3.1-flash-image"];
@@ -10,6 +11,8 @@ const AI_CHAT = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.7-flash", "g
 /* Google's prices in dollars per million tokens (December 2026), only for the "about $0.07" in the window; and what one picture comes to. */
 const AI_PIC = {"1K": .034, "2K": .05};
 const AI_COST = {text: {in: 1.5, kept: .075, out: 7.5}, image: {in: 1.5, kept: .15, out: 7.5, pic: 30}};
+/* What a picture comes to, about, and who paints it. */
+const aiPrice = kind => { const size = kind === "frame" ? "1K" : "2K"; return AI.via === "router" ? orPrice(size) : AI_PIC[size]; };
 const aiErr = (msg, more = {}) => Object.assign(new Error(msg), more);
 /* Google's answer when something is wrong, in plain words. */
 function aiProblem(status, body, pic){
@@ -38,7 +41,7 @@ async function aiConnect(key){
   key = String(key).trim(); if (/[^\x21-\x7e]/.test(key) || key.length < 20) throw aiErr("That doesn’t look like a key. It’s one long code without spaces.", {key: true});
   const j = await (await aiFetch("models?pageSize=1000", {key})).json(), names = (j.models || []).map(m => String(m.name).replace("models/", ""));
   const pick = (list, like) => list.find(n => names.includes(n)) || names.filter(n => like.test(n)).sort().pop() || list[0];
-  AI.image = pick(AI_IMAGE, /^gemini.*(image|banana)/); AI.text = pick(AI_CHAT, /^gemini-[\d.]+-flash$/); AI.key = key;
+  AI.image = pick(AI_IMAGE, /^gemini.*(image|banana)/); AI.text = pick(AI_CHAT, /^gemini-[\d.]+-flash$/); AI.via = "google"; AI.key = key; UI.aiVia = "google"; saveUI();
 }
 function aiSpend(kind, u){
   if (!u) return; const c = AI_COST[kind], kept = u.cachedContentTokenCount || 0, det = u.candidatesTokensDetails || [], pics = det.filter(d => d.modality === "IMAGE").reduce((a, d) => a + (d.tokenCount || 0), 0);
@@ -48,10 +51,11 @@ function aiSpend(kind, u){
 const aiCostText = () => AI.spent < .01 ? "Under $0.01" : `About $${AI.spent.toFixed(2)}`;
 /* In both windows: what was used, or just "Credit"; a tap shows where to see what is left. */
 const aiCost = e => { e.hidden = !AI.key; e.textContent = AI.spent > 0 ? aiCostText() : "Credit"; };
-const AI_NO = "Google didn’t want to make that. Say it in another way, or leave out what it could be about (real people, brands, violence).";
+const AI_NO = "The AI didn’t want to make that. Say it in another way, or leave out what it could be about (real people, brands, violence).";
 const aiParts = j => { const c = (j.candidates || [])[0] || {}; return {parts: (c.content && c.content.parts) || [], finish: c.finishReason || "", block: j.promptFeedback && j.promptFeedback.blockReason}; };
 /* One picture. ratio like "4:3", size "1K" or "2K". Gives {src, text}: src is empty when Google answered in words instead. */
-async function aiPicture(parts, ratio, size, signal){
+async function aiPicture(parts, ratio, size, signal, model){
+  if (AI.via === "router") return orPicture(parts, ratio, size, signal, model);
   const ask = cfg => aiFetch(`models/${AI.image}:generateContent`, {signal, pic: true, body: {contents: [{role: "user", parts}], generationConfig: {responseModalities: ["TEXT", "IMAGE"], ...cfg}}});
   let r; try { r = await ask({imageConfig: {aspectRatio: ratio, imageSize: size}}); }
   catch (e){ if (e.status !== 400) throw e; r = await ask({}); }          // a model that takes no shape: the card crops the picture anyway
@@ -61,6 +65,7 @@ async function aiPicture(parts, ratio, size, signal){
 }
 /* One answer in words, as it is being written (onText). Gives the answer's parts exactly as Google sent them: they have to go back unchanged in the next question. */
 async function aiWords({system, contents, tools, signal, onText}){
+  if (AI.via === "router") return orWords({system, contents, tools, signal, onText}); contents = orForGoogle(contents);
   const r = await aiFetch(`models/${AI.text}:streamGenerateContent?alt=sse`, {signal, body: {systemInstruction: {parts: [{text: system}]}, contents, ...(tools ? {tools: [{functionDeclarations: tools}]} : {})}});
   const rd = r.body.getReader(), dec = new TextDecoder(), parts = []; let buf = "", usage = null, finish = "", block = "", text = "";
   const line = l => {
@@ -89,22 +94,25 @@ function aiForget(){ AI.key = ""; AI.spent = 0; artForget(); CHATS.clear(); CH =
 
 /* ---------- Shared pieces of both windows ---------- */
 const aiKeyHTML = (lead, after = "") => `<form class="ai-key">
-  <h3>${I.key}Connect your Gemini key</h3><p>${lead}</p>
-  <input class="ai-user" type="text" name="username" autocomplete="username" value="Gemini key" tabindex="-1" aria-hidden="true" readonly>
-  <div class="ai-key-row"><input type="password" name="password" autocomplete="current-password" placeholder="Paste your key here" aria-label="Your Gemini key" autocapitalize="off" spellcheck="false"><button class="btn primary">Connect</button></div>
+  <h3>${I.key}Connect an AI</h3><p>${lead}</p>
+  <button type="button" class="btn primary ai-or" data-orgo>Connect with OpenRouter</button>
   <p class="ai-key-err" role="alert" hidden></p>
-  <p class="ai-small">Everyone uses their own key and pays for their own use. The app never saves it: it’s forgotten when the app closes, and next time you paste it again (your phone’s password manager can remember it for you).</p>
-  <details><summary>How do I get a key?</summary><ol>
-    <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a> and sign in.</li>
+  <p class="ai-small">You log in on OpenRouter’s own page and come right back, no key to copy. With one account you can choose between many AIs, like GPT Image and Nano Banana. You fill it up with the amount you want.</p>
+  <details${UI.aiVia === "google" ? " open" : ""}><summary>Or use your own key</summary>
+    <input class="ai-user" type="text" name="username" autocomplete="username" value="AI key" tabindex="-1" aria-hidden="true" readonly>
+    <div class="ai-key-row"><input type="password" name="password" autocomplete="current-password" placeholder="Paste a Gemini or OpenRouter key" aria-label="Your key" autocapitalize="off" spellcheck="false"><button class="btn">Connect</button></div>
+    <ol>
+    <li>For Gemini: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a> and sign in.</li>
     <li>Have Google AI Pro? Press “Claim monthly credits” first, so your use is paid from those.</li>
     <li>Set up billing. Pictures need it; the deck chat also works without it, with a daily limit (Google may then use what you write to improve its products).</li>
     <li>Create a key, copy it and paste it here. Tip: set a monthly limit under Spend.</li></ol></details>
+  <p class="ai-small">Everyone connects their own account and pays for their own use. The app never saves the key: it’s forgotten when the app closes, and next time you connect again.</p>
   ${after}</form>`;
 /* The form is the same everywhere; `then` runs once the key works. */
 async function aiKeySubmit(form, then){
-  const inp = form.querySelector("[type=password]"), btn = form.querySelector("button"), err = form.querySelector(".ai-key-err"); if (!inp.value.trim()){ inp.focus(); return; }
+  const inp = form.querySelector("[type=password]"), btn = form.querySelector(".ai-key-row button"), err = form.querySelector(".ai-key-err"); if (!inp.value.trim()){ inp.focus(); return; }
   btn.disabled = true; btn.textContent = "Checking…"; err.hidden = true;
-  try { await aiConnect(inp.value); inp.value = ""; then(); }
+  try { await (/^\s*sk-or-/.test(inp.value) ? orConnect(inp.value) : aiConnect(inp.value)); inp.value = ""; then(); }
   catch (e){ err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = "Connect"; }
 }
 /* The answer's simple formatting (headings, lists, bold, tables), safely: everything is escaped first. [[Card name]] becomes a button that shows the card. */

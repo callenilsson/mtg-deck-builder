@@ -9,7 +9,7 @@ const verOf = (s, id) => s.vers.find(v => v.id === id);
 const artBusy = s => s.vers.filter(v => v.state === "wait" || v.state === "draw").length;
 function artOf(deck, card){
   const id = artKey(deck, card.name); let s = ART.get(id);
-  if (!s){ s = {id, deck, name: card.name, msgs: [], vers: [], refs: [], sel: "card", kind: "frame"}; ART.set(id, s); }
+  if (!s){ s = {id, deck, name: card.name, msgs: [], vers: [], refs: [], sel: "card", kind: card.fullArt ? "full" : "frame"}; ART.set(id, s); }
   s.card = plainPrint(card); return s;
 }
 /* Which card in which deck this art belongs to, as the card view wants it; null when it's gone. */
@@ -51,10 +51,10 @@ function artForget(){ AIQ.list = []; AIQ.jobs.forEach(j => j.ctl.abort()); artLa
 const AIQ = {list: [], jobs: new Set(), max: 20, until: 0, t: 0};
 let aiAwake = null;
 function artDraw(s, ask, {from, kind, ratio, size, refs = [], n = 1, talk = "", nm = "", pt = ""}){
-  const made = []; for (let i = 0; i < n; i++){ const v = {id: uid(), n: Math.max(0, ...s.vers.filter(v => !v.mine).map(v => v.n || 0)) + 1, from, ask, kind, ratio, size, refs: [...refs], talk, nm, pt, state: "wait"}; s.vers.push(v); made.push(v); AIQ.list.push({s, v, tries: 0}); }
+  const made = []; for (let i = 0; i < n; i++){ const v = {id: uid(), n: Math.max(0, ...s.vers.filter(v => !v.mine).map(v => v.n || 0)) + 1, from, ask, kind, ratio, size, refs: [...refs], talk, nm, pt, model: AI.image, state: "wait"}; s.vers.push(v); made.push(v); AIQ.list.push({s, v, tries: 0}); }
   artSave(s); artPump(); return made;
 }
-function artAgain(s, v){ if (v.state !== "err") return; v.state = "wait"; v.err = ""; AIQ.list.push({s, v, tries: 0}); artSave(s); artPump(); }
+function artAgain(s, v){ if (v.state !== "err") return; v.state = "wait"; v.model = AI.image; v.err = ""; AIQ.list.push({s, v, tries: 0}); artSave(s); artPump(); }
 function artPump(){
   clearTimeout(AIQ.t); const wait = AIQ.until - Date.now(); if (wait > 0 && AIQ.list.length) AIQ.t = setTimeout(artPump, wait + 50);
   else while (AIQ.list.length && AIQ.jobs.size < AIQ.max) artJob(AIQ.list.shift());
@@ -65,7 +65,7 @@ function artPump(){
 async function artJob(j){
   const {s, v} = j; j.ctl = new AbortController(); AIQ.jobs.add(j); v.state = "draw";
   try {
-    const r = await aiPicture(await artParts(s, v), v.ratio, v.size, j.ctl.signal); if (j.ctl.signal.aborted) return;
+    const r = await aiPicture(await artParts(s, v), v.ratio, v.size, j.ctl.signal, v.model); if (r.by) v.by = r.by; if (j.ctl.signal.aborted) return;
     if (r.src){ picKeep(v.id, r.src); v.state = "ok"; v.at = Date.now(); v.isNew = true; AIQ.max = Math.min(20, AIQ.max + 1); artReady(s, v); picsSync(); } else { v.state = "err"; v.err = r.text.slice(0, 400); }
   } catch (e){
     if (e.name === "AbortError") return;
@@ -85,12 +85,12 @@ async function artSrc(s, id, kind){
   if (id === "none") return ""; if (id !== "card"){ const p = await picGet(id); if (!p) throw aiErr("The picture this one starts from is no longer on this device."); return p; }
   const c = s.card, whole = artIsWhole(s, "card", kind) || kind === "whole"; try { return await fileUrl(await picJpeg(whole ? c.large || c.img : c.art || c.large || c.img)); } catch { throw aiErr("The card’s own art couldn’t be loaded. Check your connection and try again."); }
 }
-/* Everything Google gets for one picture: what to make, the picture to start from, your photos, what you talked about, and the request itself. */
+/* Everything the AI gets for one picture: what to make, the picture to start from, your photos, what you talked about, and the request itself. */
 async function artParts(s, v){
   const f = frontOf(s.card), c = {...f, name: v.nm || f.name, pt: v.pt || f.pt}, from = artBase(s, v.from), base = await artSrc(s, from, v.kind), was = artIsWhole(s, from, v.kind) ? "whole" : "frame", parts = [], say = t => parts.push({text: t});
   say(`You are painting art for a home-made Magic: The Gathering proxy card.\nCARD: ${c.name}${c.mana ? ` · ${c.mana}` : ""} · ${c.type}${c.pt ? ` · ${c.pt}` : ""}${c.text ? `\nWhat it does: ${c.text.replace(/\s+/g, " ").slice(0, 500)}` : ""}`);
-  if (v.kind === "whole") say(`MAKE: the complete, finished card as one picture, seen straight on, filling the image edge to edge, with frame, art and all text. The text must be exactly this, letter by letter, sharp and easy to read:\nName: ${c.name}\nMana cost (as round mana symbols, top right): ${c.mana || "none"}\nType line: ${c.type}\n${c.text ? `Rules text:\n${c.text}\n` : ""}${c.pt ? `Bottom right: ${c.pt}\n` : ""}Write no other text.`);
-  else say(`MAKE: only the illustration. No text, letters, numbers, symbols, signature, card frame or border anywhere. Painted all the way to the edges. Style, unless something else is asked for: detailed painterly fantasy art with rich color and dramatic light.${v.kind === "full" ? " It is a tall picture that covers a whole card: keep the main subject and faces in the upper 60%, and let the lower third be a calmer continuation of the scene, because text will be printed over it, and over a thin strip at the very top." : ""}`);
+  if (v.kind === "whole") say(`MAKE: the complete, finished card as one picture, seen straight on, filling the image edge to edge, with frame, art and all text, and a plain, even border all around it (its outermost millimeters may be cut off, so nothing important there). The text must be exactly this, letter by letter, sharp and easy to read:\nName: ${c.name}\nMana cost (as round mana symbols, top right): ${c.mana || "none"}\nType line: ${c.type}\n${c.text ? `Rules text:\n${c.text}\n` : ""}${c.pt ? `Bottom right: ${c.pt}\n` : ""}Write no other text.`);
+  else say(`MAKE: only the illustration. No text, letters, numbers, symbols, signature, card frame or border anywhere. Painted all the way to the edges. Style, unless something else is asked for: detailed painterly fantasy art with rich color and dramatic light.${v.kind === "full" ? ` It is a tall picture that covers a whole card: keep the main subject and faces in the upper ${String(c.text || "").length > 200 ? "55%, and let the lower 40%" : "65%, and let the lower third"} be a calmer continuation of the scene, because text will be printed over it, and over a thin strip at the very top.` : ""}`);
   if (base){
     say(`START FROM THIS PICTURE. Change only what the request asks for. Keep everything else as close to it as you can: composition, poses, characters, colors, light and painting style.${was === "whole" && v.kind !== "whole" ? " It shows a whole card with frame and text. Use only its illustration: leave out the frame, text boxes, letters, numbers and symbols, and paint what is hidden behind them, so the scene runs on to every edge." : was !== "whole" && v.kind === "whole" ? " It is the card's illustration: build the card around it." : was === "whole" ? " Keep its frame, layout and lettering style too." : " If the shape is different, extend the scene to fill it."}`);
     parts.push(aiInline(await aiSend(base)));
@@ -130,7 +130,7 @@ $("#aiPill").onclick = () => openPics();
 function openPics(){ artLoad(); showScrim("#picsScrim"); picsDraw(true); }
 function picsDraw(fresh){
   const all = [...ART.values()].filter(s => s.vers.length).sort((a, b) => (b.vers.slice(-1)[0].at || 0) - (a.vers.slice(-1)[0].at || 0)), xs = all.flatMap(s => s.vers), busy = AIQ.jobs.size + AIQ.list.length, bad = xs.filter(v => v.state === "err").length;
-  const head = `<div class="modal-head"><h2>Pictures</h2><button class="ai-cost" title="Your credit at Google" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
+  const head = `<div class="modal-head"><h2>Pictures</h2><button class="ai-cost" title="Your credit" hidden></button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>`;
   const tile = (s, v) => `<div class="ap ${v.state}${v.isNew ? " new" : ""}${v.kind === "frame" ? "" : " tall"}" data-s="${esc(s.id)}" data-v="${v.id}"><button class="ap-pic" data-pc="open" title="${esc(v.ask)}">${v.state === "ok" ? `<img alt="" data-pic="${v.id}">` : v.state === "err" ? `<span class="ap-err">${esc(v.err)}</span>` : `<span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span>`}</button>
     <b class="ap-nm"><span>${esc(s.name.split(" // ")[0])}</span>${v.mine ? "<small>uploaded</small>" : ""}${s.deck !== (cur() || {}).id && S.decks[s.deck] ? `<small>${esc(displayName(S.decks[s.deck]))}</small>` : ""}</b><div class="ap-row">${v.state === "ok" ? `<button class="btn sm" data-pc="use">${v.used ? "✓ On the card" : "Use on card"}</button>` : v.state === "err" ? `<button class="btn sm" data-pc="again">Try again</button>` : ""}<button class="icon-btn" data-pc="drop" title="Throw away" aria-label="Throw away">${I.trash}</button></div></div>`;
   const body = !xs.length ? `<p class="ai-none">No pictures yet. Open a card and press <b>AI art</b> or <b>Upload</b>, or ask the deck chat for art on many cards at once.</p>`
