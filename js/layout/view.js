@@ -57,7 +57,7 @@ function flyAway(z, from){
 
 /* ---------------- The dock: the bar at the bottom of every screen (only phones held sideways are too low for it) ----------------
    It replaces the folded rails, so the cards get the full width. From the left: which deck (Decks), this deck (the commander opens its panel), what you see
-   (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Wider screens also get Play, Simulate, Stats, Print and AI (on phones they are in the panel). */
+   (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Play, Simulate, Stats, Print and AI are in it on phones too. */
 const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="7.5" height="14" rx="1.6" ${a ? 'fill="currentColor"' : ""}/><rect x="13" y="5" width="7.5" height="14" rx="1.6" ${b ? 'fill="currentColor"' : ""}/></svg>`;
 const VIEW_SEG = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
 const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("");
@@ -77,16 +77,16 @@ function markDock(){
   const open = isDock() && panelOpen(), p = $("#dockPanel"); if (p){ p.classList.toggle("on", open); p.setAttribute("aria-expanded", String(open)); }
 }
 $("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) setMini(panelOpen()); });
-/* What doesn't fit steps aside: the extra tools, air between the buttons, "/100", the cloud (a dot on Decks shows trouble instead), the words, the count.
-   Decided at 100%: a bigger interface never takes a button away (the owner's wish). The bar then grows as far as there is room, and no further. */
-const DOCK_TIGHT = ["k1", "ks", "k2", "k3", "k4", "k5"];
+/* Every button is always in the bar, on every phone and at every interface size (the owner's wish). Only the width of the screen decides how tightly it is packed:
+   less air, no "/100", a dot on Decks instead of the cloud, narrower tools, pictures instead of Pool / Both / Deck, tools without words, no count. So nothing comes or goes when the interface gets bigger.
+   The bar follows the interface size as far as there is room in one row; where that would leave it much too small, the tools get a row of their own. */
+const DOCK_TIGHT = ["ks", "k2", "k3", "kt", "k4", "kw", "k5"], DOCK_REF = .75;
 function fitDock(){
   const dock = $("#dock"); if (!dock.clientWidth) return document.documentElement.style.setProperty("--dockH", "0px");
-  dock.classList.remove(...DOCK_TIGHT);
-  const want = Math.max(.7, Math.min(1.4, (+UI.uiz || 100) / 100)), base = Math.min(1, want), zoom = z => dock.style.setProperty("--dkz", z);
-  zoom(base); for (const c of DOCK_TIGHT){ if (!over(dock)) break; dock.classList.add(c); }
-  if (want > base){ zoom(want); if (over(dock)) dock.classList.add("ks"); for (let z = want; over(dock) && z > base;) zoom(z = Math.max(base, z * Math.min(.995, dock.clientWidth / dock.scrollWidth))); }
-  document.body.classList.toggle("dockacts", !dock.classList.contains("k1"));          // the tools fit in the bar: then they aren't in the commander panel too
+  const want = Math.max(.7, Math.min(1.4, (+UI.uiz || 100) / 100)), zoom = z => { dock.style.setProperty("--dkz", z); return z; };
+  const pack = l => { for (const c of l){ if (!over(dock)) break; dock.classList.add(c); } }, grow = () => { let z = zoom(want); while (over(dock) && z > .5) z = zoom(z * Math.min(.99, dock.clientWidth / dock.scrollWidth)); return z; };
+  dock.classList.remove(...DOCK_TIGHT, "two"); zoom(DOCK_REF); pack(DOCK_TIGHT); let z = grow(); if (z < want && !dock.classList.contains("ks")){ dock.classList.add("ks"); z = grow(); }
+  if (z < want * .68){ dock.classList.remove(...DOCK_TIGHT); dock.classList.add("two"); zoom(want); pack(["ks", "k2"]); grow(); }
   document.documentElement.style.setProperty("--dockH", Math.round(dock.getBoundingClientRect().height) + "px");   // messages at the bottom sit above it
 }
 new ResizeObserver(() => requestAnimationFrame(fitDock)).observe($("#dock"));

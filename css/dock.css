@@ -19,20 +19,20 @@ body.dock #top.mini{display:none}
 .dk-acts,.dk-end{flex:none;display:flex;align-items:center;gap:6px}
 #dock .r-act,#dock .rail-sync{width:42px;height:42px;border-radius:11px}
 .dk-end{margin-left:auto}
-#dock:not(.k1) .r-act{width:52px}
+#dock .r-act{width:52px}
 #dock .r-act small{font-size:9px}
 #dock .r-act .card-plus-ico{width:14px;height:18px;font-size:12px}
 #dock .rail-sync:not(.k-wait,.k-bad){border-color:transparent;background:none;width:32px}
 /* everyone's decks: the biggest button of the bar (the owner's wish) */
-#dock .dk-decks{position:relative;width:58px;height:46px;gap:3px}#dock .dk-decks .i{width:23px;height:23px}#dock .dk-decks small{font-size:11px;color:var(--fg)}#dock.k4 .dk-decks{width:50px}#dock.k5 .dk-decks{width:44px}
-#dock.k1 .dk-acts,#dock.k2 .dk-n i,#dock.k3 .rail-sync,#dock.k4 .seg span,#dock.k5 .dk-n{display:none}
-#dock.ks{gap:5px;padding:0 6px}#dock.ks .seg button{padding:0 5px}#dock.ks .dk-cmd{gap:5px;padding-right:6px}#dock.ks .dk-decks{width:56px}
-#dock.k4{gap:5px}
-#dock.k4 .seg button{padding:0;min-width:32px}
-#dock.k4 .seg button svg.i{display:block}
-#dock.k4 .dk-end{gap:4px}
-#dock.k4 .r-act{width:38px}
+#dock .dk-decks{flex:none;position:relative;width:58px;height:46px;gap:3px}#dock .dk-decks .i{width:23px;height:23px}#dock .dk-decks small{font-size:11px;color:var(--fg)}
+#dock.k2 .dk-n i,#dock.k3 .rail-sync,#dock.k4 .seg span,#dock.kw .dk-acts small,#dock.k5 .dk-n{display:none}
+#dock.ks{gap:5px;padding:0 6px}#dock.ks .seg button{padding:0 5px}#dock.ks .dk-cmd{gap:5px;padding-right:6px}#dock.ks .dk-acts{gap:4px}
+#dock.kt .dk-acts{gap:3px}#dock.kt .dk-acts .r-act{width:43px;border-radius:9px}
+#dock.k4 .seg button{padding:0;min-width:34px}#dock.k4 .seg button svg.i{display:block}
+#dock.kw .dk-acts .r-act{width:38px}#dock.kw .dk-acts .i{width:21px;height:21px}
 #dock.k5 .dk-cmd{padding:0 3px}
+/* a big interface on a phone: two rows, so the buttons are really bigger */
+#dock.two{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;gap:6px 6px;height:auto;padding:5px 6px}#dock.two .seg{max-width:none;min-width:max-content}#dock.two .dk-end{grid-column:1/-1;margin:0}#dock.two .dk-acts{flex:1 1 auto}#dock.two .dk-acts .r-act{flex:1 1 0;min-width:44px}
 /* no room for the cloud: a dot on Decks says that something isn't saved yet */
 #dock.k3[data-sync="wait"] .dk-decks::after,#dock.k3[data-sync="bad"] .dk-decks::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
 #dock.k3[data-sync="bad"] .dk-decks::after{background:var(--danger)}
@@ -78,7 +78,7 @@ body.compact #top.mini .view-seg button{height:32px;border-radius:10px;margin:0}
 body.compact #top.mini .view-seg button:not(.on){display:none}
 /* the bar at the bottom has Decks and the cloud already, and its commander button opens and closes the panel: no second row of buttons in it */
 body.dock .deck-bar{display:none}
-/* no button twice (the owner's wish): what the bar has isn't in the commander panel. Phones have room for Decks and Add only */
-body.dock.dockacts .top-actions{display:none!important}
+/* no button twice (the owner's wish): what the bar has isn't in the commander panel */
+body.dock .top-actions{display:none!important}
 body.dock .sizes{margin-bottom:0}body.dock #top:not(.mini){padding-bottom:0}
 @media (hover:hover){.dk-cmd:hover,#dock .r-act:hover{border-color:var(--gold-line)}.seg button:not(.on):hover{color:var(--fg)}}
