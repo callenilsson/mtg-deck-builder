@@ -38,12 +38,12 @@ body.dock #top.mini{display:none}
 #dock.k3[data-sync="bad"] .dk-decks::after{background:var(--danger)}
 /* phones: the commander panel slides in over the cards, which stay where they are */
 #topScrim{display:none}
-body.drawer #top:not(.mini){position:absolute;grid-column:1/-1;inset:0 auto calc(var(--dockH,0px) / var(--uiz,1)) 0;height:auto;overflow-x:hidden;max-height:none;z-index:40;width:calc(var(--drawer) / var(--uiz));max-width:none;box-shadow:18px 0 50px rgba(0,0,0,.6);animation:drawerIn .22s cubic-bezier(.2,.8,.2,1)}
+body.drawer #top:not(.mini){position:absolute;grid-column:1/-1;inset:0 auto calc(var(--dockH,0px) / var(--uiz,1)) 0;height:auto;overflow-x:hidden;max-height:none;z-index:40;box-shadow:18px 0 50px rgba(0,0,0,.6);animation:drawerIn .22s cubic-bezier(.2,.8,.2,1)}
 body.drawer #top:not(.mini):not([hidden]) ~ #topScrim{display:block;position:absolute;grid-column:1/-1;grid-row:1;inset:0;z-index:39;background:rgba(5,6,10,.62);animation:fade .2s ease-out}
-/* its right edge can be dragged there too (panels.js) */
-body.drawer{--drawer:min(var(--drawW,360px),100vw - var(--drawM,48px))}
-body.drawer #topGrip{position:absolute;top:0;bottom:var(--dockH,0px);left:calc(var(--drawer) - 15px);width:30px;margin:0;z-index:42;animation:fade .15s .2s backwards}
-body.drawer #topGrip::before{left:12px;height:54px;margin-top:-27px;background:#4a4f6b}body.drawer #topGrip.on::before{background:var(--gold)}body.drawer #topGrip::after{left:14px!important}
+/* it has a width of its own there, up to a strip of the cards; the edge moves with it */
+body.drawer{--paneMax:calc(100vw - var(--drawM,48px));--pane:min(var(--drawW,360px)*var(--uiz),var(--paneMax))}
+body.drawer #topGrip{animation:edgeIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes edgeIn{from{transform:translateX(calc(var(--pane) * -1))}}
 @keyframes drawerIn{from{transform:translateX(-100%)}}
 /* welcome screen: Decks and the cloud, where there is no commander panel */
 #welcomeBar{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px}

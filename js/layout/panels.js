@@ -21,49 +21,47 @@ function splitFlip(apply){
 }
 /* Resizable commander panel: its width is a personal screen setting */
 const PANE = {min: 250, wide: 556, def: 360};
-/* the widest it may get on this screen (same as the max-width in header.css) */
-const paneCap = () => Math.max(innerWidth * .65, Math.min(560, innerWidth - 150));
+/* the widest it may get on this screen (the same as --paneMax in header.css and dock.css): on phones it lies over the cards and leaves a strip of them, to tap it away */
+const DRAW_LEFT = 18, paneCap = () => isPhone() ? innerWidth - DRAW_LEFT : Math.max(innerWidth * .65, Math.min(560, innerWidth - 150));
+/* phones remember a width of their own, or opening the Fold would change what you chose folded */
+const paneKey = () => isPhone() ? "drawW" : "topW";
 /* One layout on every screen, decided only by the panel's own width (the owner's wish): the commander card always has the same size at most, and from PANE.wide on
    commander and count stand on the left with the stats beside them, in columns (commander-panel.css) */
 new ResizeObserver(() => { const t = $("#top"); t.classList.toggle("wide", !t.classList.contains("mini") && t.clientWidth >= PANE.wide); }).observe($("#top"));
-/* On phones the panel lies over the cards and has a width of its own (UI.drawW, in screen pixels), nearly up to the whole screen: a strip of the cards stays, to tap it away */
-const DRAW = {min: 240, left: 18};
-function applyPanes(){ const r = document.documentElement.style; if (UI.drawW){ r.setProperty("--drawW", Math.max(DRAW.min, UI.drawW) + "px"); r.setProperty("--drawM", DRAW.left + "px"); } else { r.removeProperty("--drawW"); r.removeProperty("--drawM"); } document.documentElement.style.setProperty("--topW", Math.max(PANE.min, UI.topW || PANE.def) + "px"); }
-(() => {
-  const g = $("#topGrip"); let on = false, want = 0, raf = 0, grab = null;
-  g.addEventListener("pointerdown", e => {
-    // start from the width you see (the screen may cap the saved one), in the panel's own units (the interface scale zooms it)
-    const z = parseFloat(document.documentElement.style.getPropertyValue("--uiz")) || 1;
-    grab = {x: e.clientX, w: $("#top").getBoundingClientRect().width / z, scale: z, max: paneCap() / z};
-    on = true; g.setPointerCapture(e.pointerId); g.classList.add("on"); document.body.classList.add("pane-resizing"); e.preventDefault();
-  });
-  g.addEventListener("pointermove", e => {
-    if (!on || !grab) return;
-    if (isPhone()){ want = Math.round(Math.max(DRAW.min, Math.min(innerWidth - DRAW.left, grab.w * grab.scale + e.clientX - grab.x))); if (!raf) raf = requestAnimationFrame(() => { raf = 0; UI.drawW = want; applyPanes(); }); return; }
-    want = Math.round(Math.max(PANE.min, Math.min(grab.max, grab.w + (e.clientX - grab.x) / grab.scale)));
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; splitFlip(() => { UI.topW = want; applyPanes(); }); });
-  });
-  const end = () => { if (!on) return; on = false; g.classList.remove("on"); document.body.classList.remove("pane-resizing"); saveUI(); updateZoomMax(); const d = cur(); if (d && d.commander) renderRail(d); };
-  g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
-  g.addEventListener("dblclick", () => { splitFlip(() => { delete UI[isPhone() ? "drawW" : "topW"]; applyPanes(); }); saveUI(); });
-})();
+function applyPanes(){
+  const r = document.documentElement.style;
+  for (const [k, v] of [["--topW", UI.topW], ["--drawW", UI.drawW]]) v ? r.setProperty(k, Math.max(PANE.min, v) + "px") : r.removeProperty(k);
+  UI.drawW ? r.setProperty("--drawM", DRAW_LEFT + "px") : r.removeProperty("--drawM");
+}
+/* The one way to drag an edge, for both edges and every screen: it follows from where you took it, once per frame, and is gold until you let go (.edge in header.css).
+   grab() = what it starts from, move(from, dx) = the new size, done() = let go, reset() = double-click. */
+function dragEdge(el, {grab, move, done, reset}){
+  let from = null, x0 = 0, x = 0, raf = 0;
+  const step = () => { raf = 0; if (from !== null) move(from, x - x0); };
+  const mark = on => { el.classList.toggle("on", on); document.body.classList.toggle("edging", on); };
+  el.addEventListener("pointerdown", e => { if (e.button) return; from = grab(); x0 = x = e.clientX; el.setPointerCapture(e.pointerId); mark(true); e.preventDefault(); });
+  el.addEventListener("pointermove", e => { if (from === null) return; x = e.clientX; if (!raf) raf = requestAnimationFrame(step); });
+  const end = () => { if (from === null) return; if (raf){ cancelAnimationFrame(raf); step(); } from = null; mark(false); done(); };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("dblclick", reset);
+}
 applyPanes();
+const edgeSaved = () => { saveUI(); updateZoomMax(); };
+dragEdge($("#topGrip"), {
+  // from the width you see (the screen may cap the saved one), in the panel's own units (the interface size zooms it)
+  grab: () => { const z = (+UI.uiz || 100) / 100; return {z, w: $("#top").getBoundingClientRect().width / z}; },
+  move: ({z, w}, dx) => splitFlip(() => { UI[paneKey()] = Math.round(Math.min(paneCap() / z, Math.max(PANE.min, w + dx / z))); applyPanes(); }),
+  done: () => { edgeSaved(); const d = cur(); if (d && d.commander) renderRail(d); },
+  reset: () => { splitFlip(() => { delete UI[paneKey()]; applyPanes(); }); edgeSaved(); }
+});
 function applySplit(){ $("#board").style.setProperty("--sp", (UI.split * 100).toFixed(2) + "%"); }
-(() => {
-  const sp = $("#splitter"); let on = false;
-  sp.addEventListener("pointerdown", e => { on = true; sp.setPointerCapture(e.pointerId); sp.classList.add("on"); document.body.classList.add("splitting"); e.preventDefault(); });
-  let want = null, raf = 0, fold = "";     // fold: pulled all the way to a side, which hides it when you let go
+{
+  let fold = "";     // pulled all the way to a side, which hides it when you let go
   const markFold = z => { if (z === fold) return; fold = z; for (const s of ZONES) panelOf(s).classList.toggle("will-fold", s === z); };
-  sp.addEventListener("pointermove", e => {
-    if (!on) return;
-    const r = $("#board").getBoundingClientRect();
-    const at = (e.clientX - r.left) / r.width;
-    want = Math.max(.15, Math.min(.85, at)); markFold(at < .07 ? "options" : at > .93 ? "deck" : "");
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; const v = want; splitFlip(() => { UI.split = v; applySplit(); }); });
+  dragEdge($("#splitter"), {
+    grab: () => ({at: UI.split, w: $("#board").getBoundingClientRect().width}),
+    move: ({at, w}, dx) => { const p = at + dx / w; markFold(p < .07 ? "options" : p > .93 ? "deck" : ""); splitFlip(() => { UI.split = Math.max(.15, Math.min(.85, p)); applySplit(); }); },
+    done: () => { if (!fold) return edgeSaved(); const z = fold; markFold(""); UI.split = .5; applySplit(); setView(z === "deck" ? "pool" : "deck"); },
+    reset: () => { UI.split = .5; applySplit(); edgeSaved(); }
   });
-  const end = () => { if (!on) return; on = false; sp.classList.remove("on"); document.body.classList.remove("splitting");
-    if (fold){ const z = fold; markFold(""); UI.split = .5; applySplit(); setView(z === "deck" ? "pool" : "deck"); return; }
-    saveUI(); updateZoomMax(); };
-  sp.addEventListener("pointerup", end); sp.addEventListener("pointercancel", end);
-  sp.addEventListener("dblclick", () => { UI.split = .5; applySplit(); saveUI(); });
-})();
+}

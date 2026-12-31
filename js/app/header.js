@@ -92,7 +92,7 @@ function setMini(on){
   if (isCompact() || isPhone()) CMP_OPEN = !on; else { UI.cmdMini = on; saveUI(); }
   const top = $("#top"), done = () => { top.classList.toggle("mini", on); markDock(); applyZoom(); };
   if (on && isPhone() && !REDUCED.matches && top.offsetWidth){      // phones: the panel slides out over the cards
-    const o = {duration: 170, easing: "ease-in", fill: "forwards"}, gr = $("#topGrip").animate([{opacity: 1}, {opacity: 0}], {duration: 50, fill: "forwards"}), sc = $("#topScrim").animate([{opacity: 1}, {opacity: 0}], o);
+    const o = {duration: 170, easing: "ease-in", fill: "forwards"}, gr = $("#topGrip").animate([{transform: "none"}, {transform: `translateX(${-1.02 * top.getBoundingClientRect().width}px)`}], o), sc = $("#topScrim").animate([{opacity: 1}, {opacity: 0}], o);
     const a = top.animate([{transform: "none"}, {transform: "translateX(-102%)"}], o); a.onfinish = a.oncancel = () => { a.onfinish = a.oncancel = null; if (!CMP_OPEN) done(); a.cancel(); sc.cancel(); gr.cancel(); };
   } else done();
 }

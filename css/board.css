@@ -1,5 +1,5 @@
 /* ---------- Board ---------- */
-#board{flex:1;min-height:0;overflow:clip;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 10px minmax(0,1fr)}
+#board{flex:1;min-height:0;overflow:clip;display:grid;grid-template-columns:minmax(0,var(--sp,50%)) 12px minmax(0,1fr)}
 .panel{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
 .panel-scroll{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 60px;overscroll-behavior:contain}
 .panel{--ph-row:42px;--ph-tools:0px;--ph-jump:30px}
@@ -20,13 +20,9 @@
 .jump button:hover{color:var(--fg)}
 .jump button.on{color:var(--gold)}.jump button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--gold)}
 .panel.drop-target .panel-scroll{background:rgba(217,171,79,.03)}
-.splitter{position:relative;cursor:col-resize;touch-action:none;display:grid;place-items:center}
-.splitter::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line)}
-.splitter i{position:relative;width:6px;height:46px;border-radius:4px;background:var(--surface-3);border:1px solid var(--line);transition:background .15s}
-.splitter:hover i,.splitter.on i{background:var(--gold)}
 /* one side alone: the other one and the divider take no room at all (view.js) */
 #board[data-view="pool"],#board[data-view="deck"]{grid-template-columns:minmax(0,1fr)}
-#board[data-view="pool"] :is(.splitter,.panel[data-zone="deck"]),#board[data-view="deck"] :is(.splitter,.panel[data-zone="options"]){display:none}
+#board[data-view="pool"] :is(#splitter,.panel[data-zone="deck"]),#board[data-view="deck"] :is(#splitter,.panel[data-zone="options"]){display:none}
 .panel{transition:opacity .15s}
 .panel.will-fold{opacity:.3}
 /* fold a side away (« »), and the button that brings it back, in the other side's heading */
@@ -174,7 +170,6 @@ img.fly{object-fit:cover;border-radius:4.6%/3.3%;box-shadow:0 18px 44px rgba(0,0
 .fly .face{display:block;width:100%;height:100%;object-fit:cover;border-radius:4.6%/3.3%;box-shadow:0 14px 34px rgba(0,0,0,.6)}
 body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!important}
 body.is-dragging .panel-scroll{touch-action:none}
-body.splitting,body.splitting *{cursor:col-resize!important;user-select:none!important}
 #hoverPrev{position:fixed;z-index:900;width:300px;aspect-ratio:63/88;border-radius:14px;pointer-events:none;box-shadow:0 20px 50px rgba(0,0,0,.7);background:var(--surface-3);top:0;left:0}
 /* where you are in the list (touch screens): a quiet line that brightens while you scroll */
 .sbar{position:absolute;right:2px;width:3px;pointer-events:none;z-index:7;border-radius:3px;background:rgba(255,255,255,.04)}
