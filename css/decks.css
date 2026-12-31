@@ -4,6 +4,12 @@
 .decksm .modal-head .icon-btn{margin-left:0;flex:none}
 .decksm .profile[hidden] + .icon-btn{margin-left:auto}
 .decksm .modal-body{padding:0 16px 18px;overscroll-behavior:contain}
+/* whose decks: everybody who has some, in one row at the top */
+.dk-who{flex:none;display:flex;flex-wrap:wrap;gap:7px;max-height:34%;overflow-y:auto;overscroll-behavior:contain;padding:11px 16px;border-bottom:1px solid var(--line-soft);scrollbar-width:none}.dk-who[hidden]{display:none}.dk-who::-webkit-scrollbar{display:none}
+.decksm:has(.dk-who:not([hidden])){height:min(860px,100%)}
+.dk-chip{flex:none;max-width:100%;display:flex;align-items:center;gap:7px;height:38px;padding:0 12px 0 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:14px;font-weight:600;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
+.dk-chip svg.i{width:19px;height:19px;margin-left:6px;color:var(--muted)}.dk-chip span:not(.avatar){overflow:hidden;text-overflow:ellipsis}.dk-chip small{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.dk-chip:hover{border-color:var(--gold-line)}.dk-chip.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}.dk-chip.on svg.i{color:var(--gold)}
 .dk-person{padding-bottom:10px}
 .dk-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:9px;padding:12px 0 9px;background:var(--surface)}
 .dk-head .p-name{font-weight:600;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -91,6 +97,7 @@
 .people-hint{padding:8px 10px 4px;font-size:11.5px}
 .ro-banner{order:1;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(120,140,255,.08);border:1px solid rgba(140,160,255,.3)}
 .ro-banner span{display:flex;flex-direction:column;min-width:0;flex:1}
+.ro-who{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:inherit;text-align:left}.ro-who .avatar{flex:none;display:inline-grid;flex-direction:initial}.ro-who svg.i{flex:none;width:18px;height:18px;color:var(--gold)}
 .ro-banner b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ro-banner small{font-size:11.5px;color:var(--muted)}
 .ro-banner{flex-wrap:wrap}

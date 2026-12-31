@@ -44,6 +44,10 @@
     check(`decks window ${u}%`, items.length === liveDecks().length && !over && m.right <= innerWidth + 1 && m.bottom <= innerHeight + 1, [items.length, over, m.right, m.bottom]);
     hideScrim("#decksScrim");
   }
+  // a friend's decks: two taps, and from an open one straight to their others
+  { const all = liveDecks(), mine0 = all.map(d => [d, d.owner]), me = meNow() || {id: "me", name: "Me"}, lm = LAST_ME; LAST_ME = me; const fs = all.filter(d => d.id !== S.active).slice(0, 2); all.forEach(d => { d.owner = {...me}; }); fs.forEach(d => { d.owner = {id: "fr", name: "Frida Friend"}; });
+    for (const u of [40, 100, 200]){ UI.uiz = u; applyUiZoom(); openDecks(); await wait(300); const chips = [...document.querySelectorAll("#deckWho .dk-chip")], h = $("#decksModal").getBoundingClientRect().height, W = $("#deckWho"); check(`everybody is at the top of the window ${u}%`, chips.length === 3 && W.scrollWidth <= W.clientWidth + 1 && /Frida/.test(chips[2].textContent), chips.map(c => c.textContent).join()); chips[2].click(); await wait(60); check(`one tap shows only their decks, the window stays as it is ${u}%`, document.querySelectorAll("#deckList .deck-item").length === fs.length && Math.abs($("#decksModal").getBoundingClientRect().height - h) < 1); hideScrim("#decksScrim"); }
+    UI.uiz = keep.uiz; applyUiZoom(); const was = S.active; openDeck(fs[0].id); await wait(300); $("#roBanner .ro-who").click(); await wait(200); check("from a friend's deck to all their decks", !$("#decksScrim").hidden && DK_WHO === "fr" && document.querySelectorAll("#deckList .deck-item").length === fs.length); hideScrim("#decksScrim"); openDecks(); check("the button opens everyone's again", DK_WHO === ""); hideScrim("#decksScrim"); mine0.forEach(([d, o]) => { if (o) d.owner = o; else delete d.owner; }); LAST_ME = lm; openDeck(was); await wait(300); }
   UI.uiz = keep.uiz; applyUiZoom();
   openDecks(); await wait(200); const other = liveDecks().find(d => d.id !== S.active);
   document.querySelector(`#deckList [data-deck="${other.id}"] .deck-art`).click(); await wait(300);

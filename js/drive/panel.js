@@ -61,7 +61,7 @@ async function driveOpen(){
 async function driveSignOut(now){
   // custom art that isn't in Drive yet would be gone: first that
   if (now !== true && DS.token && artUnsaved()){ toast("Saving your pictures first…"); picsSync(); for (let i = 0; i < 80 && artUnsaved(); i++) await sleep(500); const n = artUnsaved(); if (n){ confirmTwice([{title: `${n} picture${n > 1 ? "s aren’t" : " isn’t"} saved yet`, text: "Google Drive isn’t answering. If you sign out now, they are gone for good.", yes: "Sign out anyway"}], () => driveSignOut(true)); return; } }
-  try { if (DS.token && window.google) google.accounts.oauth2.revoke(DS.token, () => {}); } catch {}
+  // (the permission at Google stays, or everybody would have to pick the deck file again after signing out; this device forgets everything)
   DS.token = null; DS.user = null; DS.hint = null; DS.art = {}; DS.artKnown = {}; keptSign.drop(); plGameForget(); aiForget();
   if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); }
   setDrive("off"); render(); toast("Signed out");

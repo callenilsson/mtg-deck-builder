@@ -39,7 +39,7 @@ Plus every **Interface size 40–200%** (Size button in the deck's heading). Rul
 - Card pool and deck each fold away completely (`UI.view` "both" | "pool" | "deck", layout/view.js) with the Pool / Both / Deck switch, at the bottom left on every screen (the owner's wish):
   in the dock, else at the foot of the commander panel or its rail (`#viewSeg`; a phone sideways has room for one button that goes on to the next); or drag the divider to an edge. One side alone and both sides each
   remember their own card size. Code that measures or animates tiles must cope with a hidden side (no size): use `zoneHidden`.
-- All decks of all people are in the Decks window (Decks button in the panel, rail and dock), never in a side list.
+- All decks of all people are in the Decks window (Decks button in the panel, rail and dock), never in a side list. The names at its top (`#deckWho`, `DK_WHO`) show one person's decks with one tap; the banner on a friend's deck opens it on that friend.
 - Never a sideways page scroll. Controls that don't fit step aside by measuring (see
   board/panel-tools.js `fitPanelTools`), not by fixed breakpoints: the interface size changes everything.
 - Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
@@ -93,7 +93,7 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
   Friends must have nothing to do (the owner's rule: plug and play): they never pick a folder and nothing is put in their Drive. Custom art stays forever, everybody's, on a card or not, until somebody throws it away (the owner's rule):
   friends' pictures travel with the deck file (`libUpload`; the file lists them in `DS.art`, thrown away ones stay listed as `x`; `v.gid` = "lib:" + key means Drive surely has it), and the owner's app also copies them into the folder
   (`friendPics`, files marked `mtg: "card"`, each once, at most 40 at a time). Signing out first saves what is only on the device (`artUnsaved`). The only thing Google can't do without: everybody confirms the deck file once in Google's window,
-  which opens by itself at the first sign-in (`driveConnect`). Files know what they are by `appProperties.mtg`, so they may be renamed and moved.
+  which opens by itself at the first sign-in (`driveConnect`; checked December 2026: with drive.file only the person can give an app a file). Signing out doesn't take the permission back at Google, or they'd have to pick again. Files know what they are by `appProperties.mtg`, so they may be renamed and moved.
   How the pictures on cards reach everybody: see Pictures below.
   On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): pictures that aren't in Drive yet for as long as it takes, conversations two months, the others a week; never the key; gone at sign-out (`aiForget`).
 - Google has no way to ask for the credit left (checked December 2026): the cost in the window is worked out, and a tap on it leads to aistudio.google.com/billing.

@@ -50,25 +50,35 @@ function deckPeople(){
   for (const p of DS.perms || []) if (p.type === "user" && p.id && (!me || p.id !== me.id)) add(p.id, {name: p.displayName, photo: p.photoLink});
   return {me, mine, others: [...people.values()].sort((a, b) => !a.decks.length - !b.decks.length || a.name.localeCompare(b.name))};
 }
+/* Whose decks are shown: "" = everyone's, "me", or a person. The row at the top of the window has everybody who has decks, so a friend's decks are two taps away. */
+let DK_WHO = "";
+const whoChip = (id, person, name, n) => `<button class="dk-chip${DK_WHO === id ? " on" : ""}" data-who="${esc(id)}" role="tab" aria-selected="${DK_WHO === id}">${person ? personAvatar(person) : I.decks}<span>${esc(name)}</span><small>${n}</small></button>`;
+function renderWho(me, mine, others){
+  const box = $("#deckWho"), have = others.filter(p => p.decks.length); box.hidden = !have.length; if (box.hidden){ DK_WHO = ""; return; }
+  if (DK_WHO && DK_WHO !== "me" && !have.some(p => p.id === DK_WHO)) DK_WHO = "";
+  const first = p => p.name.split(" ")[0], same = p => have.filter(q => first(q) === first(p)).length > 1;          // two people called the same: with their last name
+  const html = whoChip("", null, "Everyone", mine.length + have.reduce((a, p) => a + p.decks.length, 0)) + whoChip("me", me || {name: "You"}, "You", mine.length) + have.map(p => whoChip(p.id, p, same(p) ? p.name : first(p), p.decks.length)).join("");
+  if (box._sig === html) return; const y = box.scrollTop; box._sig = html; box.innerHTML = html; box.scrollTop = y;
+}
 /* Decks grouped by who made them: yours first (with New deck), then everyone else in the library (also people without decks yet).
    Only drawn while the window is open. */
 function renderDecks(){
   if ($("#decksScrim").hidden) return;
   renderProfile();
-  if (gated()){ $("#deckList").innerHTML = `<div class="side-note people-hint">${DS.token ? "Loading your decks…" : "Sign in to see your decks."}</div>`; return; }
-  const {me, mine, others} = deckPeople();
+  if (gated()){ $("#deckWho").hidden = true; $("#deckList").innerHTML = `<div class="side-note people-hint">${DS.token ? "Loading your decks…" : "Sign in to see your decks."}</div>`; return; }
+  const {me, mine, others} = deckPeople(); renderWho(me, mine, others);
   const roleOf = id => { const p = (DS.perms || []).find(x => x.id === id); return p ? (p.role === "owner" ? "Owner" : p.role === "writer" ? "Editor" : p.role === "commenter" || p.role === "reader" ? "Viewer" : "") : ""; };
   const section = (person, decks, isMe) => {
     const role = isMe ? "You" : roleOf(person.id);
     return `<section class="dk-person ${isMe ? "mine" : ""}"><header class="dk-head">${personAvatar(person)}<span class="p-name">${esc(person.name)}</span>${role ? `<span class="p-role">${role}</span>` : ""}<span class="p-count">${decks.length ? `${decks.length} deck${decks.length > 1 ? "s" : ""}` : "No decks yet"}</span></header>
       ${decks.length || isMe ? `<div class="dk-grid">${isMe ? `<button class="new-deck" data-newdeck="1"><span class="card-plus-ico">+</span>New deck</button>` : ""}${decks.map(d => deckItemHTML(d, isMe)).join("")}</div>` : ""}</section>`;
   };
-  let h = section(me || {name: "My decks"}, mine, true) + others.map(p => section(p, p.decks, false)).join("");
+  let h = (!DK_WHO || DK_WHO === "me" ? section(me || {name: "My decks"}, mine, true) : "") + others.filter(p => !DK_WHO || p.id === DK_WHO).map(p => section(p, p.decks, false)).join("");
   if (!others.length) h += `<div class="side-note people-hint">${!me ? "Sign in with Google to share decks with friends." : DS.file ? (DS.permErr ? `Couldn’t read who the library is shared with (${esc(DS.permErr)}).` : "When friends join your library, their decks show up here.") : "Create or open a shared library (tap the status by your name) to see friends’ decks here."}</div>`;
   const box = $("#deckList"), y = box.scrollTop; box.innerHTML = h; box.scrollTop = y;
 }
-function openDecks(){
-  showScrim("#decksScrim"); $("#deckList").scrollTop = 0; renderDecks();
+function openDecks(who = ""){
+  DK_WHO = who; showScrim("#decksScrim"); $("#deckList").scrollTop = 0; renderDecks();
   // the open deck may be further down (a friend's): start there
   const on = $("#deckList .deck-item.active"), box = $("#deckList");
   if (on && on.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) box.scrollTop += on.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
@@ -78,7 +88,8 @@ function openDeck(id){
   save(false); render();
   document.querySelectorAll("#board .panel-scroll").forEach(s => { s.scrollTop = 0; }); for (const z in VIEW_AT) delete VIEW_AT[z];
 }
-document.addEventListener("click", e => { if (e.target.closest("[data-decks]")) openDecks(); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-decks]"); if (b) openDecks(b.dataset.decks); });
+$("#deckWho").addEventListener("click", e => { const b = e.target.closest("[data-who]"); if (!b) return; DK_WHO = b.dataset.who; $("#deckList").scrollTop = 0; renderDecks(); });
 $("#decksModal [data-close]").onclick = () => hideScrim("#decksScrim");
 /* Signed-in person at the top of the Decks window. */
 function renderProfile(){

@@ -16,7 +16,7 @@ function render(){
   document.body.classList.toggle("ro", ro);
   $("#deckName").readOnly = ro;
   $("#roBanner").hidden = !ro;
-  if (ro) $("#roBanner").innerHTML = `${personAvatar(d.owner)}<span><b>${esc(ownerName(d))}’s deck</b><small>View only</small></span><button class="btn sm" id="roCopy">${I.copy}Copy to my decks</button>`;
+  if (ro) $("#roBanner").innerHTML = `<button class="ro-who" data-decks="${esc((d.owner || {}).id || "")}" title="All decks by ${esc(ownerName(d))}" aria-haspopup="dialog">${personAvatar(d.owner)}<span><b>${esc(ownerName(d))}’s deck</b><small>View only · see all their decks</small></span>${I.decks}</button><button class="btn sm" id="roCopy">${I.copy}Copy to my decks</button>`;
   renderDecks(); renderHeader();
   if (ready){ renderBoard(); refreshPrices(d); refreshCheap(d); } else renderWelcome();
 }
