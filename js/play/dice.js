@@ -28,7 +28,7 @@ function plDiceLayout(still){
       PLD.set(d.id, el); $("#plStage").appendChild(el);
     }
     const card = d.on && PD && PD.moved && PD.id === d.on;
-    el.classList.toggle("still", !!still || held || card || fresh); el.classList.toggle("sel", d.id === plDieSel); el.style.zIndex = held || card ? 3010 + i : d.on && d.on === plGrown ? 700 + i : 420 + Math.min(i, 40);
+    el.classList.toggle("still", !!still || held || card || fresh); el.classList.toggle("sel", d.id === plDieSel); el.style.zIndex = held || card ? 3010 + i : d.on && d.on === plGrown ? 714 + i : 420 + Math.min(i, 40);
     if (!held && !card) plDiePut(el, plDiePos(d));
     const sig = [plDieKind(d), d.v, d.c, PG.dr.toFixed(1)].join(), roll = plRollNext && plRollNext.id === d.id ? plRollNext : null; if (sig === el._sig && !roll) return;
     const was = el._q, before = el._n, turn = el._v !== d.v || roll || (el._kind && el._kind !== plDieKind(d)); el._sig = sig; el._v = d.v; el._kind = plDieKind(d); el._to = dieRest(el._kind, d.v, plDieSpin(d.id));

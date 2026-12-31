@@ -67,6 +67,11 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 /* below and beside the battlefield: covers what a zoomed table would show there */
 .pl-floor{position:absolute;z-index:470;background:#0d0f17;pointer-events:none}
 .pl-handzone{z-index:471}
+/* a long row of tokens or graveyard cards slides in under the corner with life and piles, never over it */
+.pl-side{display:none;position:absolute;z-index:700;background:#0d0f17;box-shadow:-8px 0 12px #0d0f17;pointer-events:none}
+#play:not([data-mode="port"]).tokens-out .pl-side{display:block}
+#play:not([data-mode="port"]).tokens-out :is(.pl-game,.pl-pile){z-index:701}
+#play:not([data-mode="port"]).tokens-out .pc:is(.in-gy,.in-ex,.in-cz):not(.grown){z-index:702!important}
 .pl-pile{position:absolute;z-index:475}
 /* the library's own menu */
 .lib-more{position:absolute;z-index:3;right:calc(-9px * var(--plz));top:calc(-9px * var(--plz));width:calc(27px * var(--plz));height:calc(27px * var(--plz));padding:0;border-radius:50%;border:1px solid var(--gold-line);background:#1b2036;color:var(--gold);display:grid;place-items:center;box-shadow:0 2px 7px rgba(0,0,0,.55)}
@@ -131,16 +136,14 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pg-next b{font-size:16px;font-weight:700}
 .pg-in.g1{gap:5px}.pg-in.g1 .pg-next{padding:0 6px}
 .pg-in.g2{grid-template-columns:minmax(104px,1.25fr) minmax(78px,1fr) minmax(84px,1.1fr)}.pg-in.g2 .pg-next b{font-size:14.5px}
-[data-mode="land"] .pg-in{display:flex;height:46px;padding:4px 8px;background:#0f121b;border-bottom:1px solid var(--line-soft)}
-[data-mode="land"] .pg-in .pg-dice{width:132px}
-[data-mode="land"] .pg-life{flex:none;width:122px;min-width:0;grid-template-columns:32px minmax(0,1fr) 32px}
-[data-mode="land"] .pg-in .pl-num{min-width:0}
+[data-mode="land"] .pg-in{height:42px;gap:6px}
+[data-mode="land"] .pl-num b{font-size:23px}
+[data-mode="land"] .pg-dice small{display:none}
+[data-mode="land"] .pg-dice span{bottom:0;height:38px}
+[data-mode="land"] .pg-dice canvas:nth-of-type(1),[data-mode="land"] .pg-dice canvas:nth-of-type(2){width:36px;height:36px;bottom:0}
+[data-mode="land"] .pg-dice canvas:nth-of-type(3){width:49px;height:49px;left:calc(50% - 24px);bottom:-3px}
+[data-mode="land"] .pg-next b{font-size:14.5px}[data-mode="land"] .pg-next small{font-size:10.5px}
 #play[data-mode="land"]:has(.pc.in-fan.grown) .pl-tokbar{visibility:hidden}
-[data-mode="land"] .pg-dice span{left:0;right:62px;width:auto;margin:0;bottom:0;height:36px}
-[data-mode="land"] .pg-dice canvas:nth-of-type(1),[data-mode="land"] .pg-dice canvas:nth-of-type(2){width:34px;height:34px;bottom:0}
-[data-mode="land"] .pg-dice canvas:nth-of-type(3){width:46px;height:46px;left:calc(50% - 23px);bottom:-5px}
-[data-mode="land"] .pg-dice small{left:68px;right:4px;bottom:50%;transform:translateY(50%)}
-[data-mode="land"] .pg-delta{bottom:auto;top:calc(100% + 5px)}
 /* the new turn's number passing over the table */
 .pl-turnfx{position:absolute;z-index:3;display:flex;align-items:center;gap:16px;pointer-events:none;white-space:nowrap;font-family:var(--display);color:var(--gold);text-shadow:0 2px 18px #000,0 0 40px #000}
 .pl-turnfx::before{content:"";position:absolute;inset:-46px -70px;z-index:-1;background:radial-gradient(closest-side,rgba(9,11,18,.88),rgba(9,11,18,.6) 55%,transparent)}
@@ -176,7 +179,8 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-pile::after{transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){#play button:active{transform:none!important}}
 /* ---- against another deck ---- */
-#play:not(.vs) :is(.pl-divide,.pl-dim,.pl-view,.pg-life.l1,.pg-who){display:none}
+#play:not(.vs) :is(.pl-divide,.pl-dim,.pg-life.l1,.pg-who){display:none}
+#play:not(.vs) .pl-view{visibility:hidden}          /* (its place stays free: no button at the top ever moves) */
 /* a thin line between both sides, a little shade over the one that waits */
 .pl-dim{position:absolute;pointer-events:none;z-index:440;background:rgba(5,7,13,.4);transition:top .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 #play.dragging .pl-dim{opacity:.35}
@@ -205,12 +209,10 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .vs .pg-dice span{width:80px;margin-left:-40px}
 .vs .pg-dice canvas:nth-of-type(1){width:37px;height:37px;right:1px}.vs .pg-dice canvas:nth-of-type(2){width:40px;height:40px;left:0}.vs .pg-dice canvas:nth-of-type(3){width:58px;height:58px;left:calc(50% - 29px)}
 .vs .pg-in .pg-next{padding:0 6px}
-[data-mode="land"].vs .pg-life{grid-template-rows:13px minmax(0,1fr);width:98px}
-[data-mode="land"].vs .pg-in .pg-who{padding-top:2px;font-size:10px}
+[data-mode="land"].vs .pg-life{grid-template-rows:14px minmax(0,1fr)}
+[data-mode="land"].vs .pg-in .pg-who{padding-top:3px;font-size:10px}
 [data-mode="land"].vs .pl-num b{font-size:18px}
-[data-mode="land"].vs .pg-in .pg-dice{width:72px}[data-mode="land"].vs .pg-dice small{display:none}[data-mode="land"].vs .pg-dice span{left:0;right:0;width:auto;margin:0}
-[data-mode="land"].vs .pg-dice canvas:nth-of-type(1),[data-mode="land"].vs .pg-dice canvas:nth-of-type(2){width:32px;height:32px}[data-mode="land"].vs .pg-dice canvas:nth-of-type(3){width:45px;height:45px;left:calc(50% - 22px)}
-[data-mode="land"].vs .pg-in .pg-next{padding:0 12px}
+[data-mode="land"].vs .pg-dice canvas:nth-of-type(1),[data-mode="land"].vs .pg-dice canvas:nth-of-type(2){width:33px;height:33px}[data-mode="land"].vs .pg-dice canvas:nth-of-type(3){width:45px;height:45px;left:calc(50% - 22px)}
 /* mine, both, theirs */
 .pl-view .pl-b{color:var(--muted)}
 .pl-view .pl-b:not(:first-child):not(:last-child){border-radius:0;margin-left:-1px}

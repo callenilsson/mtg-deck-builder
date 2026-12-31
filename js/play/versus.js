@@ -77,7 +77,7 @@ function plVsCam(v){
 /* ---------------- On screen ---------------- */
 /* The line and the shade over the one whose turn it isn't. */
 function plVsLine(still){
-  if (!PL.o) return; const f = PG.bf, top = f.y - 3, end = f.y + f.h + 3, y = plClamp(top, PG.vf.y, end), w = f.x + f.w + (PG.mode === "land" ? 2 : f.x), root = $("#plStage"); root.classList.toggle("cam-still", !!still);
+  if (!PL.o) return; const f = PG.bf, top = f.y - 3, end = f.y + f.h + 3, y = plClamp(top, PG.vf.y, end), w = f.x + f.w + f.x, root = $("#plStage"); root.classList.toggle("cam-still", !!still);
   const put = (el, a, b) => Object.assign(el.style, {left: "0px", width: w + "px", top: a + "px", height: Math.max(0, b - a) + "px"});
   const line = $("#play .pl-divide"); line.style.top = y + "px"; line.style.width = w + "px"; line.classList.toggle("off", y <= top || y >= end);
   const dim = $("#play .pl-dim"); PL.who ? put(dim, y, end) : put(dim, top, y);

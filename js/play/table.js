@@ -55,7 +55,7 @@ const plClamp = (a, v, b) => Math.max(a, Math.min(b, v));
 function plBuild(){
   const pile = z => `<div class="pl-pile" data-pz="${z}"><div class="pl-slot">${PL_ICO[z]}${z === "lib" ? '<i class="pl-stack"></i>' : ""}</div>${z === "lib" ? `<button class="lib-more" data-pa="libmenu" title="Look at the top, mill, exile, search, shuffle (or hold the library)" aria-label="More with the library">${PL_ICO.dots}</button>` : ""}
     <button class="pl-lbl" data-pa="pile:${z}" title="${z === "lib" ? "Look at the top, mill, exile, search, shuffle. Tap the pile itself to draw a card" : z === "cz" ? "Command zone" : z === "tk" ? "Spread the tokens out. Drop a token here to put it away" : `Look through the ${PLZ_NAME[z].toLowerCase()}`}"><b></b><span>${PLZ_SHORT[z]}</span></button></div>`;
-  $("#play").innerHTML = `<div class="pl-in"><div class="pl-stage" id="plStage"><div class="pl-line"></div><div class="pl-divide"><b></b></div><div class="pl-dim"></div><div class="pl-floor"></div><div class="pl-floor"></div><div class="pl-handzone"></div>${PL_PILES.map(pile).join("")}
+  $("#play").innerHTML = `<div class="pl-in"><div class="pl-stage" id="plStage"><div class="pl-line"></div><div class="pl-divide"><b></b></div><div class="pl-dim"></div><div class="pl-floor"></div><div class="pl-side"></div><div class="pl-handzone"></div>${PL_PILES.map(pile).join("")}
       <div class="pl-game" id="plGame"><div class="pg-in">
         ${[0, 1].map(p => `<div class="pg-life l${p}"><button class="pg-who" data-pa="seat:${p}"><b></b><span></span></button><button data-pa="vlife:${p}:-1" aria-label="Lose 1 life">−</button><button class="pl-num" data-pa="vnum:${p}" title="Life. Press it for bigger steps" aria-label="Life"></button><button data-pa="vlife:${p}:1" aria-label="Gain 1 life">+</button></div>`).join("")}
         <button class="pg-dice" id="plDiceBtn" title="Drag a die onto the table or a card, to count anything you like. Or tap for one" aria-label="Add a die"><span><canvas></canvas><canvas></canvas><canvas></canvas></span><small>Drag a die</small></button>
@@ -64,13 +64,12 @@ function plBuild(){
       <div class="pl-tokbar" id="plTokBar" hidden></div></div>
     <div class="pl-bar" id="plBar">
       <button class="pl-b" data-pa="close" title="Leave the table (Esc)" aria-label="Leave the table">${I.close}<span class="w1">Leave</span></button>
-      <span class="pl-gap"></span>
       <div class="pl-group"><button class="pl-b" data-pa="undo" title="Undo (Z)" aria-label="Undo">${I.undo}<span class="w1">Undo</span></button><button class="pl-b" data-pa="redo" title="Redo (Shift + Z)" aria-label="Redo">${I.undo}<span class="w1">Redo</span></button></div>
       <button class="pl-b" data-pa="untap" title="Untap everything (U)" aria-label="Untap everything">${PL_ICO.untap}<span class="w2">Untap all</span></button>
       <button class="pl-b" data-pa="restart" title="Restart: gather every card, shuffle and deal a new hand" aria-label="Restart">${PL_ICO.restart}<span class="w3">Restart</span></button>
-      <button class="pl-b" data-pa="foes" title="Play against another deck" aria-label="Play against another deck">${PL_ICO.foe}<span class="w4">Versus</span></button>
-      <div class="pl-group pl-view" role="group" aria-label="What you see"><button class="pl-b" data-pa="view:me" title="Your side of the table, your hand" aria-label="Mine">${PL_ICO.vme}<span class="w5">Mine</span></button><button class="pl-b" data-pa="view:both" title="Both sides, the hand of whose turn it is" aria-label="Both">${PL_ICO.vboth}<span class="w5">Both</span></button><button class="pl-b" data-pa="view:op" title="The other side of the table, their hand" aria-label="Theirs">${PL_ICO.vop}<span class="w5">Theirs</span></button></div>
       <span class="pl-gap"></span>
+      <div class="pl-group pl-view" role="group" aria-label="What you see"><button class="pl-b" data-pa="view:me" title="Your side of the table, your hand" aria-label="Mine">${PL_ICO.vme}<span class="w5">Mine</span></button><button class="pl-b" data-pa="view:both" title="Both sides, the hand of whose turn it is" aria-label="Both">${PL_ICO.vboth}<span class="w5">Both</span></button><button class="pl-b" data-pa="view:op" title="The other side of the table, their hand" aria-label="Theirs">${PL_ICO.vop}<span class="w5">Theirs</span></button></div>
+      <button class="pl-b" data-pa="foes" title="Play against another deck" aria-label="Play against another deck">${PL_ICO.foe}<span class="w4">Versus</span></button>
       <button class="pl-b" data-pa="help" title="How it works" aria-label="How it works">${PL_ICO.help}</button>
     </div>
     <div class="pl-keep" id="plKeep" hidden></div><div class="pl-snack" id="plSnack" hidden></div><div class="pl-pickbar" id="plPickBar" role="toolbar" hidden></div></div>
@@ -83,12 +82,12 @@ function plMeasure(){
   const st = $("#plStage").getBoundingClientRect(), W = st.width, H = st.height, z = plUiz(), R = 88 / 63;
   const land = W > H && H < 500, wide = !land && W >= 760 && H >= 560, g = PG = {W, H, ox: st.left, oy: st.top, mode: land ? "land" : wide ? "wide" : "port", pile: {}, bf: PG && PG.bf, hand: PG && PG.hand}, gh = 58 * z;
   $("#play").dataset.mode = g.mode; $("#play").classList.toggle("vs", !!(PL && PL.o)); plFitTop(); const top = $("#plBar").getBoundingClientRect().height, box = $("#plGame").style;
-  if (land){                                       // phones held sideways: turn, life and dice in the corner at the top, piles in a slim column under them
-    g.hw = plClamp(52, H * .28 / R, 100); const hh = g.hw * R, lbl = 13 * z, cell = (H - top - 4) / 5;
-    g.pw = plClamp(26, (cell - lbl - 5) / R, 62); const col = Math.max(g.pw, 54 * z) + 12;
-    PL_PILES.forEach((k, i) => { g.pile[k] = {x: W - col / 2, y: top + 3 + i * cell + g.pw * R / 2}; });
-    g.hand = {x: 0, y: H - hh - 10, w: W - col, h: hh + 10};
-    g.bf = {x: 4, y: top + 3, w: W - col - 6, h: H - hh - 16 - top};
+  if (land){                                       // phones held sideways: like on a computer, everything at the bottom right, only lower
+    g.hw = plClamp(52, H * .28 / R, 100); const hh = g.hw * R, lbl = 13 * z, gh = 42 * z, w = plClamp(290, W * .42, 400), cell = w / 5, tall = Math.max(hh + 14, gh + 30 * R + lbl + 13);
+    g.pw = plClamp(30, (tall - gh - lbl - 13) / R, cell - 12); const ph = g.pw * R, x1 = W - w - 6, y = H - lbl - 4 - ph / 2;
+    PL_PILES.forEach((k, i) => { g.pile[k] = {x: x1 + cell * (i + .5), y}; });
+    g.hand = {x: 0, y: H - tall, w: x1 - 8, h: tall}; g.game = {x: x1 + 2, y: y - ph / 2 - 6 - gh, w: w - 2};
+    g.bf = {x: 4, y: top + 3, w: W - 8, h: H - tall - 8 - top - 3};
   } else if (wide){                                // everything on the right of the hand: turn, life and dice, the piles under them
     g.hw = plClamp(84, H * .2 / R, 180); const hh = g.hw * R, bw = Math.min(W, 1900), x0 = (W - bw) / 2, gap = 14, lbl = 24 * z;
     g.pw = plClamp(30, (hh + 14 - lbl - 18 - gh) / R, g.hw * (W < 1100 ? .5 : .78)); const ph = g.pw * R, py = H - lbl - 8 - ph / 2, cw = Math.max(g.pw, 66 * z) + gap, x1 = x0 + bw - 8 - cw * 5;
@@ -103,7 +102,7 @@ function plMeasure(){
     g.hand = {x: 0, y: H - hh - 18, w: W, h: hh + 18}; g.game = {x: 8, y: y - ph / 2 - 9 - gh, w: W - 16};
     g.bf = {x: 4, y: top + 3, w: W - 8, h: g.game.y - 7 - top - 3};
   }
-  Object.assign(box, land ? {left: "auto", right: "0px", top: "0px"} : {left: g.game.x + "px", right: "auto", top: g.game.y + "px"}); if (!land) plFitGame();
+  Object.assign(box, {left: g.game.x + "px", top: g.game.y + "px"}); plFitGame();
   const area = Math.sqrt(g.bf.w * g.bf.h);
   g.bw1 = Math.min(plClamp(62, 42 + area * .084, 175), g.bf.w * .9, g.bf.h * .9 / R);
   // one size to read a card at, everywhere: picked on the table or in the hand, and under the mouse
@@ -120,7 +119,7 @@ function plMeasure(){
   Object.assign($("#plTokBar").style, {left: g.hand.x + g.hand.w / 2 + "px", top: Math.min(H - 6, g.hand.y + g.hand.h - 6) + "px"});
   Object.assign($("#plFitBtn").style, {left: g.bf.x + g.bf.w - 46 * z + "px", top: g.bf.y + 6 + "px"});
   put($("#play .pl-line"), g.bf); put($("#play .pl-handzone"), g.hand);
-  const fl = document.querySelectorAll("#play .pl-floor"), fy = g.bf.y + g.bf.h + 3; put(fl[0], {x: 0, y: fy, w: W, h: H - fy + 2}); put(fl[1], land ? {x: g.bf.x + g.bf.w + 2, y: 0, w: W, h: H} : {x: 0, y: 0, w: 0, h: 0});
+  const fy = g.bf.y + g.bf.h + 3; put($("#play .pl-side"), g.mode === "port" ? {x: 0, y: 0, w: 0, h: 0} : {x: g.game.x - 6, y: fy, w: W, h: H - fy + 2}); put($("#play .pl-floor"), {x: 0, y: fy, w: W, h: H - fy + 2}); 
   const low = g.mode === "port" ? g.game.y - 8 : g.hand.y - 4;      // the bottom edge of the free space above the hand and piles
   for (const el of [$("#plKeep"), $("#plSnack")]) Object.assign(el.style, {left: (g.mode === "port" ? W / 2 : g.hand.x + g.hand.w / 2) + "px", bottom: H - low + "px", maxWidth: Math.min(W, g.hand.w) - 12 + "px"});
 }
@@ -173,11 +172,9 @@ function plFit(el, steps, room){
   for (const c of steps){ if (!over()) break; el.classList.add(c); }
   if (over()) set(plUiz() * el.clientWidth / el.scrollWidth * .99);
 }
-function plFitGame(){
-  const el = $("#plGame .pg-in"); if (PG.mode !== "land"){ plFit(el, ["g1", "g2"], PG.game.w); return PG.W; }
-  el.classList.remove("g1", "g2"); el.style.zoom = plUiz(); el.style.width = "max-content"; const w = el.getBoundingClientRect().width, max = PG.W * .52; if (w > max) el.style.zoom = plUiz() * max / w; return PG.W - Math.min(w, max);
-}
-function plFitTop(){ const room = PG.mode === "land" || PG.game ? plFitGame() : PG.W; plFit($("#plBar"), ["s1", "s5", "s3", "s6", "s4", "s2"], room); }
+const plFitGame = () => plFit($("#plGame .pg-in"), ["g1", "g2"], PG.game.w);
+/* The buttons at the top never move: the usual ones on the left, what you look at (its place stays empty when you play alone) and Versus on the right. */
+function plFitTop(){ if (PG.game) plFitGame(); plFit($("#plBar"), ["s1", "s6", "s5", "s3", "s2", "s4"], PG.W); }
 /* A place on the table, on the screen. What hangs on a card you drag goes with it. */
 function plBfPos(k){
   const h = plHost(k); if (h && PD && PD.moved && PD.id === h.id && PD.c) return {x: PD.c.x, y: PD.c.y - plHangUp(k) * PG.bh};
@@ -194,7 +191,7 @@ let plGrownWas = 0, plGrown = 0;          // the picked card that is shown big, 
 /* Where it lies then: as close to its own place as the screen allows, upright, with room for its buttons. */
 function plGrownAt(id){
   const g = PG, hh = g.up * 44 / 63, z = plZoneOf(id), k = plC(id), p = z === "bf" ? plBfPos(k) : g.pile.cz, hi = g.H - hh - 6, lo = Math.min(g.bf.y + hh + (z === "bf" ? 66 * plUiz() : 4), hi);
-  return {x: plClamp(g.up / 2 + 6, p.x, g.W - g.up / 2 - 6), y: plClamp(lo, z === "bf" ? p.y : p.y + g.pw * 44 / 63 - hh, hi), r: 0, s: g.up / g.W0, z: 698, down: false, zone: z};
+  return {x: plClamp(g.up / 2 + 6, p.x, g.W - g.up / 2 - 6), y: plClamp(lo, z === "bf" ? p.y : p.y + g.pw * 44 / 63 - hh, hi), r: 0, s: g.up / g.W0, z: 712, down: false, zone: z};
 }
 /* Big and still small print: the large picture takes the place of the normal one. */
 function plSharp(id){
@@ -208,7 +205,7 @@ function plWant(){
   if (!plHold){
     const list = z.hand.filter(id => id !== dragging), gap = PD && PD.moved && PD.over === "hand" ? PD.slot : -1, pos = plHandPos(list.length + (gap >= 0 ? 1 : 0));
     // each card lies over the next one, so you see what they all cost
-    const lay = (id, p, i, zone, dy = 0) => { const up = id === plGrown; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y + dy, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, z: up ? 698 : 690 - Math.min(i, 80), down: false, zone}); };
+    const lay = (id, p, i, zone, dy = 0) => { const up = id === plGrown; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y + dy, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, z: up ? 712 : 690 - Math.min(i, 80), down: false, zone}); };
     list.forEach((id, i) => lay(id, pos[gap >= 0 && i >= gap ? i + 1 : i], i, "hand", PLT ? g.hand.h + g.hw * .5 : 0));          // (out of sight while the tokens are out)
     if (PLT){ const l = plFanIds().filter(id => id !== dragging), tp = plTokPos(l.length); l.forEach((id, i) => lay(id, tp[i], i, "fan")); }
   }

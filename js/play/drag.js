@@ -234,7 +234,7 @@ function plLibDraw(){ if (!REDUCED.matches && PL.z.lib.length) $('#plStage [data
 /* What else a pile can do, right above it. Mill and Exile take one card with every press. */
 function plStrip(of, html, q){          // q: {x, y (its middle), w, h}
   const t = $("#plLibTools"), same = !t.hidden && t._of === of; if (same){ plLibToolsHide(); return; } plSelect(0); plDieSelect(0); plHideSnack(); t._of = of; t.innerHTML = html;
-  plShow(t); const w = t.offsetWidth, h = t.offsetHeight, side = PG.mode === "land" && of === "lib"; t.style.left = plClamp(PG.ox + 6, side ? PG.ox + q.x - q.w / 2 - w - 14 : PG.ox + q.x - w / 2, PG.ox + PG.W - w - 6) + "px"; t.style.top = plClamp(6, side ? PG.oy + q.y - h / 2 : PG.oy + q.y - q.h / 2 - h - 16, PG.oy + PG.H - h - 6) + "px";
+  plShow(t); const w = t.offsetWidth, h = t.offsetHeight;  t.style.left = plClamp(PG.ox + 6, PG.ox + q.x - w / 2, PG.ox + PG.W - w - 6) + "px"; t.style.top = plClamp(6, PG.oy + q.y - q.h / 2 - h - 16, PG.oy + PG.H - h - 6) + "px";
   if (!REDUCED.matches) t.animate([{opacity: 0, transform: "translateY(8px) scale(.95)"}, {opacity: 1, transform: "none"}], {duration: 140, easing: "ease-out"});
 }
 const plLibTools = () => plStrip("lib", plBtn("liblook", PL_ICO.look, "Scry", "Look at the top card, or more, and choose where it goes") + plBtn("libtop:gy", PL_ICO.gy, "Mill", "The top card to the graveyard. Press again for the next one") + plBtn("libtop:ex", PL_ICO.ex, "Exile", "Exile the top card. Press again for the next one") + plBtn("search", I.search, "Search", "Search the whole library") + plBtn("shuffle", PL_ICO.shuf, "Shuffle", "Shuffle the library"), {...PG.pile.lib, w: PG.pw, h: PG.pw * 88 / 63});
