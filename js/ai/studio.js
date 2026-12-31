@@ -22,14 +22,19 @@ function asRender(){
   $("#artModal").innerHTML = `<div class="modal-head"><h2>AI art<small>${esc(s.name.split(" // ")[0])}</small></h2><button class="ai-cost" title="Your credit" hidden></button><button class="icon-btn" data-as="pics" title="All pictures" aria-label="All pictures">${I.photo}</button><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
     <div class="as-main"><div class="as-left"><div class="as-stage" id="asStage"></div><div class="as-strip" id="asStrip" role="listbox" aria-label="What to start from"></div></div>
     <div class="ai-talk">${AI.key ? `<div class="ai-log" id="asLog" aria-live="polite"></div>
-      <div class="ai-bar"><div class="as-kinds seg" role="group" aria-label="What to make">${AS_KINDS.map(([k, l, t]) => `<button data-kind="${k}" title="${t}"><i class="kd kd-${k}"></i>${l}</button>`).join("")}</div><div class="as-row"><p class="as-how" id="asHow"></p><select id="asModel" class="as-model" title="Which AI paints" aria-label="Which AI paints" hidden></select></div>
+      <div class="ai-bar"><div class="as-kinds seg" role="group" aria-label="What to make">${AS_KINDS.map(([k, l, t]) => `<button data-kind="${k}" title="${t}"><i class="kd kd-${k}"></i>${l}</button>`).join("")}</div><div class="as-row"><p class="as-how" id="asHow"></p><button class="as-opt" data-as="opt" id="asOpt" aria-expanded="false" title="Which AI paints, and how many pictures at once"></button></div><div class="as-pop" id="asPop" hidden></div>
         <div class="ai-refs" id="asRefs"></div><textarea id="asText" rows="1" aria-label="What should the picture be like?"></textarea>
-        <div class="ai-btns"><button class="icon-btn" data-as="photo" title="Add your own photos for the AI to use" aria-label="Add photos">${I.photo}</button><button class="btn sm as-n" data-as="count" title="How many different pictures to make at once"></button><span class="gap"></span><button class="btn" data-as="talk" title="Only talk about it, nothing is drawn (Enter)"></button><button class="btn primary" data-as="draw" title="Make the picture (Ctrl + Enter)"></button></div></div>`
+        <div class="ai-btns"><button class="icon-btn" data-as="photo" title="Add your own photos for the AI to use" aria-label="Add photos">${I.photo}</button><span class="gap"></span><button class="btn" data-as="talk" title="Only talk about it, nothing is drawn (Enter)"></button><button class="btn primary" data-as="draw" title="Make the picture (Ctrl + Enter)"></button></div></div>`
     : `<div class="ai-log">${aiKeyHTML("Talk about the art you want, change this card’s art or turn your own photos into Magic art. A picture costs about $0.04 to $0.06.", `<div class="ai-free"><p><b>Or for free, by hand:</b> copy a description of this card, paste it in the Gemini app or ChatGPT, and bring the picture back with <b>Paste</b>.</p><button type="button" class="btn sm" data-as="copy">${I.copy}Copy description</button></div>`)}</div>`}</div></div><input type="file" id="asFile" accept="image/*" multiple hidden>`;
   if ($("#asText")) $("#asText").value = txt; asModels(); asUpdate(true); const log = $("#asLog"); if (log) log.scrollTop = log.scrollHeight;
   document.querySelectorAll("#artModal .ai-cost").forEach(aiCost); const on = $("#asStrip .on"); if (on) on.scrollIntoView({block: "nearest", inline: "center"});
 }
-const asModels = () => { const m = $("#asModel"); if (!m) return; m.hidden = AI.via !== "router"; if (!m.hidden) m.innerHTML = orOptions(); };
+/* The small menu: which AI paints, and how many different pictures at once. */
+function asModels(){
+  const b = $("#asOpt"), p = $("#asPop"); if (!b) return; asPut(b, `<span>${esc(orName(AI.image))} · ${asCount} picture${asCount > 1 ? "s" : ""}</span>${I.down}`);
+  asPut(p, `<label>Which AI paints<select id="asModel" class="as-model">${orOptions()}</select></label><div><span>Pictures at once</span><div class="seg">${[1, 2, 4, 8].map(n => `<button data-n="${n}" class="${n === asCount ? "on" : ""}">${n}</button>`).join("")}</div></div><p class="ai-small">About $${(asCount * aiPrice(AS ? AS.kind : "frame")).toFixed(2)} for ${asCount === 1 ? "one picture" : `${asCount} pictures`}</p>`);
+}
+const asPop = open => { const p = $("#asPop"); if (!p) return; p.hidden = !open; $("#asOpt").setAttribute("aria-expanded", open); if (open) asModels(); };
 /* Redraws only what changed (each part remembers what it shows). */
 const asPut = (el, html, sig = html) => { if (!el || el._sig === sig) return false; el._sig = sig; el.innerHTML = html; return true; };
 function asUpdate(){
@@ -44,7 +49,7 @@ function asUpdate(){
   document.querySelectorAll("#artModal [data-kind]").forEach(b => b.classList.toggle("on", b.dataset.kind === s.kind));
   const from = artBase(s, s.sel), t = $("#asText"), fw = artIsWhole(s, from, s.kind);
   asPut($("#asHow"), {frame: "Only the picture window is new. The real frame and text stay.", full: "The art covers the whole card. The app writes the text on it, always right.", whole: "The AI makes the frame and the text too, and it can misspell."}[s.kind] + (fw && s.kind !== "whole" ? " The old frame and text are left out." : "")); t.placeholder = from === "none" ? "Describe a new picture…" : `What should change in ${asName(s, from)}?`; aiGrow(t);
-  asPut($('#artModal [data-as="count"]'), `×${asCount}`); asPut($('#artModal [data-as="talk"]'), asTalking ? "Stop" : "Talk"); asPut($('#artModal [data-as="draw"]'), `${I.brush}Draw${asCount > 1 ? ` ${asCount}<small>$${(asCount * aiPrice(s.kind)).toFixed(2)}</small>` : ""}`);
+  asModels(); asPut($('#artModal [data-as="talk"]'), asTalking ? "Stop" : "Talk"); asPut($('#artModal [data-as="draw"]'), `${I.brush}Draw${asCount > 1 ? ` ${asCount}<small>$${(asCount * aiPrice(s.kind)).toFixed(2)}</small>` : ""}`);
 }
 /* The big picture: the one selected below. On the card = how it will look, drawn by the same code as the real thing. */
 function asStage(){
@@ -53,15 +58,15 @@ function asStage(){
   const pic = base === "none" ? "" : base === "card" ? `<img class="as-pic" src="${esc(on ? sfPic(s.card.large) || s.card.img : sfPic(s.card.art) || s.card.img)}" alt="The card’s art">` : on ? `<canvas class="as-pic" width="1344" height="1872"></canvas>` : `<img class="as-pic" data-pic="${base}" alt="">`;
   const now = v && ok && V && V.hasCust && v.cid && v.cid === V.cid, from = now ? `${v.mine ? "Your picture" : `Version ${v.n}`}, on the card now` : v && !v.mine ? `Version ${v.n}, from ${asName(s, v.from)}${v.by ? ` · ${v.by}` : ""}` : v ? "Your picture" : id === "none" ? "Start from scratch" : "The card’s own art";
   box.innerHTML = `<div class="as-view${ok ? "" : " wait"}">${pic || `<span class="as-empty">${I.brush}</span>`}${v && v.state === "err" ? `<div class="as-over"><p>${esc(v.err)}</p><button class="btn sm" data-as="again">Try again</button></div>` : !ok ? `<div class="as-over"><span class="ai-draw">${v.state === "draw" ? "Drawing…" : "In line…"}</span></div>` : ""}</div>
-    <div class="as-foot"><span class="as-cap" title="${esc(v ? v.ask : "")}">${esc(from)}${ok && v && kind === "whole" && !v.mine ? "<em>Read the text: AI can misspell</em>" : ""}</span>
-      ${ok && id !== "none" ? `<button class="btn sm${on ? " on" : ""}" data-as="oncard" title="The whole card, or only the picture">On card</button>` : ""}${v ? `${ok ? `<button class="icon-btn" data-as="save" title="Download this picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" data-as="drop" title="Throw this version away" aria-label="Throw away">${I.trash}</button>` : ""}${ok && v && !now ? `<button class="btn sm primary" data-as="use">Use on card</button>` : ""}</div>`;
+    <div class="as-foot"><span class="as-cap" title="${esc(v ? v.ask : "")}">${esc(from)}${ok && v && kind === "whole" && !v.mine ? "<em>Read the text: AI can misspell</em>" : ok && id !== "none" && !UI.asTap ? "<em>Tap the picture to see only the art</em>" : ""}</span>
+      ${v ? `${ok ? `<button class="icon-btn" data-as="save" title="Download this picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" data-as="drop" title="Throw this version away" aria-label="Throw away">${I.trash}</button>` : ""}${ok && v && !now ? `<button class="btn sm primary" data-as="use">Use on card</button>` : ""}</div>`;
   picFill(box); const cv = box.querySelector("canvas"); if (cv) asPreview(cv, verOf(s, base));
 }
 async function asPreview(cv, v){
   const c = V && V.card; if (!c) return;
   try {
     const [user, base] = await Promise.all([picGet(v.id).then(loadImage), corsImage(c.large || c.img), manaReady()]); if (!cv.isConnected || !V) return;
-    const keep = V, now = v.cid && v.cid === V.cid; V = {...V, user, base, custBase: c, drawCard: c, ...(now ? {} : {mode: v.kind, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(c).box], baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null})}; try { compose(cv.getContext("2d"), false); } finally { V = keep; }
+    const keep = V, now = v.cid && v.cid === V.cid; V = {...V, user, base, custBase: c, drawCard: c, ...(now ? {} : {mode: v.kind, look: v.kind === "full" ? lookStart() : null, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(c).box], baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null})}; try { compose(cv.getContext("2d"), false); } finally { V = keep; }
   } catch { if (cv.isConnected) toast("Couldn’t show it on the card. Check your connection."); }
 }
 function asSelect(id){ const s = AS, v = verOf(s, id); s.sel = id; if (v && !v.mine) s.kind = v.kind; asOnCard = null; asUpdate(); artSave(s); const t = $(`#asStrip [data-sel="${id}"]`); if (t) t.scrollIntoView({block: "nearest", inline: "nearest", behavior: REDUCED.matches ? "auto" : "smooth"}); if (!asOnCard) artNews(); }
@@ -92,19 +97,20 @@ async function asPhotos(files){
 }
 $("#artModal").addEventListener("click", async e => {
   if (e.target.closest("[data-close]")){ closeArt(); return; } const b = e.target.closest("button"), s = AS; if (!b || !s) return; const a = b.dataset.as, v = verOf(s, s.sel);
+  if (b.dataset.n){ asCount = +b.dataset.n; asUpdate(); return; }
   if (b.dataset.sel){ asSelect(b.dataset.sel); return; }
   if (b.dataset.kind){ s.kind = b.dataset.kind; asOnCard = null; asUpdate(); artSave(s); return; }
   if (b.dataset.unref){ s.refs = s.refs.filter(r => r !== b.dataset.unref); asUpdate(); artSave(s); return; }
   if (b.dataset.idea){ const t = AS_IDEAS[+b.dataset.idea][1]; if (!t) $("#asFile").click(); else { const x = $("#asText"); x.value = t; asUpdate(); if (HOVER.matches) x.focus(); } return; }
   if (a === "draw") asDraw(); else if (a === "talk") asTalk(); else if (a === "photo") $("#asFile").click(); else if (a === "pics"){ closeArt(); openPics(); }
-  else if (a === "count"){ asCount = {1: 2, 2: 4, 4: 8}[asCount] || 1; asUpdate(); } else if (a === "oncard"){ asOnCard = !b.classList.contains("on"); asUpdate(); }
+  else if (a === "opt") asPop($("#asPop").hidden);
   else if (a === "again") artAgain(s, v); else if (a === "drop"){ if (v.state !== "ok" || v.mine) artDrop(s, v); else confirmTwice([{title: `Throw away version ${v.n}?`, text: "The picture is gone for good. Versions made from it stay.", yes: "Throw away"}], () => artDrop(s, v)); }
   else if (a === "save"){ const l = document.createElement("a"); l.href = await picGet(v.id); l.download = `${slugify(s.name)}-${v.n || "art"}.${l.href.startsWith("data:image/png") ? "png" : "jpg"}`; document.body.appendChild(l); l.click(); l.remove(); }
   else if (a === "copy") toast(await copyText(artPromptText(s.card)) ? "Copied. Paste it into your AI app, then copy the picture and press Paste here." : "Couldn’t copy automatically in this browser.");
   else if (a === "use"){ closeArt(); artOnOpen(s, v); }
 });
 $("#artModal").addEventListener("submit", e => { e.preventDefault(); aiKeySubmit(e.target, () => { asRender(); if (HOVER.matches) $("#asText").focus(); }); });
-$("#artModal").addEventListener("change", e => { if (e.target.id === "asFile"){ asPhotos(e.target.files); e.target.value = ""; } else if (e.target.id === "asModel"){ orPick(UI.aiPic = e.target.value); saveUI(); asUpdate(); } });
+$("#artModal").addEventListener("change", e => { if (e.target.id === "asFile"){ asPhotos(e.target.files); e.target.value = ""; } else if (e.target.id === "asModel"){ orPick(UI.aiPic = e.target.value); saveUI(); asUpdate(); asPop(false); } });
 $("#artModal").addEventListener("input", e => { if (e.target.id === "asText") aiGrow(e.target); });
 $("#artModal").addEventListener("keydown", e => {
   if (e.target.id === "asText" && e.key === "Enter" && !e.isComposing && (e.ctrlKey || e.metaKey || (HOVER.matches && !e.shiftKey))){ e.preventDefault(); if (e.ctrlKey || e.metaKey) asDraw(); else if (!asTalking) asTalk(); }
@@ -114,7 +120,9 @@ $("#artModal").addEventListener("keydown", e => {
 function asStep(by){ const ids = ["card", "none", ...AS.vers.map(v => v.id)], i = ids.indexOf(AS.sel) + by; if (ids[i]) asSelect(ids[i]); }
 let asSwipe = null;
 $("#artModal").addEventListener("pointerdown", e => { asSwipe = e.target.closest(".as-view") && !e.target.closest("button") ? {x: e.clientX, y: e.clientY} : null; });
-$("#artModal").addEventListener("pointerup", e => { const p = asSwipe; asSwipe = null; if (p && AS && Math.abs(e.clientX - p.x) > 40 && Math.abs(e.clientX - p.x) > Math.abs(e.clientY - p.y) * 1.5) asStep(e.clientX < p.x ? 1 : -1); });
+$("#artModal").addEventListener("pointerup", e => { const p = asSwipe; asSwipe = null; if (p && AS && Math.abs(e.clientX - p.x) > 40 && Math.abs(e.clientX - p.x) > Math.abs(e.clientY - p.y) * 1.5) asStep(e.clientX < p.x ? 1 : -1); else if (p && AS && AS.sel !== "none" && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10){ const v = verOf(AS, AS.sel); if (v && v.state !== "ok") return; asOnCard = asOnCard === false; if (!UI.asTap){ UI.asTap = 1; saveUI(); } asUpdate(); } });
+/* The small menu closes with a tap anywhere else. */
+$("#artModal").addEventListener("pointerdown", e => { if ($("#asPop") && !$("#asPop").hidden && !e.target.closest("#asPop,#asOpt")) asPop(false); });
 document.addEventListener("paste", e => { if (!AS || !AI.key || $("#artScrim").hidden) return; const f = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/")); if (f.length){ e.preventDefault(); asPhotos(f); } });
 $("#artModal").addEventListener("dragover", e => { if (AI.key) e.preventDefault(); });
 $("#artModal").addEventListener("drop", e => { if (!AS || !AI.key || !e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); asPhotos(e.dataTransfer.files); });

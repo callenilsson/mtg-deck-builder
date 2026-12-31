@@ -46,7 +46,7 @@ function artLoad(){
 function artForget(){ AIQ.list = []; AIQ.jobs.forEach(j => j.ctl.abort()); artLater.forEach(clearTimeout); artLater.clear(); ART.clear(); PICS.clear(); picsDriveForget(); AS = null; artLoadP = Promise.resolve(); artNews(); }
 
 /* ---------- drawing in the background ----------
-   Ask for as many as you like: up to 20 are drawn at the same time, the rest wait in line. When Google says "slow down" fewer go at once
+   Ask for as many as you like: up to 20 are drawn at the same time, the rest wait in line. When OpenRouter says "slow down" fewer go at once
    and the picture goes back in line by itself. */
 const AIQ = {list: [], jobs: new Set(), max: 20, until: 0, t: 0};
 let aiAwake = null;
@@ -102,7 +102,7 @@ async function artParts(s, v){
 const artAsk = (s, from, refs) => refs.length ? "Paint what the photo shows as fantasy art for this card." : from === "card" ? "Paint a fresh version of this art: same subject and mood, new details." : from === "none" ? "Paint art that fits this card." : "Make another take on this picture.";
 /* What was said so far, short, for the next picture. Pictures are only mentioned. */
 const artTalk = s => s.msgs.filter(m => m.t && m.r !== "err").slice(-14).map(m => `${m.r === "me" ? "User" : "You"}: ${m.t.replace(/\s+/g, " ").slice(0, 700)}`).join("\n");
-/* The shape for Google: the closest one it knows to the art window (or the whole card). Bigger when it fills the card. */
+/* The shape to ask for: the closest one the AIs know to the art window (or the whole card). Bigger when it fills the card. */
 function artShape(kind, card, box){
   const [x1, y1, x2, y2] = box || frameOf(card).box, r = kind === "frame" ? (x2 - x1) / (y2 - y1) : 672 / 936, all = ["1:1", "5:4", "4:3", "3:2", "16:9", "4:5", "3:4", "2:3", "9:16"], val = t => { const [a, b] = t.split(":"); return a / b; };
   return {ratio: all.reduce((a, b) => Math.abs(Math.log(val(b) / r)) < Math.abs(Math.log(val(a) / r)) ? b : a), size: kind === "frame" ? "1K" : "2K"};
@@ -175,7 +175,7 @@ const artPutOn = (s, v) => artPutP = artPutP.then(async () => {
   const o = artSpot(s), src = await picGet(v.id); if (!o || !src){ toast(o ? "That picture is no longer on this device" : `${s.name} is no longer in that deck`); return; }
   if (S.active !== s.deck){ S.active = s.deck; save(false); render(); } if (guard()) return;
   const user = await loadImage(src), keep = V, w = initView(o), base = w.card, cid = uid(), now = w.custs.find(k => "c:" + k.cid === w.selKey) || {};          // your own name and power/toughness stay
-  V = w; w.custs.push({cid, name: now.name || "", pt: now.pt || "", userKey: null, user, baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null, mode: v.kind, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true}); w.selKey = "c:" + cid; w.fi = entries().findIndex(e => entryKey(e) === w.selKey); V = keep;
+  V = w; w.custs.push({cid, name: now.name || "", pt: now.pt || "", userKey: null, user, baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null, mode: v.kind, look: v.kind === "full" ? lookStart() : null, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true}); w.selKey = "c:" + cid; w.fi = entries().findIndex(e => entryKey(e) === w.selKey); V = keep;
   const before = viewTarget(w); await commitView(w); if (viewTarget(w) !== before){ v.cid = cid; artUsed(s, v); }
 }).catch(() => toast("Couldn’t put that picture on the card. Try again."));
 /* On the card that is open in the card view; Save changes keeps it. */

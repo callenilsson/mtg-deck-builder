@@ -1,10 +1,10 @@
 "use strict";
-/* OpenRouter: one account for the picture makers of OpenAI, Google and many others. You log in on its own page and allow the app; the key it hands over
-   works just like the Gemini key: only in memory, sent to nobody but OpenRouter, gone when the app closes or you sign out. */
+/* OpenRouter: one account for the AIs of OpenAI, Google and many others, the only way the app reaches an AI. You log in on its own page and allow the app;
+   the key it hands over is only in memory, sent to nobody but OpenRouter, gone when the app closes or you sign out. */
 const OR_URL = "https://openrouter.ai/", OR_API = OR_URL + "api/v1/";
 /* The picture makers shown first. What one picture comes to (dollars, December 2026) is only a first guess: after that the app remembers what it really cost. */
 const OR_PICS = [["openai/gpt-image-2.5-sunburst", "GPT Image 2.5", .05], ["openai/gpt-image-2.6-sunburst", "GPT Image 2.6", .05], ["google/gemini-nano-banana-3", "Nano Banana 3", .04], ["bytedance-seed/seedream-5-5", "Seedream 5.5", .04], ["black-forest-labs/flux-3-1-image", "FLUX 3.1", .06]];
-const OR_CHAT = ["google/gemini-4-hydrogen", "openai/gpt-6.2-sol"];
+const OR_CHAT = ["google/gemini-4-hydrogen", "google/gemini-3.8-flash", "google/gemini-3.7-flash"];
 /* The models that can start from a picture, as OpenRouter lists them: {id, name, can: {parameter: what it takes}}. */
 let orList = [];
 const orVals = p => Array.isArray(p) ? p : (p && (p.values || p.enum || p.allowed_values || p.options)) || null;
@@ -17,7 +17,7 @@ function orProblem(status, body, pic, wait){
   if (status === 402) return aiErr("There’s not enough credit left at OpenRouter. Fill it up there, then try again.", {stop: true});
   if (status === 429) return aiErr("OpenRouter says it’s going a bit too fast. Wait a little and try again.", {slow: Math.min(60, +wait || 0) * 1000 || 8000});
   if (pic && /moderat|safety|policy|flagged|content filter/i.test(more)) return aiErr(AI_NO, {no: true});
-  if (status === 403) return aiErr(`OpenRouter doesn’t allow this.${m ? ` It says: “${m.slice(0, 140)}”` : ""}`);
+  if (status === 403) return aiErr(`OpenRouter doesn’t allow this.${m ? ` It says: “${m.slice(0, 140)}”` : ""}`, {status});
   if (status === 408 || status >= 500) return aiErr(pic ? "The picture didn’t work out this time (a failed one costs nothing). Try again, or pick another AI." : "The AI is very busy right now. Try again in a moment.", {again: true});
   return aiErr(`That didn’t work.${m ? ` OpenRouter says: “${m.slice(0, 160)}”` : ""}`, {status});
 }
@@ -36,7 +36,7 @@ async function orFetch(path, {key = AI.key, body, signal, pic, tries = 2} = {}){
    The app opens OpenRouter's page with a riddle only it can answer; the page comes back with a code that is worth nothing without the answer. */
 const OR_GO = "mtg-ai-go", b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 let orLeave = url => location.assign(url);          // (a test puts its own in here)
-let orBack = null;
+let orBack = null, orFailed = false;
 /* back = where you were: {kind: "art" | "chat", deck, id, text}, to open it again. Only for this tab, and only until you're back. */
 async function orLogin(back){
   const v = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(12))), ch = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)));
@@ -55,7 +55,7 @@ function orReturn(){
 /* Once the decks are there: the same window again. Without a key (you pressed back, or it failed) too, so nothing you wrote is lost. */
 async function orComeBack(){
   const b = orBack; if (!b) return; orBack = null; const d = S.decks[b.deck];
-  if (b.key){ try { await b.key; } catch (e){ toast(e.status === 403 || /allow/.test(e.message) ? "The login at OpenRouter took too long. Press Connect again." : e.message); } }
+  if (b.key){ try { await b.key; } catch (e){ orFailed = true; toast(e.status === 403 || /allow/.test(e.message) ? "The login at OpenRouter took too long. Press Connect again." : e.message); } }
   if (!d || d.deleted || !d.commander){ if (AI.key) toast("Connected to OpenRouter"); return; }
   if (S.active !== d.id){ S.active = d.id; save(false); render(); }
   if (b.kind === "chat"){ openAskAI(); if (b.text && $("#chText")) $("#chText").value = b.text; }
@@ -64,11 +64,11 @@ async function orComeBack(){
 }
 /* The list of picture makers costs nothing and needs no key. A pasted key is tried first (that costs nothing either). */
 async function orConnect(key, sure){
-  key = String(key).trim(); if (!sure) await orFetch("key", {key});
-  AI.via = "router"; AI.key = key; AI.text = OR_CHAT[0]; UI.aiVia = "router"; saveUI(); orPick(UI.aiPic);
+  key = String(key).trim(); if (!sure && !/^sk-or-[\x21-\x7e]{6,}$/.test(key)) throw aiErr("That doesn’t look like an OpenRouter key. It starts with sk-or-.", {key: true}); if (!sure) await orFetch("key", {key});
+  AI.key = key; AI.text = OR_CHAT[0]; AI.left = null; orLeft(); orPick(UI.aiPic);
   orFetch("images/models", {key}).then(r => r.json()).then(j => {
     orList = (j.data || []).map(m => ({id: String(m.id), name: String(m.name || m.id), can: m.supported_parameters || {}})).filter(m => m.can.input_references && !/vector|-styles|remove-background|panorama|-edit$/.test(m.id));
-    if (AI.via === "router") orPick(UI.aiPic); if (!$("#artScrim").hidden && AS) asModels();
+    orPick(UI.aiPic); if (!$("#artScrim").hidden && AS){ const p = $("#asPop"); if (!p || p.hidden || document.activeElement !== $("#asModel")) asModels(); }
   }).catch(() => {});
 }
 function orPick(id){ const ids = orList.map(m => m.id), good = OR_PICS.map(m => m[0]).filter(m => !ids.length || ids.includes(m)); AI.image = id && (ids.length ? ids.includes(id) : /^[\w.-]+\/[\w.:-]+$/.test(id)) ? id : good[0] || ids[0] || OR_PICS[0][0]; }
@@ -77,25 +77,30 @@ function orOptions(){
   const ids = orList.map(m => m.id), top = OR_PICS.filter(m => !ids.length || ids.includes(m[0])).map(m => m[0]), rest = orList.filter(m => !top.includes(m.id)).sort((a, b) => orName(a.id).localeCompare(orName(b.id))); if (AI.image && !top.includes(AI.image) && !rest.some(m => m.id === AI.image)) top.push(AI.image);
   const o = id => `<option value="${esc(id)}"${id === AI.image ? " selected" : ""}>${esc(orName(id))}</option>`; return top.map(o).join("") + (rest.length ? `<optgroup label="More">${rest.map(m => o(m.id)).join("")}</optgroup>` : "");
 }
-const orSpend = c => { if (!(c > 0)) return; AI.spent += c; document.querySelectorAll(".ai-cost").forEach(e => aiCost(e)); };
+/* What is left, from OpenRouter itself: when you connect, a moment after each cost, and when you ask. Not every key may see it (then AI.left stays null and the window shows what was used). */
+let orLeftT = 0;
+async function orLeft(){ const key = AI.key; if (!key) return; try { const d = (await (await orFetch("credits", {key, tries: 0})).json()).data || {}; if (AI.key !== key) return; const n = d.total_credits - d.total_usage; AI.left = Number.isFinite(n) ? n : null; } catch (e){ if (e.name !== "AbortError" && AI.key === key && e.status !== undefined) AI.left = null; } document.querySelectorAll(".ai-cost").forEach(e => aiCost(e)); }
+const orLeftSoon = () => { clearTimeout(orLeftT); orLeftT = setTimeout(orLeft, 2500); };
+const orSpend = c => { if (!(c > 0)) return; AI.spent += c; if (AI.left != null) AI.left = Math.max(0, AI.left - c); orLeftSoon(); document.querySelectorAll(".ai-cost").forEach(e => aiCost(e)); };
 
 /* ---------- pictures ----------
-   The same pieces Gemini gets (artParts): the words become one text that says which picture is which, the pictures go along in that order. */
-async function orPicture(parts, ratio, size, signal, model){
+   The pieces from artParts: the words become one text that says which picture is which, the pictures go along in that order. */
+async function aiPicture(parts, ratio, size, signal, model){
   const id = model && model.includes("/") ? model : AI.image, pics = [], words = [];
   for (const p of parts) if (p.inlineData){ pics.push({type: "image_url", image_url: {url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); words.push(`(That is attached picture ${pics.length}.)`); } else if (p.text) words.push(p.text);
   const base = {model: id, prompt: words.join("\n\n"), ...(pics.length ? {input_references: pics} : {})}, full = {...base};
   if (orCan(id, "aspect_ratio", ratio)) full.aspect_ratio = ratio; if (orCan(id, "resolution", size)) full.resolution = size; if (orCan(id, "quality", "high")) full.quality = "high";
-  let r; try { r = await orFetch("images", {signal, pic: true, tries: 1, body: full}); }
-  catch (e){ if (e.no) return {src: "", text: e.message}; if (e.status !== 400) throw e; r = await orFetch("images", {signal, pic: true, tries: 1, body: base}); }          // a setting this one doesn't take: the card crops the picture anyway
+  let r; try { r = await orFetch("images", {signal, pic: true, body: full}); }
+  catch (e){ if (e.no) return {src: "", text: e.message}; if (e.status !== 400) throw e; r = await orFetch("images", {signal, pic: true, body: base}); }          // a setting this one doesn't take: the card crops the picture anyway
   const j = await r.json(), d = (j.data || [])[0] || {}, cost = +((j.usage || {}).cost) || 0; orSpend(cost); if (cost){ (UI.aiCosts = UI.aiCosts || {})[id + "|" + size] = +cost.toFixed(4); saveUI(); }
   if (!d.b64_json) return {src: "", text: AI_NO}; const kind = d.media_type || (d.b64_json.startsWith("/9j/") ? "image/jpeg" : d.b64_json.startsWith("UklG") ? "image/webp" : "image/png");
   return {src: `data:${kind};base64,${d.b64_json}`, by: orName(id)};
 }
-const orPrice = size => (UI.aiCosts || {})[AI.image + "|" + size] || (OR_PICS.find(m => m[0] === AI.image) || [])[2] || .05;
+/* What a picture of this kind comes to, about. */
+const aiPrice = kind => orPrice(kind === "frame" ? "1K" : "2K"), orPrice = size => (UI.aiCosts || {})[AI.image + "|" + size] || (OR_PICS.find(m => m[0] === AI.image) || [])[2] || .05;
 
 /* ---------- words ----------
-   The conversations are kept the way Gemini wants them; here they are put in OpenRouter's form, and the answer back into the kept one. */
+   The conversations are kept as {role: "user" | "model", parts}, with text, inlineData, functionCall and functionResponse; here they are put in OpenRouter's form, and the answer back. */
 function orMessages(system, contents){
   const out = [{role: "system", content: system}]; let open = [], n = 0;
   for (const c of contents){
@@ -112,7 +117,7 @@ function orMessages(system, contents){
   }
   return out;
 }
-async function orWords({system, contents, tools, signal, onText}){
+async function aiWords({system, contents, tools, signal, onText}){
   const ask = model => orFetch("chat/completions", {signal, body: {model, stream: true, usage: {include: true}, messages: orMessages(system, contents), ...(tools ? {tools: tools.map(f => ({type: "function", function: f}))} : {})}});
   let r; try { r = await ask(AI.text); } catch (e){ const next = OR_CHAT[OR_CHAT.indexOf(AI.text) + 1]; if (e.status !== 404 || !next) throw e; AI.text = next; r = await ask(next); }
   const rd = r.body.getReader(), dec = new TextDecoder(), calls = [], why = []; let buf = "", text = "", end = "";
@@ -129,8 +134,6 @@ async function orWords({system, contents, tools, signal, onText}){
   if (!text && !got.length) throw aiErr(end === "content_filter" ? "The AI didn’t want to answer that. Try asking in another way." : "The AI sent an empty answer. Try again.");
   return {parts, text, calls: got};
 }
-/* A conversation that went on at OpenRouter, for Google: without what Google doesn't know, and with the mark it accepts where its own signature is missing. */
-const orForGoogle = contents => contents.map(c => c.parts.some(p => p.orWhy || p.functionCall) ? {...c, parts: c.parts.filter(p => !p.orWhy).map((p, i, l) => p.functionCall && !p.thoughtSignature && l.findIndex(q => q.functionCall) === i && c.parts.some(q => q.orWhy || /^(call|tool)_/.test((q.functionCall || {}).id || "")) ? {...p, thoughtSignature: "skip_thought_signature_validator"} : p)} : c);
 
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-orgo]"); if (!b) return; const form = b.closest("form"), err = form.querySelector(".ai-key-err"), art = b.closest("#artModal");

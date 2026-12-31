@@ -71,7 +71,7 @@ async function buildCust(v, s){
   if (IMG.has(key)) aiKeep.set("card|" + key, IMG.get(key), 30 * 864e5);
   // everybody can draw it again from the official card and the picture: the finished one isn't stored (card-pics.js)
   const old = s.custKey === key ? (viewCust(v, s.cid) || {}) : null, re = old ? old.re : !s.legacy && (!s.user || artKey);
-  return {...(re ? {re: 1} : {}), ...(old && old.keep ? {keep: 1} : {}), cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box], ...(s.baked ? {baked: [...s.baked]} : {}),
+  return {...(re ? {re: 1} : {}), ...(old && old.keep ? {keep: 1} : {}), cid: s.cid, key, artKey: s.user || s.userKey ? artKey : null, name: (s.name || "").trim(), ...(String(s.pt || "").trim() ? {pt: String(s.pt).trim()} : {}), mode: s.mode, zoom: s.zoom, pan: {...s.pan}, box: [...s.box], ...(s.baked ? {baked: [...s.baked]} : {}), ...(s.look && s.mode === "full" && Object.keys(s.look).length ? {look: {...s.look}} : {}),
           base: plainPrint(s.custBase), ...(s.legacy ? {legacy: true} : {})};
 }
 /* The card exactly as set up in the view: the one in the middle, plus every version. Null if an image couldn't load. */

@@ -38,7 +38,7 @@ async function useUserPicture(url, mode){
   try {
     const im = await loadImage(url);
     ensureCust(); if (mode) V.mode = mode;
-    V.user = im; V.userKey = null; V.baked = null; V.zoom = 1; V.pan = {x: 0, y: 0};
+    V.user = im; V.userKey = null; V.baked = null; if (V.mode === "full" && !V.look) V.look = lookStart(); V.zoom = 1; V.pan = {x: 0, y: 0};
     // a picture now lives on its own, so an older customization's finished image is no longer needed as the base
     if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; }
     await loadBase();

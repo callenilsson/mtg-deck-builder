@@ -11,7 +11,10 @@ $("#detailModal").addEventListener("input", e => {
     if (!still && V.rebase){ V.box = [...frameOf(V.card).box]; loadBase(); }
     return;
   }
-  if (e.target.id === "artZoom"){ V.zoom = +e.target.value; drawArt(); markCust(); }
+  if (e.target.id === "artZoom"){ V.zoom = +e.target.value; drawArt(); }          // markCust when you let go (change): it draws the panel anew, the slider under your finger too
+  if (e.target.id === "lookA") lookSet("a", 1 - e.target.value / 100);
+  if (e.target.id === "lookC") lookSet("c", e.target.value);
+  if (e.target.id === "lookT") lookSet("t", e.target.value === frontOf(V.custBase || V.card).text ? null : e.target.value);
   if (e.target.id === "artName" || e.target.id === "artName2"){
     const val = e.target.value, id = e.target.id;
     ensureCust();
@@ -30,6 +33,10 @@ $("#detailModal").addEventListener("input", e => {
   }
 });
 $("#detailModal").addEventListener("keydown", e => { if (["artName", "artName2", "artPT", "artPT2"].includes(e.target.id) && e.key === "Enter") e.target.blur(); });
+$("#detailModal").addEventListener("change", e => {
+  if (!V || !["artZoom", "lookA", "lookC", "lookT"].includes(e.target.id)) return; if (e.target.id === "lookA"){ UI.fullA = V.look && V.look.a != null ? +V.look.a.toFixed(2) : null; saveUI(); } markCust(); renderDetailParts();
+});
+$("#detailModal").addEventListener("toggle", e => { if (V && e.target.classList.contains("ed-more")) V.more = e.target.open; }, true);
 $("#detailModal").addEventListener("change", e => { if (V && e.target.id === "artFile" && e.target.files[0]) useUserFile(e.target.files[0]); });
 document.addEventListener("paste", e => {
   if (!V || !V.editable || $("#detailScrim").hidden || !$("#artScrim").hidden) return;
@@ -66,12 +73,15 @@ $("#detailModal").addEventListener("click", async e => {
     catch { toast("This browser doesn’t let the app read what you copied. Save the picture and use Upload."); return; }
     if (f) useUserFile(f); else toast("There’s no copied picture. Copy one in the other app first."); return;
   }
-  if (b.id === "artReset"){ artReset(); return; }
+  if (b.dataset.look != null){
+    const [what, val] = b.dataset.look.split(":"), s = Math.round(((V.look || {}).s || 1) * 10); if (what === "s-" || what === "s+"){ const n = (s + (what === "s+" ? 1 : -1)) / 10; lookSet("s", n === 1 ? null : n); } else if (what === "c") lookSet("c", val || null); else if (what === "t") lookSet("t", null);
+    else { V.look = null; UI.fullA = null; saveUI(); drawArt(); } markCust(); renderDetailParts(); return;
+  }
   if (b.id === "rebaseStart"){ startRebase(); return; }
   if (b.id === "rebaseDone"){ finishRebase(); return; }
   if (b.id === "custRemove"){ removeCust(); return; }
   if (b.id === "custNew"){ newVersion(); return; }
-  if (b.dataset.mode){ V.mode = b.dataset.mode; V.pan = {x: 0, y: 0}; drawArt(); markCust(); renderDetailParts(); return; }
+  if (b.dataset.mode){ V.mode = b.dataset.mode; if (V.mode === "full" && !V.look) V.look = lookStart(); V.pan = {x: 0, y: 0}; drawArt(); markCust(); renderDetailParts(); return; }
   if (b.id === "artDrop"){ V.user = null; V.userKey = null; if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; loadBase(); } updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
   if (b.id === "artOrig"){
     try {

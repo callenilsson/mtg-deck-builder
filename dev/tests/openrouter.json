@@ -1,1 +1,1 @@
-[{"wait":1000},{"jsfile":"dev/tests/fake-scryfall.js"},{"jsfile":"dev/tests/fake-gemini.js"},{"jsfile":"dev/tests/fake-openrouter.js"},{"jsfile":"dev/tests/openrouter.js","log":"or"},{"shot":"or1"},{"js":"AI.key=\"\";asRender()","wait":400},{"shot":"or2"}]
+[{"wait":1000},{"jsfile":"dev/tests/fake-scryfall.js"},{"jsfile":"dev/tests/fake-openrouter.js"},{"jsfile":"dev/tests/openrouter.js","log":"or"},{"shot":"or1"},{"js":"asPop(true)","wait":300},{"shot":"or2"}]

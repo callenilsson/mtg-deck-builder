@@ -1,7 +1,7 @@
 "use strict";
 /* aiKeep: what is kept on this device besides preferences, so a phone closing the app doesn't lose a conversation or a picture on its way to Drive
    Pictures Drive doesn't have yet never run out; two months for conversations; a week for pictures it has (only so they show at once).
-   Encrypted with a key this browser made and never gives out; all of it goes at sign-out. The Gemini key is never in it. */
+   Encrypted with a key this browser made and never gives out; all of it goes at sign-out. The key for the AI is never in it. */
 const AI_KEEP_MS = 60 * 864e5, AI_NEAR_MS = 7 * 864e5, AI_EVER = 3650 * 864e5;
 const aiKeep = (() => {
   let p, last = Promise.resolve();

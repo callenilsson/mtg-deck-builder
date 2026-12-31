@@ -1,1 +1,1 @@
-[{"wait":1000},{"jsfile":"dev/tests/fake-scryfall.js"},{"jsfile":"dev/tests/fake-gemini.js"},{"jsfile":"dev/tests/ai-drive.js","log":"d"}]
+[{"wait":1000},{"jsfile":"dev/tests/fake-scryfall.js"},{"jsfile":"dev/tests/fake-openrouter.js"},{"jsfile":"dev/tests/ai-drive.js","log":"d"}]
