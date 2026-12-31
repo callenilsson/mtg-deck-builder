@@ -20,11 +20,12 @@ function splitFlip(apply){
   }
 }
 /* Resizable commander panel: its width is a personal screen setting */
-const PANE = {min: 250, wide: 640, def: 316};
+const PANE = {min: 250, wide: 556, def: 360};
 /* the widest it may get on this screen (same as the max-width in header.css) */
 const paneCap = () => Math.max(innerWidth * .65, Math.min(560, innerWidth - 150));
-/* Dragged wide, the panel uses the room: commander and count on the left, the stats beside them in columns (commander-panel.css) */
-new ResizeObserver(() => { const t = $("#top"); t.classList.toggle("wide", !t.classList.contains("mini") && !isPhone() && t.clientWidth >= PANE.wide); }).observe($("#top"));
+/* One layout on every screen, decided only by the panel's own width (the owner's wish): the commander card always has the same size at most, and from PANE.wide on
+   commander and count stand on the left with the stats beside them, in columns (commander-panel.css) */
+new ResizeObserver(() => { const t = $("#top"); t.classList.toggle("wide", !t.classList.contains("mini") && t.clientWidth >= PANE.wide); }).observe($("#top"));
 /* On phones the panel lies over the cards and has a width of its own (UI.drawW, in screen pixels), nearly up to the whole screen: a strip of the cards stays, to tap it away */
 const DRAW = {min: 240, left: 18};
 function applyPanes(){ const r = document.documentElement.style; if (UI.drawW){ r.setProperty("--drawW", Math.max(DRAW.min, UI.drawW) + "px"); r.setProperty("--drawM", DRAW.left + "px"); } else { r.removeProperty("--drawW"); r.removeProperty("--drawM"); } document.documentElement.style.setProperty("--topW", Math.max(PANE.min, UI.topW || PANE.def) + "px"); }

@@ -40,7 +40,6 @@ body.dock #top.mini{display:none}
 #topScrim{display:none}
 body.drawer #top:not(.mini){position:absolute;grid-column:1/-1;inset:0 auto calc(var(--dockH,0px) / var(--uiz,1)) 0;height:auto;overflow-x:hidden;max-height:none;z-index:40;width:calc(var(--drawer) / var(--uiz));max-width:none;box-shadow:18px 0 50px rgba(0,0,0,.6);animation:drawerIn .22s cubic-bezier(.2,.8,.2,1)}
 body.drawer #top:not(.mini):not([hidden]) ~ #topScrim{display:block;position:absolute;grid-column:1/-1;grid-row:1;inset:0;z-index:39;background:rgba(5,6,10,.62);animation:fade .2s ease-out}
-body.drawer .cmds .cmd-col{max-width:max(210px,64%)}      /* the tools below stay in view */
 /* its right edge can be dragged there too (panels.js) */
 body.drawer{--drawer:min(var(--drawW,360px),100vw - var(--drawM,48px))}
 body.drawer #topGrip{position:absolute;top:0;bottom:var(--dockH,0px);left:calc(var(--drawer) - 15px);width:30px;margin:0;z-index:42;animation:fade .15s .2s backwards}

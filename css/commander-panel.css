@@ -18,7 +18,7 @@
 .r-open{color:var(--gold)}
 /* ---------- the commander panel is always a vertical column on the left (every screen) ---------- */
   #main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  #top{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:var(--topW,316px);padding:14px 16px 24px;overflow-y:auto;border-bottom:0;border-right:1px solid var(--line);background:linear-gradient(180deg,#171a27,#11131b)}
+  #top{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:var(--topW,360px);padding:14px 16px 24px;overflow-y:auto;border-bottom:0;border-right:1px solid var(--line);background:linear-gradient(180deg,#171a27,#11131b)}
   #top.mini{width:70px;padding:10px 5px;align-items:center;overflow-x:hidden;scrollbar-width:none}
   #top.mini::-webkit-scrollbar{display:none}
   #top{align-self:stretch;height:100%;min-height:0;max-height:100%}
@@ -40,8 +40,8 @@
   .deck-bar .fold-btn{margin-right:-6px}
   .cmds{order:2;justify-content:center}
   .cmds{gap:8px}
-  /* the commander card fills the panel's width (two partners share it) and grows as you drag the panel wider */
-  .cmds .cmd-col{flex:1 1 0;width:auto;min-width:0}
+  /* the commander card fills the panel's width (two partners share it) the same size on every screen, however wide the panel is */
+  .cmds .cmd-col{flex:1 1 0;width:auto;min-width:0;max-width:284px}
   .cmds .cmd-slot{width:100%}
   .cmds .cmd-slot.partner.empty{width:92px;flex:none}
   .total-box{order:4}
@@ -81,11 +81,14 @@
   #total{grid-template-columns:1fr;grid-template-areas:"num" "lbl" "sub" "pr" "inf"}
   #total .tot-sub{justify-self:start;align-items:flex-start;margin-top:8px}
 }
+/* no room for the price limit in one row: its words go above it, whole */
+.total-box{container-type:inline-size;container-name:tot}
+@container tot (max-width:310px){#total .pricey-row{flex-wrap:wrap}#total .pricey-row .pr-lbl{flex:1 1 100%;white-space:nowrap}#total .pricey-row .cur-sel{margin-right:auto}}
 /* dragged wide (panels.js): the commander keeps a sensible size on the left, the stats stand beside it in as many columns as fit */
-#top.wide{display:grid;grid-template-areas:none;grid-template-columns:minmax(0,340px) minmax(0,1fr);grid-template-rows:repeat(5,auto) minmax(0,1fr) auto;column-gap:26px;align-content:start}
+#top.wide{display:grid;grid-template-areas:none;grid-template-columns:minmax(190px,284px) minmax(288px,1fr);grid-template-rows:repeat(5,auto) minmax(0,1fr) auto;column-gap:26px;align-content:start}
 #top.wide>.name-row{grid-area:1/1/auto/-1}#top.wide>.ro-banner{grid-area:2/1/auto/-1}#top.wide>.cmds{grid-area:3/1}#top.wide>.total-box{grid-area:4/1}#top.wide>.combo-box{grid-area:5/1}
 #top.wide>.panel-foot{grid-area:7/1/auto/-1;align-self:end;margin-top:0}
 #top.wide>#stats{grid-area:3/2/7/3;border-top:0;padding-top:0;columns:290px;column-gap:26px;align-self:start}
 #top.wide>#stats .viz{max-width:none;break-inside:avoid;margin-top:0;margin-bottom:14px}
-#top.wide .sizes{display:flex;gap:26px}#top.wide .sizes .tool.size{flex:1 1 0;max-width:340px}
+#top.wide .sizes{display:grid;grid-template-columns:minmax(190px,284px) minmax(0,1fr);gap:26px}#top.wide .sizes .tool.size{flex:1 1 0;max-width:340px}
 #top[hidden],#top[hidden] + #topGrip{display:none!important}
