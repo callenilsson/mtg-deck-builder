@@ -25,7 +25,7 @@ async function loadAdd(append = false){
   try {
     const raw = A.q.trim();
     if (A.mode === "token" && !raw){
-      const recs = await deckTokens(d);
+      const recs = await deckTokens(d, A.side);
       if (tok !== A.token) return;
       A.results = recs; A.more = false;
     } else if (A.mode === "token"){

@@ -100,7 +100,7 @@ async function chSend(show, text){
 /* The "new conversation" button appears with the first message. */
 const chHead = () => { const x = $("#chatModal [data-close]"); if (x && !$('#chatModal [data-ch="new"]')) x.insertAdjacentHTML("beforebegin", `<button class="icon-btn" data-ch="new" title="Start a new conversation" aria-label="New conversation">${I.pencil}</button>`); };
 async function chPhotos(files){
-  const c = CH; for (const f of [...files].filter(f => f.type.startsWith("image/")).slice(0, 6)){ try { const id = uid(); picKeep(id, await aiSend(await fileUrl(f))); if (c.refs.length < 6) c.refs.push(id); } catch { toast("That file isn’t a picture this browser can open."); } }
+  const c = CH; for (const f of [...files].filter(f => f.type.startsWith("image/")).slice(0, 6)){ try { const id = uid(); picKeep(id, await aiSend(await fileUrl(f)), AI_KEEP_MS); if (c.refs.length < 6) c.refs.push(id); } catch { toast("That file isn’t a picture this browser can open."); } }
   if (CH === c) chUpdate();
 }
 /* You decided about a list: the AI hears it with your next message, which costs nothing now. */

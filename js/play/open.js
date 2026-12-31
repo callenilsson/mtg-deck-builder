@@ -4,7 +4,7 @@
 function plTableReady(){
   closePanelMenu(); prev.hidden = true; if (document.activeElement) document.activeElement.blur();
   const root = $("#play"); if (!root.firstChild){ plBuild(); plWire(); $("#plPanel").addEventListener("pointerdown", plPanelDown); addEventListener("pointermove", plPanelMove); addEventListener("pointerup", plPanelUp); addEventListener("pointercancel", plPanelUp); }
-  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = plGrown = 0; PP = null; PD = null; PLT = null; clearTimeout(plFanT); root.classList.remove("tokens-out", "fan-on", "fan-fly"); $("#plTokBar").hidden = $("#plLibTools").hidden = true; plPickEnd(); $("#plDiceBtn").classList.toggle("nudge", !UI.playDieDrag);
+  PLE.forEach(el => el.remove()); PLE.clear(); PLAT.clear(); plDiceClear(); plSel = plGrown = 0; PP = null; PD = null; PLT = null; clearTimeout(plFanT); root.classList.remove("tokens-out", "fan-on", "fan-fly", "reading"); $("#plTokBar").hidden = $("#plLibTools").hidden = true; plPickEnd(); $("#plDiceBtn").classList.toggle("nudge", !UI.playDieDrag);
   $("#plPanel").hidden = $("#plShade").hidden = $("#plLook").hidden = true; $("#toast").classList.remove("show");
   root.classList.remove("opening", "nolib"); return root;
 }
@@ -54,7 +54,7 @@ const PLA = {
   pile(z){ if (z === "lib") plLibTools(); else if (z === "tk") plTokToggle(); else if (z !== "cz") plPileOpen(z); else if (PL.z.cz.length) plSelect(PL.z.cz[PL.z.cz.length - 1]); },
   panelclose: plPanelClose,
   // the picked card
-  tap(){ const id = plSel; plSelect(0); plTap(id); }, play: () => plPlay(plSel), diceon: () => plDieGive(plSel), other: () => plOther(plSel), down(){ const id = plSel; plSelect(0); plTurnDown(id); }, copy(){ const id = plSel; plSelect(0); plDuplicate(id); },
+  tap(){ const id = plSel; plSelect(0); plTap(id); }, diceon: () => plDieGive(plSel), other: () => plOther(plSel), down(){ const id = plSel; plSelect(0); plTurnDown(id); }, copy(){ const id = plSel; plSelect(0); plDuplicate(id); },
   sendsel(z){ const id = plSel; plSelect(0); plSendTo([id], z); }, fanall(z){ const l = PLT ? [...PL.z[PLT.z]] : []; plTokClose(); plSendTo(l, z); },
   // panels
   n(a){ PP.n = plClamp(1, a[0] === "=" ? +a.slice(1) : PP.n + +a, Math.max(1, PL.z.lib.length)); if (PP.kind === "look"){ PP.ids = PL.z.lib.slice(0, PP.n); PP.sel.clear(); if (PP.n === 1 && PP.ids[0]) PP.sel.add(PP.ids[0]); } plPanelRefresh(); },

@@ -264,6 +264,8 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-keep small{color:var(--muted);font-size:.82em}
 .pl-keep .btn{height:calc(38px * var(--plz));padding:0 calc(15px * var(--plz));justify-content:center}
 .pl-keep.away{visibility:hidden}
+/* while you read a card, nothing lies over it */
+#plKeep{transition:opacity .12s}.reading #plKeep{opacity:0;pointer-events:none}
 .pl-snack{animation:fade .16s ease-out}
 .pl-snack:not(:has(button)){padding:9px 16px}
 .pl-snack .btn.sm{font-size:.95em;padding:6px 10px}

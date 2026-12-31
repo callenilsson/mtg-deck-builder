@@ -12,12 +12,13 @@ function setFolded(key, on){
 }
 $("#board").addEventListener("click", e => {
   if (suppressClick) return;
+  const tf = e.target.closest("[data-tokfind]"); if (tf){ addAllTokens(tf.dataset.tokfind); return; }          // (before the heading it stands in, which folds)
   const fh = !e.target.closest(".box-grip") && e.target.closest("[data-fold]");
   if (fh){ const k = fh.dataset.fold; setFolded(k, !(UI.collapsed || {})[k]); return; }
   const add = e.target.closest("[data-add]");
   if (add){ openAdd(add.dataset.add, add.dataset.side); return; }
-  const at = e.target.closest("[data-addtoken],[data-tokfind]");
-  if (at){ openAddTokens(at.dataset.addtoken || at.dataset.tokfind); return; }
+  const at = e.target.closest("[data-addtoken]");
+  if (at){ openAddTokens(at.dataset.addtoken); return; }
   const tk = e.target.closest(".cw[data-tok]");
   if (tk){
     const tu = tk.dataset.tok, ta = e.target.closest("[data-tact],[data-act]");

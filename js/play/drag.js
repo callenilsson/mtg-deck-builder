@@ -8,6 +8,7 @@ const plRot = (v, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = 
 const plAt = e => ({x: e.clientX - PG.ox, y: e.clientY - PG.oy});
 /* What is under the pointer: a card, a pile, or nothing. */
 function plPick(e){
+  if (e.pointerType === "mouse" && plSel && plHov === plSel && plHovAt(e)[0] === plSel) return {id: plSel, zone: PLT && PLT.ids.includes(plSel) ? PLT.z : plZoneOf(plSel)};          // the card the mouse made big, also where it grew away from under it
   const el = e.target.closest(".pc"), p = plAt(e), R = 88 / 63;
   const card = el && plC(+el.dataset.pc) && {id: +el.dataset.pc, zone: plZoneOf(+el.dataset.pc)}; if (card && !(el._busy > performance.now())) return card;       // (a card still on its way never catches a tap meant for the pile below it)
   for (const k in PG.pile){ const q = PG.pile[k]; if (Math.abs(p.x - q.x) < PG.pw / 2 + 4 && Math.abs(p.y - q.y) < PG.pw * R / 2 + 4) return {id: k === "lib" ? PL.z.lib[0] || 0 : 0, zone: k, pile: true}; }
@@ -26,17 +27,24 @@ function plOver(p){
 /* While dragging: the size it will have on the table or in the hand; over a pile a little smaller than in the hand, never tiny, so nothing jumps under your finger. */
 const plDragScale = z => (z === "bf" ? PG.bw : z === "hand" || z === "fan" ? PG.hw : Math.min(PG.hw, Math.max(PG.bw, PG.pw * 1.25)) * .92) / PG.W0;
 const plZoneScale = z => (z === "bf" ? PG.bw : z === "hand" ? PG.hw : PG.pw) / PG.W0;
+/* A second tap, soon and at the same place as the last one on a card. */
+const plTwice = e => plTapped.id && performance.now() - plTapped.t < 340 && Math.hypot(e.clientX - plTapped.x, e.clientY - plTapped.y) < 26 && plC(plTapped.id);
 function plDown(e){
   if (!PL) return;
-  if (plDieDown(e)){ plPeekOff(); return; }
-  if (e.target.closest("button,input,.pl-panel,.pl-look,.pl-tools,.pl-pickbar")) return;
+  // the first tap closed a big card: the second one still means that card, not the button or die that was behind it
+  const again = plTapped.big && plTwice(e) && !(e.pointerType === "mouse" && e.button) && !PD && !DD && !PZ;
+  if (again) plSkipClick = performance.now() + 400;
+  else {
+    if (plDieDown(e)){ plPeekOff(); return; }
+    if (e.target.closest("button,input,.pl-panel,.pl-look,.pl-tools,.pl-pickbar")) return;
+  }
   plPeekOff(); plDieSelect(0);
   if (e.pointerType === "mouse" && e.button !== 0){ if (e.button === 1 && !PD && !DD && !PZ){ e.preventDefault(); plPan(e); } return; }        // the wheel pressed down moves the table, also over cards
   if (e.pointerType === "touch" && plPinchStart()) return;
   if (PD || DD || PZ || !e.isPrimary) return;                       // one finger at a time
   if (e.target.closest("#plShade")){ plPanelClose(); return; }
   // the second tap of two means the same card, also when that card is just growing away from under your finger
-  const near = plTapped.id && performance.now() - plTapped.t < 340 && Math.hypot(e.clientX - plTapped.x, e.clientY - plTapped.y) < 26 && plC(plTapped.id), hit = near ? {id: plTapped.id, zone: plZoneOf(plTapped.id)} : plPick(e);
+  const near = plTwice(e), hit = near ? {id: plTapped.id, zone: plZoneOf(plTapped.id)} : plPick(e);
   if (near){ clearTimeout(plGrowT); clearTimeout(plToolsT); plGrow(0); }          // so the zoom never gets in the way of a double tap
   plDownT = performance.now();
   if (!hit){ plSelect(0); plPanStart(e); return; }
@@ -153,8 +161,9 @@ function plTapOn(h){
     if (h.zone === "bf") plTap(h.id); else plPlay(h.id);
     return;
   }
-  plTapped = {id: h.id, t: now, x: h.x0, y: h.y0};
-  if (plSel === h.id){ plSelect(0); return; }
+  plTapped = {id: h.id, t: now, x: h.x0, y: h.y0, big: plGrown === h.id};
+  if (plSel === h.id && plHov === h.id){ plHov = 0; return; }          // the mouse already showed it: now it stays until you click again or go to another card
+  if (plSel === h.id){ plHovNo = h.id; plSelect(0); return; }
   plSelect(h.id);
 }
 const plPlay = id => { if (id < 0){ plTokPlay(id); return; } plSelect(0); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
@@ -180,10 +189,11 @@ addEventListener("pointerdown", e => { plClickAt = {x: e.clientX, y: e.clientY};
 let plClickAt = {x: -99, y: -99};
 let plPeekAt = -1e4;       // when it was last seen
 function plPeekOff(){ clearTimeout(plPeekT); if (!$("#plPeek").hidden) plPeekAt = performance.now(); plHide($("#plPeek"), "scale(.94)", 100); }
-/* Mouse: rest on a card for a moment and it shows big right beside it; from there on to the next card, almost at once. */
+/* Mouse: rest on a pile or a card in a list for a moment and it shows big right beside it; from there on to the next card, almost at once. */
 function plPeekOn(e){
   if (e.pointerType !== "mouse" || PD || DD || !PL || Math.hypot(e.clientX - plClickAt.x, e.clientY - plClickAt.y) < 5) return;       // (a card that moved under a mouse that just clicked: no)
   const el = e.target.closest(".pc, .pb, [data-pz=tk] .pl-slot"); if (!el || PZ){ return; }
+  if (/^(hand|fan|bf|cz)$/.test(el._zone || "")) return;          // (those grow at their place: plHover)
   const id = +(el.dataset.pc || el.dataset.pick || 0), tok = el.dataset.tokadd != null ? PP && PP.list && PP.list[+el.dataset.tokadd] : el.classList.contains("pl-slot") ? plTokPile()[0] : null, k = tok ? {card: tok} : id && plC(id);
   plPeekOff(); if (!k || k.down || (id && id === plGrown) || (el._down && el._zone === "lib")) return;
   plPeekT = setTimeout(() => {
@@ -192,6 +202,38 @@ function plPeekOn(e){
     p.innerHTML = plCardBig(k); p.style.setProperty("--w0", w + "px"); Object.assign(p.style, {left: s.x + "px", top: s.y + "px"}); plShow(p); if (!REDUCED.matches) p.animate([{opacity: 0, transform: `translate(${s.dx * -10}px,${s.dy * -10}px) scale(.95)`}, {opacity: 1, transform: "none"}], {duration: 130, easing: EASE});
   }, performance.now() - plPeekAt < 260 ? 70 : 340);
 }
+/* The mouse on a card = a click on it, everywhere (the owner's wish: no difference): it grows at its place, with its buttons, and closes when you leave it. A click only makes it stay.
+   In the hand (and what lies spread out there) the place in the row counts, not the big card lying over its neighbors, so you can go along the row. On the table a big card stays while you move over it to its buttons;
+   resting on a neighbor under it goes on to that one. Piles and lists, where a click does something else, show the card beside them (plPeekOn). */
+let plHov = 0, plHovNo = 0, plHovWant = 0, plHovT = 0;          // shown by the mouse; just closed with a click (not again right away); the one coming next
+function plUnder(p){          // the card on the table at this place, as if none were big
+  for (const id of [...PL.z.bf].reverse()){ const k = plC(id), q = plBfPos(k), w = PG.bw * plTapS(k) / 2, h = w * 88 / 63; if (Math.abs(p.x - q.x) < (k.tap ? h : w) && Math.abs(p.y - q.y) < (k.tap ? w : h)) return k.down ? 0 : id; } return 0;
+}
+/* [the card the mouse means, how long to wait in ms, only once the mouse rests] */
+function plHovAt(e){
+  const p = plAt(e), h = PG.hand, open = plSel, t = e.target, el = t.closest(".pc"), on = +(el && el.dataset.pc || 0), over = open && on === open, zone = open ? plZoneOf(open) : "", table = zone === "bf" || zone === "cz";
+  if (open && (t.closest("#plTools") || t.closest(".die") && plGrown === open)) return [open];
+  if (over && zone === "cz" && plHov === open){          // the big commander lies over the other piles and Next turn: going there closes it
+    const at = (q, w, h) => Math.abs(p.x - q.x) < w / 2 && Math.abs(p.y - q.y) < h / 2; if (Object.keys(PG.pile).some(k => k !== "cz" && at(PG.pile[k], PG.pw, PG.pw * 88 / 63))) return [0, 40];
+    const r = $("#plGame").getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) return [0, 180, true];
+  }
+  if (over && table){ const u = plHov === open && zone === "bf" ? plUnder(p) : 0; return u && u !== open ? [u, 330, true] : [open]; }
+  if (t.closest("button, .pl-tokbar, .pl-keep, .pl-snack, .pl-bar, .pl-game")) return [0, 90];
+  if (p.y > h.y + 4 && (!el || /^(hand|fan)$/.test(el._zone || ""))){ const ids = PLT ? plFanIds() : PL.z.hand, i = (PLT ? plTokPos(ids.length) : plHandPos(ids.length)).findIndex(q => Math.abs(q.x - p.x) <= PG.hw / 2); if (i >= 0) return [ids[i], plHov && plHov === open ? 25 : 90]; }
+  if (over) return $("#plTools").hidden ? [0, 60] : [open];
+  if (on && /^(bf|cz)$/.test(plZoneOf(on)) && !plC(on).down && !(el._busy > performance.now())) return [on, performance.now() - plHovAway < 260 ? 90 : 240, true];
+  return [0, 90];
+}
+let plHovAway = -1e4;       // when the last one closed: from there on to the next, almost at once
+function plHover(e){
+  if (e.pointerType !== "mouse" || !PL || !PG || PD || DD || PZ || PP || PLFX || PLS || PL.closing || plHold || plGlide || e.buttons || Math.hypot(e.clientX - plClickAt.x, e.clientY - plClickAt.y) < 5) return plHoverOff();
+  const [id, ms = 0, rest] = plHovAt(e), mine = plHov && plHov === plSel; if (id !== plHovNo) plHovNo = 0;
+  if (id === plSel || !id && !mine || id && id === plHovNo) return plHoverOff();
+  if (id === plHovWant && plHovT && !rest) return;
+  plHoverOff(); plHovWant = id;
+  plHovT = setTimeout(() => { plHovT = 0; if (!PL || PD || DD || PZ || PP || PLFX || PL.closing || id && !plC(id)) return; if (!id) plHovAway = performance.now(); plHov = id; plSelect(id); }, ms);
+}
+function plHoverOff(){ clearTimeout(plHovT); plHovT = 0; }
 /* A place of w × h right next to the box b, never over it: above cards at the bottom of the screen, else to the right, or the left. */
 function plBeside(b, w, h){
   const W = innerWidth, H = innerHeight, m = 12, x = b.left + b.width / 2, y = b.top + b.height / 2, at = {
@@ -252,6 +294,7 @@ function plWire(){
   const root = $("#play"); plZoomWire(); plDiceWire();
   root.addEventListener("pointerdown", e => { if (!e.target.closest("#plLibTools,[data-pa=libmenu],[data-pa=handmenu],[data-pa=\"pile:lib\"]")) plLibToolsHide(); }, true);
   root.addEventListener("pointerdown", plDown);
+  root.addEventListener("pointermove", plHover); root.addEventListener("pointerleave", () => { plHoverOff(); if (plHov && plHov === plSel && !PD) plSelect(0); });
   root.addEventListener("pointerover", plPeekOn); root.addEventListener("pointerout", e => { if (e.target.closest(".pc, .pb, .pl-slot")) plPeekOff(); });
   root.addEventListener("contextmenu", e => {
     if (e.target.closest("input")) return; e.preventDefault(); if (!PL || PLFX || e.target.closest(".pl-panel,.pl-look,.pl-tools,.pl-bar,.pl-game,.pl-pickbar") || (PD && PD.moved)) return;

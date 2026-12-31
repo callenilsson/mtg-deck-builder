@@ -14,7 +14,8 @@ body.dock #top.mini{display:none}
 .dk-n.full b{color:var(--ok)}.dk-n.over b{color:var(--danger)}
 .seg{flex:1 0 auto;max-width:380px;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
 .seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
-.seg button svg.i{display:none;width:19px;height:19px}
+/* in the bar: the picture above the word, like every other button there */
+#dock .seg{height:46px}#dock .seg button{flex-direction:column;gap:3px;font-size:11px;line-height:1}.seg button svg.i{width:19px;height:19px}
 .seg button.on{background:var(--gold-soft);color:var(--gold)}
 .dk-acts,.dk-end{flex:none;display:flex;align-items:center;gap:6px}
 #dock .r-act,#dock .rail-sync{width:42px;height:42px;border-radius:11px}
@@ -28,7 +29,7 @@ body.dock #top.mini{display:none}
 #dock.k2 .dk-n i,#dock.k3 .rail-sync,#dock.k4 .seg span,#dock.kw .dk-acts small,#dock.k5 .dk-n{display:none}
 #dock.ks{gap:5px;padding:0 6px}#dock.ks .seg button{padding:0 5px}#dock.ks .dk-cmd{gap:5px;padding-right:6px}#dock.ks .dk-acts{gap:4px}
 #dock.kt .dk-acts{gap:3px}#dock.kt .dk-acts .r-act{width:43px;border-radius:9px}
-#dock.k4 .seg button{padding:0;min-width:34px}#dock.k4 .seg button svg.i{display:block}
+#dock.k4 .seg button{padding:0;min-width:34px}
 #dock.kw .dk-acts .r-act{width:38px}#dock.kw .dk-acts .i{width:21px;height:21px}
 #dock.k5 .dk-cmd{padding:0 3px}
 /* a big interface on a phone: two rows, so the buttons are really bigger */

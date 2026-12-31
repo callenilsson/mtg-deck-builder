@@ -20,7 +20,7 @@ function renderDetail(){
       </div>
       <div class="flow-foot"><div class="flow-cap" id="flowCap"></div>${c.back ? `<button class="btn sm" id="dFlip">${I.flip}Flip</button>` : ""}<input type="range" class="flow-scrub" id="flowScrub" min="0" max="0" value="0" aria-label="Jump to artwork" hidden></div>
       <div class="dv-box">
-        <div class="modal-head"><h2>${esc(c.name)} <span class="mana">${manaHTML(c.mana)}</span></h2>
+        <div class="modal-head"><h2>${esc(c.name)}</h2>
           <label class="art-find" title="Show only artworks whose set name, set code, artist or year match">${I.search}<span class="af-lbl">Find art</span><input id="artQ" type="search" placeholder="set, artist or year" autocomplete="off" value="${esc(V.artQ || "")}"></label></div>
         <div class="dv-body"><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div></div>
       </div>
@@ -47,9 +47,8 @@ function renderDetailParts(){
   const ap = printPrice(c);
   chips.push(`<span class="chip-st price${isPricey(c) ? " pricey" : ""}" title="The cheapest printing's price is what counts (expensive marking, totals). This artwork's own price is shown for interest."><b>${pr ? fmtMoney(pr.v, pr.sym) : "–"}</b> cheapest${ap && (!pr || Math.abs(ap.v - pr.v) >= .01) ? ` <span class="sub">· this art ${fmtMoney(ap.v, ap.sym)}</span>` : ""}</span>`);
   if (V.rec && V.rec.pairs && V.rec.pairs.length) chips.push(`<span class="chip-st" title="Also played with ${V.rec.pairs.map(esc).join(", ")}">Combo ×${V.rec.pairs.length}</span>`);
-  $("#dvInfo").innerHTML = `<div class="type-line">${esc(c.type)}${centerIsCustom() && V.name.trim() ? ` · printed as “${esc(V.name.trim())}”` : ""}${centerIsCustom() && String(V.pt || "").trim() && c.pt ? ` · printed as ${esc(String(V.pt).trim())}` : ""}</div>
-    <div class="oracle">${manaHTML(c.text)}</div>${c.pt ? `<div class="pt">${esc(c.pt)}</div>` : ""}
-    <div class="chip-row">${chips.join("")}</div>
+  // only what the card itself doesn't say: no type, rules text, cost or power/toughness here (the owner's wish)
+  $("#dvInfo").innerHTML = `<div class="chip-row">${chips.join("")}</div>
     <div class="dv-links"><a href="https://edhrec.com/cards/${slugify(c.name)}" target="_blank" rel="noopener">EDHREC ↗</a><a href="https://scryfall.com/search?q=${encodeURIComponent(`!"${c.name.split(" // ")[0]}"`)}" target="_blank" rel="noopener">Scryfall ↗</a><a href="https://www.cardmarket.com/en/Magic/Products/Search?searchString=${encodeURIComponent(c.name.split(" // ")[0])}" target="_blank" rel="noopener">Cardmarket ↗</a></div>`;
   let acts = "";
   if (roDeck(d) && V.kind !== "add"){
@@ -77,7 +76,7 @@ function renderDetailParts(){
   }
   let edit = "";
   if (V.editable){
-    const hint = V.rebase ? "Swipe to pick the card under this version" : centerIsCustom() && lentOf(slotOf(V.cid)) ? `From ${esc(custFrom(lentOf(slotOf(V.cid)).d))}. ${V.kind === "add" ? "Change" : "Save to use it here, or change"} what you like: that deck stays as it is` : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${ownCusts(V).length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to the art made for this card, or edit this one to make a new version" : "Rename, change power/toughness or upload art to make your own version";
+    const hint = V.rebase ? "Swipe to pick the card under this version" : centerIsCustom() && lentOf(slotOf(V.cid)) ? `From ${esc(custFrom(lentOf(slotOf(V.cid)).d))}. ${V.kind === "add" ? "Change" : "Save to use it here, or change"} what you like: that deck stays as it is` : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${ownCusts(V).length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to the art made for this card, or edit this one to make a new version" : "";
     edit = `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
       <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div>
       <div class="ed-row"><span class="ed-lbl">${I.pencil}Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card">${V.name ? `<button class="x" id="nameClear" title="Use the real name">×</button>` : ""}</span></div>

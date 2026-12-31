@@ -36,7 +36,7 @@ function artSaveNow(s){ clearTimeout(artLater.get(s.id)); artLater.delete(s.id);
 /* Leaving the app: the phone may close it any moment. */
 const artLeave = () => { for (const id of [...artLater.keys()]){ const s = ART.get(id); if (s) artSaveNow(s); } };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") artLeave(); }); addEventListener("pagehide", artLeave);
-const picKeep = (id, src) => { PICS.set(id, src); aiKeep.set("pic|" + id, src, AI_EVER); };          // until Drive has it, then only for a week (fade)
+const picKeep = (id, src, ms = AI_EVER) => { PICS.set(id, src); aiKeep.set("pic|" + id, src, ms); };          // until Drive has it, then only for a week (fade); examples for the AI never go to Drive and stay as long as the conversation (AI_KEEP_MS)
 async function picGet(id){
   if (!PICS.has(id)){ let p = await aiKeep.get("pic|" + id); if (!p && (p = await picFetchDrive(id))) aiKeep.set("pic|" + id, p).then(() => aiKeep.fade("pic|" + id)); if (p) PICS.set(id, p); }
   if (PICS.size > 60) for (const k of PICS.keys()){ if (PICS.size <= 40) break; if (k !== id && PDRV.files.has(k)) PICS.delete(k); }          // only so many in memory; Drive has them

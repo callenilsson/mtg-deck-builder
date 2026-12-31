@@ -9,11 +9,12 @@ function plTaxSet(n){ const k = plC(plSel); if (!k || k.cast + n < 0) return; pl
 function plToolsShow(quiet){
   const id = plSel, t = $("#plTools"); if (!PL || !id || PP || PD && PD.moved || !plC(id)) return;
   const k = plC(id), z = plZoneOf(id);
-  const other = k.card.back ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "", play = plBtn("play", PL_ICO.play, "Play", "Put it on the table (or double tap, or drag it there)", "gold"), to = (w, ico, t) => plBtn("sendsel:" + w, ico, t);
-  // only what you can't do by dragging it somewhere
+  const other = k.card.back ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "", to = (w, ico, t) => plBtn("sendsel:" + w, ico, t);
+  // only what you can't do by dragging it somewhere or with a double tap: a card in the hand or a token mostly has none (no Play button: the owner's wish)
   t.innerHTML = z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it (or drag one there)") + (k.card.back && !k.down ? other : plBtn("down", I.flip, k.down ? "Face up" : "Face down")) + plBtn("copy", I.copy, "Copy", "Put a copy of it on the table")
-    : z === "gy" || z === "ex" ? play + to("hand", PL_ICO.hand, "Hand") + (z === "gy" ? to("ex", PL_ICO.ex, "Exile") : to("gy", PL_ICO.gy, "Graveyard"))
-    : (z === "cz" && k.cmd ? `<span class="tax-row">${plTax(k)}<i></i></span>` : "") + play + other;
+    : z === "gy" || z === "ex" ? to("hand", PL_ICO.hand, "Hand") + (z === "gy" ? to("ex", PL_ICO.ex, "Exile") : to("gy", PL_ICO.gy, "Graveyard"))
+    : (z === "cz" && k.cmd ? `<span class="tax-row">${plTax(k)}${other ? "<i></i>" : ""}</span>` : "") + other;
+  if (!t.innerHTML){ t.hidden = true; return; }
   plShow(t); plPlaceTools(quiet !== true);
 }
 function plToolsHide(){ clearTimeout(plToolsT); const t = $("#plTools"); if (t) plHide(t, "scale(.95)", 90); }
@@ -78,7 +79,7 @@ const plSearchBox = ph => `<label class="pp-search">${I.search}<input type="sear
 const plGrid = (list, empty) => `<div class="pp-body"><div class="pb-grid${PP.kind === "look" && list.length < 4 ? " few" : ""}" style="--n:${list.length}">${list.map(k => plTile(k)).join("")}</div>${list.length ? "" : `<p class="pp-empty">${empty}</p>`}</div>`;
 const PLP = {
   help(){
-    const m = HOVER.matches, w = [[m ? "Click" : "Tap", "any card, on the table or in your hand, and it grows so you can read it, with a few buttons. " + (m ? "Or just rest the mouse on it." : "")], ["Double " + (m ? "click" : "tap"), "a card in your hand to play it, one on the table to tap or untap it."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
+    const m = HOVER.matches, w = [m ? ["Mouse on a card", "on the table or in your hand, and it grows so you can read it. On the table it gets a few buttons too. Click, and it stays open."] : ["Tap", "any card, on the table or in your hand, and it grows so you can read it. On the table it gets a few buttons too."], ["Double " + (m ? "click" : "tap"), "a card in your hand (or a token) to play it, or just drag it to the table. One on the table is tapped or untapped."], ["Drag", "a card anywhere: the table, your hand, or a pile."],
       ["Hold it still over a card", "and let go to attach it, like an equipment. Pull it off to detach."], ["Several cards", `${m ? "hold the mouse still on the empty table (or press Shift)" : "hold a finger on the empty table"} and draw a box around them. Drag one and all come along.`],
       ["Library", "draws a card with every tap. The three dots on it: scry (look at the top), mill, exile, search, shuffle. The dots on your hand: sort, discard, shuffle in."], ["Commander", "costs 2 more each time you play it. Counted wrong? Tap it in the command zone and change it with − and +."], ["Tokens", "tap the pile and they lie where your hand was. They work just like your hand. Any token finds every other token in Magic, also ones an opponent gives you; it stays in your pile for this game."], ["Graveyard and exile", "open the same way. Double tap a card there to play it, or drag them out one after another: to the table, a pile, or your hand (a place for it shows while you drag)."], ["Dice", "drag one onto the table or a card, to count anything. Or press Die on a card. Double tap a die and it goes one up."],
       ["Versus", "(the crossed swords) lets you play against any deck. You play both sides: Next turn hands over to the other one, and the darker side of the table is waiting. Mine, Both and Theirs choose what you see. Cards always go back to their owner."],

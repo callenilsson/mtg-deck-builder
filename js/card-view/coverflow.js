@@ -101,7 +101,7 @@ const SIDE_Q = matchMedia("(min-width:821px), (orientation:landscape) and (max-h
 function flowSize(){
   const f = $("#flow"), H = f && SIDE_Q.matches ? f.clientHeight : 0;
   if (H > 60){          // room for the mark above it and a little of its reflection below
-    const low = H < 330, w = Math.round(Math.max(80, Math.min((H - (low ? 30 : 60)) / 1.397 / (low ? 1 : 1.1), f.clientWidth * .68, 520)));
+    const low = H < 330, w = Math.round(Math.max(80, Math.min((H - (low ? 30 : 60)) / 1.397 / (low ? 1 : 1.1), f.clientWidth * (f.clientWidth > 640 ? .42 : .62), 520)));          // (the other artworks need room beside it: the owner wants to see them)
     f.style.setProperty("--flt", Math.round(Math.max(24, (H - w * 1.397 * (low ? 1 : 1.1)) / 2)) + "px"); return w;
   }
   if (f) f.style.removeProperty("--flt");
@@ -118,7 +118,8 @@ function placeCards(measure){
   const st = $("#flowStage"); if (!st || !V) return;
   if (measure || !V.fm){
     const w = $("#flow").clientWidth, cw = parseFloat(getComputedStyle($("#flow")).getPropertyValue("--flw")) || 236;
-    V.fm = {cw, gap: Math.min(52, w / 14), first: Math.min(cw * .62, w / 4.6)};
+    const roomy = w > cw * 1.9, first = roomy ? cw * .72 : Math.min(cw * .62, w / 4.6);          // roomy: the next ones stand clear of the middle one, the rest spread out to the edge
+    V.fm = {cw, first, gap: roomy ? Math.max(44, Math.min(cw * .3, (w / 2 - first) / 4)) : Math.min(52, w / 14)};
   }
   const {cw, gap, first} = V.fm, pos = V.pos != null ? V.pos : V.fi, kids = st.children;
   for (let i = 0; i < kids.length; i++){

@@ -2,9 +2,9 @@
 /* Card size and interface size (at the foot of the commander panel, always in sight there: the owner's wish, no Size window), pinch to resize cards. */
 /* Resizing cards or the interface: keep the card at the top of each list where it was, so the view doesn't jump. */
 function keepAnchors(fn){
-  const anchors = [...document.querySelectorAll(".panel-scroll")].map(sc => {
+  const anchors = [...document.querySelectorAll(".panel-scroll, #addBody")].map(sc => {
     const r = sc.getBoundingClientRect(); if (!r.height || !sc.scrollTop) return null;
-    const el = [...sc.querySelectorAll(".cw[data-uid], .cw[data-tok]")].find(e => e.getBoundingClientRect().bottom > r.top + 8);
+    const el = [...sc.querySelectorAll(".cw[data-uid], .cw[data-tok], .rt")].find(e => e.getBoundingClientRect().bottom > r.top + 8);
     return el && {sc, el, off: el.getBoundingClientRect().top - r.top};
   }).filter(Boolean);
   fn();
@@ -31,24 +31,35 @@ function applyZoom(){
   board.style.setProperty("--tile", Math.round(base * z) + "px");
   forgetTileHeights();
   $("#top").style.setProperty("--tile", Math.round(base * z) + "px");
-  $("#addModal").style.setProperty("--tile", Math.round(base * z) + "px");   // Add cards shows cards at the same size as the board
+  CARD_BASE = base; applyAddZoom();
   const sz = `(max-width:820px) 46vw, ${Math.round(base * z)}px`;
-  document.querySelectorAll("img[sizes]").forEach(im => im.sizes = sz);
+  document.querySelectorAll("img[sizes]").forEach(im => { if (!im.closest("#addModal")) im.sizes = sz; });
   $("#zoomVal").textContent = Math.round(z * 100) + "%";
   const zr = $("#zoom"); if (zr){ zr.max = CARD_ZMAX; zr.value = UI.zoom; }
   updateZoomMax();
 }
 let zoomRaf = 0;
 $("#zoomVal").addEventListener("dblclick", () => { UI.zoom = 100; keepAnchors(applyZoom); saveUI(); });
-(() => {
-  const board = $("#board"); let pinch = null, raf = 0, saveT = 0;
-  const setZoom = z => { UI.zoom = Math.max(20, Math.min(CARD_ZMAX, Math.round(z))); if (!raf) raf = requestAnimationFrame(() => { raf = 0; keepAnchors(applyZoom); }); clearTimeout(saveT); saveT = setTimeout(saveUI, 400); };
+/* Pinch, or ctrl + wheel (also a touchpad's pinch), to resize cards: the same way on the board and in Add cards.
+   get() = the size now in %, set(z) = the new one, at most once per frame; when you let go it settles on a round number. */
+function pinchCards(el, get, set){
+  let pinch = null, raf = 0, want = 0, saveT = 0;
+  const to = z => { want = z; if (!raf) raf = requestAnimationFrame(() => { raf = 0; keepAnchors(() => set(want)); }); };
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  board.addEventListener("touchstart", e => { if (e.touches.length === 2){ pinch = {d: dist(e.touches), z: +UI.zoom || 100}; cancelTouch(); } }, {passive: true});
-  board.addEventListener("touchmove", e => { if (pinch && e.touches.length === 2){ e.preventDefault(); setZoom(pinch.z * dist(e.touches) / pinch.d); } }, {passive: false});
-  board.addEventListener("touchend", e => { if (e.touches.length < 2 && pinch){ pinch = null; UI.zoom = Math.round(UI.zoom / 5) * 5; keepAnchors(applyZoom); saveUI(); } });
-  board.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom((+UI.zoom || 100) * Math.exp(-e.deltaY * .004)); }, {passive: false});
-})();
+  const end = e => { if (e.touches.length > 1 || !pinch) return; pinch = null; if (raf){ cancelAnimationFrame(raf); raf = 0; set(want); } keepAnchors(() => set(Math.round(get() / 5) * 5)); saveUI(); };
+  el.addEventListener("touchstart", e => { if (e.touches.length === 2){ pinch = {d: dist(e.touches), z: get()}; cancelTouch(); } }, {passive: true});
+  el.addEventListener("touchmove", e => { if (pinch && e.touches.length === 2){ e.preventDefault(); to(pinch.z * dist(e.touches) / pinch.d); } }, {passive: false});
+  el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
+  el.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); to((raf ? want : get()) * Math.exp(-e.deltaY * .004)); clearTimeout(saveT); saveT = setTimeout(saveUI, 400); }, {passive: false});
+}
+pinchCards($("#board"), () => +UI.zoom || 100, z => { UI.zoom = Math.max(20, Math.min(CARD_ZMAX, Math.round(z))); applyZoom(); });
+/* Add cards: the size of the board's cards until you pinch there, then a size of its own (it has the whole window). From small, about four beside each other on a phone, to one that fills it. */
+let CARD_BASE = 180;
+const addPx = () => Math.round(CARD_BASE * (UI.addZoom || +UI.zoom || 100) / 100);
+function applyAddZoom(){ const px = addPx(); $("#addModal").style.setProperty("--tile", px + "px"); document.querySelectorAll("#addModal img[sizes]").forEach(im => { im.sizes = px + "px"; }); }
+pinchCards($("#addModal"), () => UI.addZoom || +UI.zoom || 100, z => {
+  const g = $("#addBody .results"), w = g ? g.clientWidth : innerWidth; UI.addZoom = Math.round(Math.max(76 / CARD_BASE * 100, Math.min(Math.min(w, 480) / CARD_BASE * 100, z))); applyAddZoom();
+});
 $("#zoom").addEventListener("input", e => {
   UI.zoom = +e.target.value; $("#zoomVal").textContent = UI.zoom + "%";
   if (!zoomRaf) zoomRaf = requestAnimationFrame(() => { zoomRaf = 0; keepAnchors(applyZoom); });

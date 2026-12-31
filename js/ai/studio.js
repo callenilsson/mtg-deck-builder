@@ -130,7 +130,7 @@ const asGiven = s => s.refs.length + (artBase(s, s.sel) === "none" ? 0 : 1);
 async function asPhotos(files){
   const s = AS, l = [...files].filter(f => f.type.startsWith("image/")), room = AS_PHOTOS - s.refs.length; if (l.length > room) toast(`At most ${AS_PHOTOS} pictures at once${room > 0 ? `, so the first ${room} are used` : ". Press × on one to make room"}`);
   for (const f of l.slice(0, Math.max(0, room))){
-    try { const id = uid(); picKeep(id, await aiSend(await fileUrl(f))); s.refs.push(id); } catch { toast("That file isn’t a picture this browser can open."); }
+    try { const id = uid(); picKeep(id, await aiSend(await fileUrl(f)), AI_KEEP_MS); s.refs.push(id); } catch { toast("That file isn’t a picture this browser can open."); }
   }
   // a photo with nothing made yet: most likely the photo is the subject, not the card's own art
   if (s.refs.length && !s.vers.length && s.sel === "card" && s.refs.every(r => refInfo(s, r).t === "photo")) s.sel = "none"; if (AS === s){ asUpdate(); artSave(s); $("#asText")?.focus({preventScroll: true}); }

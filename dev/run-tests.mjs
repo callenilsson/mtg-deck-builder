@@ -15,6 +15,7 @@ const T = {
   "no-scroll": [[P], /js\/(board|data\/deck|app\/render)/],
   duplicates: [[P], /js\/(modals|data\/decks|board\/tiles)/],
   search: [[P, D], /js\/(modals|data\/(scryfall|edhrec))|css\/(add|dialogs)/],
+  tokens: [[P, D], /js\/(board\/(tokens|clicks)|modals|layout\/toolbar)|css\/modals/],
   keyboard: [[P], /js\/(modals|core\/dom|drive\/auth)/],
   anim: [[P], /js\/card-view/],
   look: [[S, P, F, L, D], /js\/(card-view|ai\/card-text)|css\/(card-view|ai)/],

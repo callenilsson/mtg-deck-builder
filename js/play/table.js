@@ -2,16 +2,13 @@
 /* Play: the table on screen. Measures the places (battlefield, hand, piles), draws every card at its place, the bar at the top (leave, undo, zoom, restart) and the turn / life / dice row by the piles.
    One element per visible card, whatever zone it is in: moving a card is only a new transform, so everything glides by itself. */
 const PL_ICO = {
-  play: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg>',
   restart: '<svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.4 3.4v4.4H16"/></svg>',
   untap: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="8" width="8.5" height="12.5" rx="1.6"/><path d="M12 3.6a8.6 8.6 0 0 1 8.3 8.8"/><path d="M17.6 10.2l2.7 2.6 2.4-2.9"/></svg>',
   tap: '<svg class="i" viewBox="0 0 24 24"><rect x="3.2" y="9.5" width="13" height="8.8" rx="1.6"/><path d="M12.5 4a8 8 0 0 1 8 7.8"/><path d="M17.8 9.6l2.7 2.6 2.3-2.9"/></svg>',
   mull: '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="3.5" width="11" height="15" rx="2" transform="rotate(8 13.5 11)"/><path d="M4 9.5v9A2.5 2.5 0 0 0 6.5 21H14"/></svg>',
   tk: '<svg class="i" viewBox="0 0 24 24"><rect x="4.500" y="3" width="15" height="18" rx="2.400"/><path d="M12 8.500v7M8.500 12h7"/></svg>',
   foe: '<svg class="i" viewBox="0 0 24 24"><path d="M4 3.500L17 17M20 3.500L7 17M4 14l6 6M20 14l-6 6M7 17l-3.500 3.500M17 17l3.500 3.500"/></svg>',
-  vme: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="7" rx="2" opacity=".45"/><rect x="4" y="13.500" width="16" height="7" rx="2" fill="currentColor"/></svg>',
-  vboth: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="7" rx="2" fill="currentColor"/><rect x="4" y="13.500" width="16" height="7" rx="2" fill="currentColor"/></svg>',
-  vop: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="7" rx="2" fill="currentColor"/><rect x="4" y="13.500" width="16" height="7" rx="2" opacity=".45"/></svg>',
+  vme: VIEW_ICO(0, 1, true), vboth: VIEW_ICO(1, 1, true), vop: VIEW_ICO(1, 0, true),
   fit: '<svg class="i" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
   help: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.700c-.900.450-1.300 1-1.300 1.900M12 17h.01"/></svg>',
   dots: '<svg class="i" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
@@ -200,7 +197,7 @@ function plSharp(id, w = PG.up){
 }
 /* Zoomed in far: the same for every card on the table in view. */
 function plSharpView(){ const f = PG.bf; if (PG.bw * (devicePixelRatio || 1) < 500) return; for (const id of PL.z.bf){ const k = plC(id), p = plBfPos(k); if (!k.down && p.x > f.x - PG.bh / 2 && p.x < f.x + f.w + PG.bh / 2 && p.y > f.y - PG.bh / 2 && p.y < f.y + f.h + PG.bh / 2) plSharp(id, PG.bw); } }
-function plGrow(id){ if (plGrown === id) return; plGrownWas = plGrown || plGrownWas; plGrown = id; if (id) plSharp(id); if (PL && PG){ plLayout(); plPlaceTools(); } }
+function plGrow(id){ if (plGrown === id) return; plGrownWas = plGrown || plGrownWas; plGrown = id; $("#play").classList.toggle("reading", !!id); if (id) plSharp(id); if (PL && PG){ plLayout(); plPlaceTools(); } }
 function plWant(){
   const g = PG, w = new Map(), z = PL.z, dragging = PD && PD.moved ? PD.id : 0;
   const seen = [], under = new Set(); for (const id of [...z.bf].reverse()){ const p = plBfPos(plC(id)); if (seen.some(q => Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < g.bw * .08)) under.add(id); else seen.push(p); }          // (right under another card: together they throw one shadow, not a black one)

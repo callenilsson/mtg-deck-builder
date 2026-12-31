@@ -58,7 +58,8 @@ function flyAway(z, from){
 /* ---------------- The dock: the bar at the bottom of every screen (only phones held sideways are too low for it) ----------------
    It replaces the folded rails, so the cards get the full width. From the left: which deck (Decks), this deck (the commander opens its panel), what you see
    (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Play, Simulate, Stats, Print and AI are in it on phones too. */
-const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="7.5" height="14" rx="1.6" ${a ? 'fill="currentColor"' : ""}/><rect x="13" y="5" width="7.5" height="14" rx="1.6" ${b ? 'fill="currentColor"' : ""}/></svg>`;
+/* The same little picture for "what you see" everywhere (the owner's wish): both sides, the hidden one pale. Beside each other here; one above the other (rows) in Play. */
+const VIEW_ICO = (a, b, rows) => { const side = (on, at) => `<rect ${rows ? `x="4" y="${at}" width="16" height="7"` : `x="${at}" y="4" width="7" height="16"`} rx="2" ${on ? 'fill="currentColor"' : 'opacity=".45"'}/>`; return `<svg class="i" viewBox="0 0 24 24">${side(a, 3.5)}${side(b, 13.5)}</svg>`; };
 const VIEW_SEG = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
 const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("");
 $("#viewSeg").innerHTML = segHTML();

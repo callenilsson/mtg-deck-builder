@@ -62,7 +62,7 @@ function sortedResults(){
 }
 function renderAddBody(){
   const d = cur();
-  if (A.mode === "token") $("#basis").innerHTML = A.q.trim() ? `Tokens matching <b>“${esc(A.q.trim())}”</b>. Clear the search to see the ones your deck makes.` : `Tokens made by the cards in <b>${esc(displayName(d))}</b>.`;
+  if (A.mode === "token") $("#basis").innerHTML = A.q.trim() ? `Tokens matching <b>“${esc(A.q.trim())}”</b>. Clear the search to see the ones your cards make.` : `Tokens made by the cards in your <b>${A.side === "deck" ? "deck" : "card pool"}</b>.`;
   if (A.mode === "cards"){
     const foc = d.cards.filter(c => c.focus).map(c => esc(c.card.name));
     $("#basis").innerHTML = A.q.trim()
@@ -85,7 +85,7 @@ function renderAddBody(){
     const all = A.results.filter(hl.test).length;
     body = `<div class="notice">${all ? `You already have all ${all} of EDHREC’s ${hl.chip.toLowerCase()} for this deck in your deck or pool.` : hl.k === "gc" ? "None of the EDHREC picks for this deck are Game Changers. Nice for a casual table." : `EDHREC has no ${hl.chip.toLowerCase()} for this deck right now.`}</div>`;
   }
-  else if (!visible.length) body = `<div class="notice">${A.q.trim() || A.mode !== "cards" ? "No cards match that search." : `EDHREC has no more ${PLURAL[A.bucket].toLowerCase()} to suggest for this deck. Try searching above.`}</div>`;
+  else if (!visible.length) body = `<div class="notice">${A.mode === "token" && !A.q.trim() ? `The cards in your ${A.side === "deck" ? "deck" : "card pool"} don’t make tokens. You can search for any token above.` : A.q.trim() || A.mode !== "cards" ? "No cards match that search." : `EDHREC has no more ${PLURAL[A.bucket].toLowerCase()} to suggest for this deck. Try searching above.`}</div>`;
   else if (A.q.trim() && A.mode !== "token" && (A.near || visible.some(r => r.out))){
     // what your colors or the chosen type leave out, in its own part: first when only there the name fits
     const q = A.q.trim(), inn = visible.filter(r => !r.out), out = visible.filter(r => r.out), best = l => Math.min(9, ...l.map(r => nameRank(r.card, q))), part = l => l.length ? `<div class="results">${l.map(r => resultHTML(r)).join("")}</div>` : "";
@@ -154,6 +154,6 @@ function resultHTML(r){
     if (canMulti(c)) meta = "Tap the picture for other artworks";
   }
   const ours = canMulti(c) ? null : artFor(c)[0];          // the art it will have when you add it
-  return `<div class="rt${have ? " have" : ""}" data-r="${i}" data-have="${esc(JSON.stringify(have))}"><button class="rt-img" data-zoom="${i}" data-img="${esc(ours ? custShow(ours) : sfPic(c.large))}" title="${HOVER.matches ? "" : "Open " + esc(c.name)}"><img src="${esc(ours ? custShow(ours) : c.img)}" alt="${esc(c.name)}" loading="lazy">${hlBadges(r)}${tag}${haveHTML(have)}</button>
+  return `<div class="rt${have ? " have" : ""}" data-r="${i}" data-have="${esc(JSON.stringify(have))}"><button class="rt-img" data-zoom="${i}" data-img="${esc(ours ? custShow(ours) : sfPic(c.large))}" title="${HOVER.matches ? "" : "Open " + esc(c.name)}"><img src="${esc(ours ? custShow(ours) : c.img)}"${ours || !c.large || c.large === c.img ? "" : ` srcset="${esc(c.img)} 488w, ${esc(sfPic(c.large))} 672w" sizes="${addPx()}px"`} alt="${esc(c.name)}" loading="lazy">${hlBadges(r)}${tag}${haveHTML(have)}</button>
     <div class="rt-meta"><b>${esc(c.name)}</b><span class="price${isPricey(c) ? " pricey" : ""}">${priceText(c)}</span>${meta}</div><div class="rt-acts">${acts}</div></div>`;
 }
