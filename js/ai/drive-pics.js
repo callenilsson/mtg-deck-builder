@@ -56,7 +56,11 @@ async function picsJoined(){
 let tidied = false;
 async function tidyLibrary(root){
   if (tidied || !DS.file || !DS.owner || !DS.owner.me) return; tidied = true;
-  try { const [f, my] = await Promise.all([driveJson(`${DFILES}/${DS.file.id}?fields=parents`), driveJson(`${DFILES}/root?fields=id`)]); if ((f.parents || [])[0] === my.id) await dfetch(`${DFILES}/${DS.file.id}?addParents=${root}&removeParents=${my.id}&fields=id`, {method: "PATCH", headers: jsonHead, body: "{}"}); } catch {}
+  // Google doesn't let the app ask for "My Drive" itself, but the app's own folder was made right there: next to it = loose. In another folder = you put it there: it stays.
+  try {
+    const at = async id => ((await driveJson(`${DFILES}/${id}?fields=parents`)).parents || [])[0] || "", [f, my] = await Promise.all([at(DS.file.id), at(root)]);
+    if (f !== root && f === my) await dfetch(`${DFILES}/${DS.file.id}?addParents=${root}${f ? `&removeParents=${f}` : ""}&fields=id`, {method: "PATCH", headers: jsonHead, body: "{}"});
+  } catch (e){ if (e.message !== "reconnect") syncLog(`Couldn’t move the deck file into its folder: ${e.message}`); }
 }
 /* The deck folders from before there was one per person. */
 const decksHome = async () => { for (const id of new Set(artAll().filter(x => x.v.gid).map(x => x.s.deck))) await deckDir(id); };
