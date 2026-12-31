@@ -51,7 +51,7 @@ function deckImageKeys(d){
 function usedImageKeys(){
   const keys = new Set();
   for (const d of Object.values(S.decks)) if (!d.deleted) for (const k of deckImageKeys(d)) keys.add(k);
-  return keys;
+  for (const a of artLive()) keys.add(a.a); return keys;
 }
 async function storeImages(images){
   let n = 0;

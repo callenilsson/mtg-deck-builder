@@ -9,16 +9,17 @@ function libraryPayload(){
   const decks = {};
   for (const [id, d] of Object.entries(S.decks)){ const lib = DS.remote && DS.remote[id]; decks[id] = lib && (isLater(lib, d) || (!isMine(d) && !isLater(d, lib))) ? lib : d; }
   const keys = new Set(); for (const d of [...Object.values(decks), ...Object.values(S.decks)]) if (!d.deleted) for (const k of storedKeys(d)) keys.add(k);
+  for (const a of artLive()) keys.add(a.a);
   const {images, pics, pins} = picsPayload(keys);          // only pictures that aren't in a pinned version yet (card-pics.js)
   const members = {...(DS.members || {})};
   if (DS.me) members[DS.me.id] = {name: DS.me.name, photo: DS.me.photo, seen: Date.now()};
   DS.members = members;
-  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, pics, pins, ...(Object.keys(images).length ? {pin: true} : {}), ...(DS.bak ? {bak: DS.bak} : {}), members});
+  return JSON.stringify({version: 2, savedAt: Date.now(), app: "mtg-deck-builder", basedOn: DS.rev || "", decks, images, pics, pins, ...(Object.keys(images).length ? {pin: true} : {}), ...(DS.bak ? {bak: DS.bak} : {}), art: DS.art || {}, members});
 }
 /* Versions the library has, from its decks. */
 function knowDecks(decks){ DS.known = new Set(); for (const d of Object.values(decks || {})){ DS.known.add(d.ver); (d.past || []).forEach(v => DS.known.add(v)); } }
-/* Decks here that are newer than the library's. */
-const aheadNow = () => !!DS.known && Object.values(S.decks).some(d => !DS.known.has(d.ver) && (isMine(d) || !(DS.remote && DS.remote[d.id]) || isLater(d, DS.remote[d.id])));
+/* Decks (or custom art) here that are newer than the library's. */
+const aheadNow = () => !!DS.known && (artAhead() || Object.values(S.decks).some(d => !DS.known.has(d.ver) && (isMine(d) || !(DS.remote && DS.remote[d.id]) || isLater(d, DS.remote[d.id]))));
 /* What happened, newest first: shown in the sync details so you can see it working. */
 function syncLog(msg){ DS.log = [{t: Date.now(), msg}, ...(DS.log || [])].slice(0, 8); }
 /* Safety copy: changes the library doesn't have yet are also kept on this device (its own small database), until Drive
@@ -123,7 +124,7 @@ async function drivePull(){
     try { data = JSON.parse(txt); } catch { const e = new Error("The library file couldn't be read (it may be damaged). Nothing was changed. Open its version history in Drive to restore an earlier version."); e.status = 422; throw e; }
     if (!data || typeof data !== "object" || (data.decks && typeof data.decks !== "object")){ const e = new Error("The library file doesn't look like a deck library. Nothing was changed."); e.status = 422; throw e; }
   }
-  await storeImages(data.images); await picsFrom(data, rev);
+  await storeImages(data.images); await picsFrom(data, rev); DS.artKnown = data.art || {};
   const sig = () => Object.values(S.decks).map(d => d.id + d.ver).sort().join();
   const fresh = CLOUD() && !DS.loaded;
   if (fresh){ const keep = S.active; S.decks = {}; S.active = keep; }
@@ -185,7 +186,7 @@ async function healSlipped(){
       if (p >= 0) try { base = (await get(c.parent)).decks || {}; } catch (e){ if (e.message === "reconnect") throw e; }
       for (const x of slipped){
         let data; try { data = await get(x.id); } catch (e){ if (e instanceof SyntaxError) continue; throw e; }
-        await storeImages(data.images); await picsFrom(data, x.id); await fetchBases(data.decks, base); const rep = mergeDecks(data.decks || {}, base); keepBases(data.decks);
+        await storeImages(data.images); await picsFrom(data, x.id); if (artAhead()) changed = true; await fetchBases(data.decks, base); const rep = mergeDecks(data.decks || {}, base); keepBases(data.decks);
         if (rep.combined.length) syncLog(`Combined a save that landed at the same moment: ${rep.combined.join(", ")}`);
         if (["added", "updated", "conflicts", "restored", "combined", "kept"].some(k => rep[k].length)) changed = true;
         for (const [id, mm] of Object.entries(data.members || {})) if (!DS.members[id]) DS.members[id] = mm;

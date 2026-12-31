@@ -1,7 +1,7 @@
 "use strict";
 /* Pictures in Google Drive: MTG Deck Builder / Pictures / person / deck, all in the library owner's Drive, so they never weigh on the shared deck file. The owner's own go there as they are made or uploaded.
-   Friends do nothing and nothing is ever put in their Drive: Google would make them pick the folder by hand first. The pictures on their cards travel with the deck file (card-pics.js),
-   and the owner's app copies those into the folder (friendPics); what friends draw and don't use stays on their device. Also: how big the deck file is, and making room in it. */
+   Friends do nothing and nothing is ever put in their Drive: Google would make them pick the folder by hand first. All their custom art, on a card or not, travels with the deck file (card-pics.js:
+   DS.art; here such a picture's `gid` is "lib:" + its key), and the owner's app copies it into the folder (friendPics). Everything stays until somebody throws it away. Also: how big the deck file is, and making room in it. */
 /* The app may only see files it made itself (scope drive.file); it knows them by their appProperties "mtg", so you may rename and move them freely. */
 const PDRV = {dirs: new Map(), files: new Map(), gone: null, busy: false, again: false, err: "", listed: false, t: 0, bytes: 0, ft: 0};
 function picsDriveOn(){ return !!(driveUsable() && DS.token && DS.exp > Date.now() + 60e3); }
@@ -22,7 +22,7 @@ const ownLibrary = () => !!(DS.owner && DS.owner.me);
 async function ownPicsDir(){ const root = await driveDir("root", "MTG Deck Builder"), pics = await driveDir("pics", "Pictures", root); tidyLibrary(root); return pics; }
 /* A folder with the person's name in it (yours, unless you name someone). */
 const personDir = async who => { const p = who || DS.me || {}; return driveDir("me-" + (p.id || "0"), p.name || "Me", await ownPicsDir()); };
-const deckDir = async deck => { const d = S.decks[deck], mine = !d || isMine(d), who = await personDir(mine ? null : d.owner); return driveDir("deck-" + deck, d ? displayName(d) : "Other cards", who, await driveDir("pics", "Pictures")); };
+const deckDir = async (deck, whose) => { const d = S.decks[deck], who = await personDir(whose); return driveDir("deck-" + deck, d ? displayName(d) : "Other cards", who, await driveDir("pics", "Pictures")); };
 /* The deck file joins the folder, once, when it's yours and still lies loose in My Drive. Same file, same sharing. */
 let tidied = false;
 async function tidyLibrary(root){
@@ -47,43 +47,72 @@ async function picUpload(s, v){
   const f = await driveUpload(meta, blob);
   v.gid = f.id; v.bytes = +f.size || blob.size; PDRV.files.set(v.id, f.id); if (!verOf(s, v.id)) picGone(v); else { artSave(s); aiKeep.fade("pic|" + v.id); }          // (thrown away while it was on its way)
 }
+const inLib = v => String(v.gid || "").startsWith("lib:");
+/* A friend's pictures: into the deck file, a few at a time, until it is certain that Drive has them. */
+async function libUpload(){
+  for (let l; (l = artAll().filter(x => x.v.state === "ok" && !inLib(x.v) && !x.v.lost && !((DS.art || {})[x.v.id] || {}).x)).length;){
+    const pack = []; let sum = 0;
+    for (const {s, v} of l){
+      if (pack.length >= 12 || sum > 12e6) break; const d = S.decks[s.deck], on = v.mine && v.cid && d && !d.deleted && cardsWithArt(d).flatMap(custList).find(k => k.cid === v.cid && k.artKey); let key = on && on.artKey;          // an uploaded one that is on a card is stored already
+      if (!key){ const src = await picGet(v.id); if (!src){ if (v.gid) throw new Error("not reachable now"); v.lost = true; continue; } key = "art_p" + v.id.replace(/[^\w-]/g, ""); if (!(DS.pics || {})[key]){ const q = src.length > 9e5 ? await aiSend(src, 2560, .9) : src; IMG.set(key, q); sum += q.length; v.bytes = Math.round(q.length * .75); } }
+      artSet(v.id, {o: DS.me.id, a: key, d: s.deck, c: aiFront(s.name), n: v.n || 1, k: v.kind, f: v.from, q: String(v.ask || "").slice(0, 200), t: v.at || Date.now(), b: v.bytes || 0, ...(v.mine ? {m: 1} : {}), ...(v.cid ? {i: v.cid} : {}), ...(v.used ? {u: 1} : {})}); pack.push({s, v, key, on});
+    }
+    if (!pack.length) continue; const safe = k => (DS.pics || {})[k] || (DS.inFile && DS.inFile.has(k)) || pack.some(p => p.key === k && p.on);
+    driveSync(true); for (let i = 0; i < 240 && !(pack.every(p => safe(p.key)) && !artAhead()); i++){ await sleep(250); if (!DS.busy && DS.status === "error") break; }
+    if (artAhead() || !pack.every(p => safe(p.key))) throw new Error("not saved yet");
+    for (const {s, v, key, on} of pack){ v.gid = "lib:" + key; PDRV.files.set(v.id, v.gid); if (!on && (DS.pics || {})[key]) IMG.delete(key); if (!verOf(s, v.id)) picGone(v); else { artSave(s); aiKeep.fade("pic|" + v.id); } }
+    artNews();
+  }
+}
+/* Friends: pictures on cards that aren't in the list yet (from before there was one). They are stored already, so this only names them. */
+function libBackfill(){
+  const known = new Set(Object.values(DS.art || {}).map(a => a.a)), n = new Map();
+  for (const d of ownDecks()) for (const c of cardsWithArt(d)) for (const k of c.custs || []) if (k.artKey && !known.has(k.artKey) && !artAll().some(x => x.v.cid === k.cid || (x.s.id === artKey(d.id, c.name) && x.v.used && !x.v.mine && !x.v.cid))){ known.add(k.artKey); const id = artKey(d.id, c.name), i = (n.get(id) || artAll().filter(x => x.s.id === id && x.v.mine).length) + 1; n.set(id, i); artSet(uid(), {o: DS.me.id, a: k.artKey, d: d.id, c: aiFront(c.name), n: i, k: k.mode || "frame", f: "none", q: "Uploaded", t: Date.now(), m: 1, i: k.cid, ...(c.custom && c.custom.cid === k.cid ? {u: 1} : {})}); }
+}
+/* Pictures that only this device has. */
+const artUnsaved = () => artAll().filter(x => x.v.state === "ok" && !x.v.gid && !x.v.lost).length;
 /* Thrown away: into Drive's own trash (30 days). Remembered until Drive knows. */
-function picGone(v){ if (!v.gid) return; PDRV.files.delete(v.id); (PDRV.gone = PDRV.gone || new Set()).add(v.gid); aiKeep.set("gone", [...PDRV.gone]); picsSync(); }
+function picGone(v){ if (!v.gid) return; PDRV.files.delete(v.id); if (inLib(v)){ artSet(v.id, {x: Date.now()}); driveSchedule(); return; } (PDRV.gone = PDRV.gone || new Set()).add(v.gid); aiKeep.set("gone", [...PDRV.gone]); picsSync(); }
 /* What Drive has that this device doesn't, and the other way around. */
 async function picsList(){
-  const since = Date.now(), all = []; let page = "";
+  const since = Date.now(), all = [], own = ownLibrary(); let page = "";
+  if (!own){ libBackfill(); for (const [v, a] of Object.entries(DS.art || {})) if (a.o === DS.me.id && !a.x) all.push({id: "lib:" + a.a, size: a.b, description: a.q, createdTime: new Date(a.t).toISOString(), appProperties: {v, d: a.d, c: a.c, n: String(a.n), k: a.k, f: a.f, ...(a.u ? {u: "1"} : {}), ...(a.m ? {m: "1"} : {}), ...(a.i ? {i: a.i} : {})}}); }
   do { const j = await driveJson(`${DFILES}?q=${encodeURIComponent("trashed=false and 'me' in owners and appProperties has { key='mtg' and value='pic' }")}&pageSize=1000&fields=nextPageToken,files(id,size,description,createdTime,appProperties)${page ? `&pageToken=${page}` : ""}`); all.push(...(j.files || [])); page = j.nextPageToken || ""; } while (page);
-  const have = new Set(all.map(f => f.id));
+  const have = new Set(all.map(f => f.id)); if (!own) for (const {v} of artAll()) if (inLib(v) && !(DS.art || {})[v.id]) v.gid = null;          // the list doesn't know it (any more): saved again
   for (const f of all){
-    const p = f.appProperties || {}; if (!p.v || !p.d || !p.c || PDRV.gone.has(f.id)) continue; PDRV.files.set(p.v, f.id); const id = artKey(p.d, p.c); let s = ART.get(id);
+    const p = f.appProperties || {}; if (!p.v || !p.d || !p.c || PDRV.gone.has(f.id) || (!own && !f.id.startsWith("lib:") && (DS.art || {})[p.v])) continue; PDRV.files.set(p.v, f.id); const id = artKey(p.d, p.c); let s = ART.get(id);
     if (!s){ const d = S.decks[p.d], own = d && !d.deleted && inThisDeck(d, p.c); s = {id, deck: p.d, name: own ? own.name : p.c, msgs: [], vers: [], refs: [], sel: "card", kind: "frame", card: own ? plainPrint(own) : null}; ART.set(id, s); }
-    let v = verOf(s, p.v); if (!v){ v = {id: p.v, n: +p.n || 1, from: p.f || "card", ask: f.description || "", kind: p.k || "frame", refs: [], state: "ok", at: Date.parse(f.createdTime) || 0, used: p.u === "1", ...(p.m === "1" ? {mine: true} : {}), ...(p.i ? {cid: p.i} : {})}; s.vers.push(v); s.vers.sort((a, b) => !!b.mine - !!a.mine || a.n - b.n || (a.at || 0) - (b.at || 0)); }
+    let v = verOf(s, p.v), fresh = null; if (!v){ v = fresh = {id: p.v, n: +p.n || 1, from: p.f || "card", ask: f.description || "", kind: p.k || "frame", refs: [], state: "ok", at: Date.parse(f.createdTime) || 0, used: p.u === "1", ...(p.m === "1" ? {mine: true} : {}), ...(p.i ? {cid: p.i} : {})}; s.vers.push(v); s.vers.sort((a, b) => !!b.mine - !!a.mine || a.n - b.n || (a.at || 0) - (b.at || 0)); }
+    if (!v.gid && f.id.startsWith("lib:") && fresh !== v && !(DS.pics || {})[f.id.slice(4)]) continue;          // on the list, but the picture itself didn't make it before the app was closed: this device still has it, so it goes up again
     v.gid = f.id; v.bytes = +f.size || 0;
   }
   // thrown away on another device, or by you in Drive
-  for (const s of ART.values()){ const n = s.vers.length; s.vers = s.vers.filter(v => !v.gid || have.has(v.gid) || (v.at || 0) > since - 60e3); if (s.vers.length !== n){ s.vers.forEach(k => { if (k.from !== "none" && k.from !== "card" && !verOf(s, k.from)) k.from = "card"; }); if (!verOf(s, s.sel) && s.sel !== "none") s.sel = "card"; artSave(s); } }
+  for (const s of ART.values()){ const n = s.vers.length; s.vers = s.vers.filter(v => !(!own && ((DS.art || {})[v.id] || {}).x) && (!v.gid || have.has(v.gid) || (v.at || 0) > since - 60e3)); if (s.vers.length !== n){ s.vers.forEach(k => { if (k.from !== "none" && k.from !== "card" && !verOf(s, k.from)) k.from = "card"; }); if (!verOf(s, s.sel) && s.sel !== "none") s.sel = "card"; artSave(s); } }
   PDRV.listed = true;
 }
-/* The owner's app copies the pictures on everybody else's cards into the folder, each one once (a = its key). Quietly, a few at a time. */
+/* The owner's app copies everybody else's custom art into the folder, each picture once (a = its key), on a card or not. Quietly, a few at a time. What they threw away goes to the trash there too. */
 async function friendPics(){
-  const todo = [], seen = new Map(); for (const d of Object.values(S.decks)) if (!d.deleted && d.owner && !isMine(d)) for (const c of cardsWithArt(d)) for (const k of custList(c)) if (k.artKey && !seen.has(k.artKey)){ seen.set(k.artKey, 1); todo.push({d, c, key: k.artKey}); }
-  if (!todo.length) return; const have = new Set(), names = new Map(); let page = "";
-  do { const j = await driveJson(`${DFILES}?q=${encodeURIComponent("'me' in owners and appProperties has { key='mtg' and value='card' }")}&pageSize=1000&fields=nextPageToken,files(id,appProperties)${page ? `&pageToken=${page}` : ""}`); for (const f of j.files || []){ const p = f.appProperties || {}; have.add(p.a); names.set(p.d + p.c, Math.max(names.get(p.d + p.c) || 0, +p.n || 1)); } page = j.nextPageToken || ""; } while (page);          // (thrown away ones too: they don't come back)
-  const next = todo.filter(x => !have.has(x.key)); let left = 0;
-  for (const {d, c, key} of next.slice(0, 40)){
-    await needPics([key]); const src = IMG.get(key); if (!src){ left++; continue; } const nm = cutBytes(aiFront(c.name), 110), id = d.id + nm, n = (names.get(id) || 0) + 1, blob = await (await fetch(src)).blob();
-    await driveUpload({name: `${aiFront(c.name)} ${n}.${blob.type === "image/png" ? "png" : "jpg"}`.replace(/[\/\\:*?"<>|]/g, " "), parents: [await deckDir(d.id)], appProperties: {mtg: "card", a: key, d: d.id, c: nm, n: String(n)}}, blob); names.set(id, n);
+  const todo = new Map(), me = (DS.me || {}).id, add = (key, deck, card, who) => { if (!todo.has(key)) todo.set(key, {key, deck, card, who}); };
+  for (const d of Object.values(S.decks)) if (!d.deleted && d.owner && !isMine(d)) for (const c of cardsWithArt(d)) for (const k of custList(c)) if (k.artKey) add(k.artKey, d.id, c.name, d.owner);
+  const theirs = Object.values(DS.art || {}).filter(a => a.o && a.o !== me && a.a); for (const a of theirs) if (!a.x){ const o = (S.decks[a.d] || {}).owner; add(a.a, a.d, a.c || "Card", o && o.id === a.o ? o : {id: a.o, name: ((DS.members || {})[a.o] || {}).name || "Friend"}); }
+  if (!todo.size && !theirs.length) return; const have = new Map(), names = new Map(); let page = "";
+  do { const j = await driveJson(`${DFILES}?q=${encodeURIComponent("'me' in owners and appProperties has { key='mtg' and value='card' }")}&pageSize=1000&fields=nextPageToken,files(id,trashed,appProperties)${page ? `&pageToken=${page}` : ""}`); for (const f of j.files || []){ const p = f.appProperties || {}; have.set(p.a, f); names.set(p.d + p.c, Math.max(names.get(p.d + p.c) || 0, +p.n || 1)); } page = j.nextPageToken || ""; } while (page);          // (thrown away ones too: they don't come back)
+  for (const a of theirs) if (a.x && !todo.has(a.a)){ const f = have.get(a.a); if (f && !f.trashed) await dfetch(`${DFILES}/${f.id}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({trashed: true})}); }
+  const next = [...todo.values()].filter(x => !have.has(x.key)); let left = 0;
+  for (const {key, deck, card, who} of next.slice(0, 40)){
+    const had = IMG.has(key); await needPics([key]); const src = IMG.get(key); if (!src){ left++; continue; } const nm = cutBytes(aiFront(card), 110), id = deck + nm, n = (names.get(id) || 0) + 1, blob = await (await fetch(src)).blob();
+    await driveUpload({name: `${aiFront(card)} ${n}.${blob.type === "image/png" ? "png" : "jpg"}`.replace(/[\/\\:*?"<>|]/g, " "), parents: [await deckDir(deck, who)], appProperties: {mtg: "card", a: key, d: deck, c: nm, n: String(n)}}, blob); names.set(id, n); if (!had && key.startsWith("art_p") && (DS.pics || {})[key]) IMG.delete(key);
   }
   if (next.length > 40 && left < 40) friendSoon();
 }
-/* A little after new decks came in. */
-function friendSoon(){ if (!ownLibrary()) return; clearTimeout(PDRV.ft); PDRV.ft = setTimeout(picsSync, 15e3); }
+/* A little after new decks or pictures came in. */
+function friendSoon(){ if (!ownLibrary() && PDRV.listed) return; clearTimeout(PDRV.ft); PDRV.ft = setTimeout(picsSync, 15e3); }
 /* Everything that waits, one after the other; tried again by itself when Drive doesn't answer. */
 async function picsSync(){
-  if (PDRV.busy){ PDRV.again = true; return; } if (!picsDriveOn()) return; if (!DS.file || !DS.loaded){ clearTimeout(PDRV.t); PDRV.t = setTimeout(picsSync, 2000); return; }          // whose library it is comes with it
+  if (PDRV.busy){ PDRV.again = true; return; } if (!picsDriveOn()) return; if (!DS.file || !DS.loaded || !DS.me){ clearTimeout(PDRV.t); PDRV.t = setTimeout(picsSync, 2000); return; }          // whose library it is comes with it
   PDRV.busy = true; clearTimeout(PDRV.t); const own = ownLibrary(); let ok = true;
   try {
-    await artLoad(); if (!PDRV.gone) PDRV.gone = new Set((await aiKeep.get("gone")) || []);
+    await artLoad(); if (!PDRV.art){ const k = await aiKeep.get("artlist"); if (k && k.file === DS.file.id) artMerge(k.art); PDRV.art = true; } if (!PDRV.gone) PDRV.gone = new Set((await aiKeep.get("gone")) || []);
     if (!PDRV.listed){ await picsList(); if (own){ await ownPicsDir(); if (artAll().some(x => x.v.gid)) await decksHome(); } artNews(); }
     for (const g of [...PDRV.gone]){ try { await dfetch(`${DFILES}/${g}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({trashed: true})}); } catch (e){ if (e.status !== 404 && e.status !== 403) throw e; } PDRV.gone.delete(g); aiKeep.set("gone", [...PDRV.gone]); }
     if (own){
@@ -91,9 +120,9 @@ async function picsSync(){
     for (let x; (x = artAll().find(x => x.v.state === "ok" && !x.v.gid && !x.v.lost));) await picUpload(x.s, x.v);
     if (marks){ await dfetch(`${DFILES}/${marks}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({appProperties: {old: "1"}})}); PDRV.old = true; }
     await friendPics();
-    }
+    } else await libUpload();
     PDRV.err = "";
-  } catch (e){ ok = false; PDRV.err = e.message === "reconnect" ? "" : /storageQuota|quotaExceeded/i.test((e.reason || "") + e.message) ? "Your Google Drive is full, so new pictures only stay on this device." : "Google Drive isn’t answering. New pictures are safe on this device and go there by themselves."; if (e.message !== "reconnect") PDRV.t = setTimeout(picsSync, 60e3); }
+  } catch (e){ ok = false; PDRV.err = e.message === "reconnect" ? "" : /storageQuota|quotaExceeded/i.test((e.reason || "") + e.message) ? "Google Drive is full, so new pictures only stay on this device." : "Google Drive isn’t answering. New pictures are safe on this device and go there by themselves."; if (e.message !== "reconnect") PDRV.t = setTimeout(picsSync, 60e3); }
   PDRV.busy = false; if (!$("#picsScrim").hidden) picsDraw(); if (PDRV.again){ PDRV.again = false; if (ok) picsSync(); }
 }
 /* ---------- pictures you uploaded yourself ---------- */
@@ -121,12 +150,12 @@ async function ownBackfill(){
   return dir;
 }
 /* Marks in Drive which picture is on the card, so your other devices know. */
-const picMark = (v, on) => { if (v.gid && picsDriveOn()) dfetch(`${DFILES}/${v.gid}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({appProperties: {u: on ? "1" : null}})}).catch(() => {}); };
+const picMark = (v, on) => { if (inLib(v)){ artSet(v.id, {u: on ? 1 : 0}); driveSchedule(); } else if (v.gid && picsDriveOn()) dfetch(`${DFILES}/${v.gid}`, {method: "PATCH", headers: jsonHead, body: JSON.stringify({appProperties: {u: on ? "1" : null}})}).catch(() => {}); };
 async function picFetchDrive(id){
-  const g = PDRV.files.get(id); if (!g || !picsDriveOn()) return "";
+  const g = PDRV.files.get(id); if (!g || !picsDriveOn()) return ""; if (g.startsWith("lib:")){ const k = g.slice(4); await needPics([k]); return IMG.get(k) || ""; }
   try { const src = await fileUrl(await (await dfetch(`${DFILES}/${g}?alt=media`)).blob()); return src.startsWith("data:image/") ? src : src.replace(/^data:[^;,]*/, "data:image/jpeg"); } catch { return ""; }
 }
-function picsDriveForget(){ clearTimeout(PDRV.t); clearTimeout(PDRV.ft); Object.assign(PDRV, {dirs: new Map(), files: new Map(), gone: null, again: false, err: "", listed: false, old: false}); tidied = false; }
+function picsDriveForget(){ clearTimeout(PDRV.t); clearTimeout(PDRV.ft); Object.assign(PDRV, {dirs: new Map(), files: new Map(), gone: null, again: false, err: "", listed: false, art: false, old: false}); tidied = false; }
 
 /* ---------- how big it all is, and making room ---------- */
 const libBytes = () => DS.size || [...usedImageKeys()].reduce((a, k) => a + (IMG.get(k) || "").length, 0);

@@ -1,8 +1,8 @@
 "use strict";
 /* aiKeep: what is kept on this device besides preferences, so a phone closing the app doesn't lose a conversation or a picture on its way to Drive
-   Two months for conversations and pictures Drive doesn't have yet; a week for pictures it has (only so they show at once).
+   Pictures Drive doesn't have yet never run out; two months for conversations; a week for pictures it has (only so they show at once).
    Encrypted with a key this browser made and never gives out; all of it goes at sign-out. The Gemini key is never in it. */
-const AI_KEEP_MS = 60 * 864e5, AI_NEAR_MS = 7 * 864e5;
+const AI_KEEP_MS = 60 * 864e5, AI_NEAR_MS = 7 * 864e5, AI_EVER = 3650 * 864e5;
 const aiKeep = (() => {
   let p, last = Promise.resolve();
   const open = () => p || (p = new Promise((res, rej) => { const q = indexedDB.open("mtg-ai", 1); q.onupgradeneeded = () => q.result.createObjectStore("s"); q.onsuccess = () => res(q.result); q.onerror = () => { p = null; rej(q.error); }; }));
@@ -14,6 +14,7 @@ const aiKeep = (() => {
     fade: id => next(async () => { const b = await run("readonly", s => s.get("d|" + id)); if (b) await run("readwrite", s => s.put({...b, at: Date.now(), ms: AI_NEAR_MS}, "d|" + id)); }),
     get: id => next(async () => { const b = await run("readonly", s => s.get("d|" + id)); if (!b || Date.now() - b.at > (b.ms || AI_NEAR_MS)) return null; return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: b.iv}, await secret(), b.box))); }),
     del: ids => next(() => run("readwrite", s => { for (const i of ids) s.delete("d|" + i); })),
+    list: pre => next(async () => (await run("readonly", s => s.getAllKeys())).map(String).filter(k => k.startsWith("d|" + pre)).map(k => k.slice(2))),
     old: () => next(async () => { const keys = (await run("readonly", s => s.getAllKeys())).filter(k => String(k).startsWith("d|")); for (const k of keys){ const b = await run("readonly", s => s.get(k)); if (b && Date.now() - b.at > (b.ms || AI_NEAR_MS)) await run("readwrite", s => s.delete(k)); } }),
     wipe: () => next(() => run("readwrite", s => s.clear()))
   };

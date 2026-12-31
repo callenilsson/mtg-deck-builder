@@ -90,11 +90,12 @@ AI (Google Gemini, straight from the browser with the user's own key; there is n
   `contents` must go back to Google exactly as it came (thought signatures), roles alternating, every functionCall answered: a failed question is taken back whole.
 - Text from the AI is escaped before it's shown (`aiMD`); `[[Card]]` becomes a button (`aiPeek`).
 - Where pictures live (drive-pics.js): `MTG Deck Builder / Pictures / <person> / <deck>` in the library owner's Drive, next to the deck file. The owner's own (AI-made and uploaded, `v.mine` = uploaded, added when its card is saved: `ownPics`) go there at once.
-  Friends must have nothing to do (the owner's rule: plug and play): they never pick a folder and nothing is put in their Drive. The pictures on their cards travel with the deck file, and the owner's app copies them into the folder
-  (`friendPics`, files marked `mtg: "card"`, each once, at most 40 at a time); what friends draw and don't use stays on their device. The only thing Google can't do without: everybody confirms the deck file once in Google's window,
+  Friends must have nothing to do (the owner's rule: plug and play): they never pick a folder and nothing is put in their Drive. Custom art stays forever, everybody's, on a card or not, until somebody throws it away (the owner's rule):
+  friends' pictures travel with the deck file (`libUpload`; the file lists them in `DS.art`, thrown away ones stay listed as `x`; `v.gid` = "lib:" + key means Drive surely has it), and the owner's app also copies them into the folder
+  (`friendPics`, files marked `mtg: "card"`, each once, at most 40 at a time). Signing out first saves what is only on the device (`artUnsaved`). The only thing Google can't do without: everybody confirms the deck file once in Google's window,
   which opens by itself at the first sign-in (`driveConnect`). Files know what they are by `appProperties.mtg`, so they may be renamed and moved.
   How the pictures on cards reach everybody: see Pictures below.
-  On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): conversations and pictures that aren't in Drive for two months, the others a week; never the key; gone at sign-out (`aiForget`).
+  On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): pictures that aren't in Drive yet for as long as it takes, conversations two months, the others a week; never the key; gone at sign-out (`aiForget`).
 - Google has no way to ask for the credit left (checked December 2026): the cost in the window is worked out, and a tap on it leads to aistudio.google.com/billing.
 - A Claude subscription can't be used inside this app (Anthropic's terms: other apps need an API key), so the chat stays on Gemini.
 - Uploading, pasting, renaming and power/toughness work without any AI. Without a key both windows offer a text to copy into another AI app.
@@ -172,7 +173,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Pictures on cards (drive/card-pics.js). Never store what the internet has: a customized card is drawn again on every device (`drawCust`) from the official card, the user's own picture and the settings;
   such a version has `re: 1`. `storedKeys(d)` = what really has to be stored. The user's pictures travel inside a *pinned* version of the deck file (`keepRevisionForever`); afterwards the file only says
   where each one is (`DS.pics`: picture → version, `DS.pins`: versions the app pinned). A picture leaves the file only after `isPinned` said yes; if pinning fails it just stays in the file.
-  Google's rules this rests on: only Editors can read old versions, only pinned ones can be downloaded (`revGet` pins first when needed), at most 200 pinned, unpinning = deleting (`packPins`).
+  Google's rules this rests on: only Editors can read old versions, only pinned ones can be downloaded (`revGet` pins first when needed), at most 200 pinned, unpinning = deleting (`packPins`: spread over more than 110 versions, the smallest are packed together; unneeded ones are only deleted above 150).
   Why so: with the scope drive.file friends' apps can't open other files in the shared folder, but everybody who may open the deck file may read its versions.
 - Show a card's own picture only through `imgOf` / `largeOf` / `custPic`: until it's there they give a quiet empty card (`picBlank`) that is swapped wherever it is shown. Before using pictures in bulk (print, backup): `custsReady`, `needPics`.
 - Tests: dev/tests/card-pics.json, and dev/races.sh (its pretend Drive is as strict as Google's).
@@ -191,7 +192,7 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Website deck data lives only in the shared Google Drive JSON; the browser keeps only UI preferences, plus a safety copy
   of changes Drive doesn't have yet (IndexedDB "mtg-outbox", drive/sync.js), deleted as soon as Drive has them, the Google sign-in for at
   most its one hour (encrypted, `keptSign` in drive/auth.js), the game on the Play table (`mtg-play-game`, play/keep.js, one day) and AI pictures and
-  conversations (encrypted, `aiKeep`, at most two months), so the
+  conversations (encrypted, `aiKeep`; conversations two months, pictures until Drive has them), so the
   phone may close the app at any time. All of it goes at sign-out. Never store decks or the sign-in readable.
 - Data must never be lost or overwritten by an older copy: decks merge by version history (data/decks.js mergeDecks);
   the same deck changed on two devices is combined card by card (merge3). Tests: dev/tests/merge.js, dev/tests/outbox.js.

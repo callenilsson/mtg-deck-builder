@@ -21,8 +21,12 @@ function artSpot(s){
 }
 /* ---------- kept on this device ---------- */
 let artLoadP = null; const artLater = new Map();
-function artSave(s){ clearTimeout(artLater.get(s.id)); artLater.set(s.id, setTimeout(() => { artLater.delete(s.id); if (ART.get(s.id) !== s) return; aiKeep.set(s.id, s); aiKeep.set("index", [...ART.values()].filter(a => a.vers.length || a.msgs.length).map(a => a.id)); }, 400)); }
-const picKeep = (id, src) => { PICS.set(id, src); aiKeep.set("pic|" + id, src); };
+function artSave(s){ clearTimeout(artLater.get(s.id)); artLater.set(s.id, setTimeout(() => artSaveNow(s), 400)); }
+function artSaveNow(s){ clearTimeout(artLater.get(s.id)); artLater.delete(s.id); if (ART.get(s.id) !== s) return; aiKeep.set(s.id, s, s.vers.some(v => v.state === "ok" && !v.gid) ? AI_EVER : undefined); }
+/* Leaving the app: the phone may close it any moment. */
+const artLeave = () => { for (const id of [...artLater.keys()]){ const s = ART.get(id); if (s) artSaveNow(s); } };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") artLeave(); }); addEventListener("pagehide", artLeave);
+const picKeep = (id, src) => { PICS.set(id, src); aiKeep.set("pic|" + id, src, AI_EVER); };          // until Drive has it, then only for a week (fade)
 async function picGet(id){
   if (!PICS.has(id)){ let p = await aiKeep.get("pic|" + id); if (!p && (p = await picFetchDrive(id))) aiKeep.set("pic|" + id, p).then(() => aiKeep.fade("pic|" + id)); if (p) PICS.set(id, p); }
   if (PICS.size > 60) for (const k of PICS.keys()){ if (PICS.size <= 40) break; if (k !== id && PDRV.files.has(k)) PICS.delete(k); }          // only so many in memory; Drive has them
@@ -31,8 +35,8 @@ async function picGet(id){
 /* Once, when it's first needed (or a moment after the start): what this device kept. The rest comes from Drive (drive-pics.js). */
 function artLoad(){
   return artLoadP || (artLoadP = (async () => {
-    aiKeep.old(); for (const id of (await aiKeep.get("index")) || []){
-      const s = await aiKeep.get(id), now = ART.get(id); if (!s || !Array.isArray(s.vers)) continue; s.vers.forEach(v => { if (v.gid) PDRV.files.set(v.id, v.gid); });
+    aiKeep.old(); for (const id of (await aiKeep.list("art|")) || []){
+      const s = await aiKeep.get(id), now = ART.get(id); if (!s || !Array.isArray(s.vers) || !(s.vers.length || s.msgs.length)) continue; s.vers.forEach(v => { if (v.gid) PDRV.files.set(v.id, v.gid); });
       for (const v of s.vers) if (v.state === "wait" || v.state === "draw"){ v.state = "err"; v.err = "The app was closed before this one was ready."; }
       if (now){ now.vers.unshift(...s.vers.filter(v => !verOf(now, v.id))); now.msgs.unshift(...s.msgs); now.refs.push(...s.refs.filter(r => !now.refs.includes(r))); if (now.sel === "card") now.sel = s.sel; } else ART.set(id, s);
     }
@@ -139,7 +143,7 @@ function picsDraw(fresh){
 function picsWhere(xs){
   const up = xs.filter(v => v.gid), wait = xs.filter(v => v.state === "ok" && !v.gid).length, spare = xs.filter(v => v.state === "ok" && !v.used && !v.mine).length, lib = libBytes(), on = driveUsable(), own = on && ownLibrary();
   if (own && picsDriveOn()) personDir().then(id => { const l = $("#picsModal [data-picdir]"); if (l) l.href = `https://drive.google.com/drive/folders/${id}`; }).catch(() => {});
-  return `<div class="pics-where${lib > LIB_BIG ? " big" : ""}"><div><span>${!on ? "On this device" : own ? `In your <a data-picdir href="https://drive.google.com/drive/search?q=${encodeURIComponent("Pictures")}" target="_blank" rel="noopener">Google Drive ↗</a>: ${mb(up.reduce((a, v) => a + (v.bytes || 0), 0))}${wait ? ` · ${wait} ${picsDriveOn() ? "on the way" : "waiting until you sign in"}` : ""}` : "Pictures you put on a card are saved with your deck. The others stay on this device for two months."}</span>${spare ? `<button class="btn sm" data-pc="clear">Throw away ${spare} unused</button>` : ""}</div>
+  return `<div class="pics-where${lib > LIB_BIG ? " big" : ""}"><div><span>${!on ? "On this device" : own ? `In your <a data-picdir href="https://drive.google.com/drive/search?q=${encodeURIComponent("Pictures")}" target="_blank" rel="noopener">Google Drive ↗</a>: ${mb(up.reduce((a, v) => a + (v.bytes || 0), 0))}${wait ? ` · ${wait} ${picsDriveOn() ? "on the way" : "waiting until you sign in"}` : ""}` : `Saved in the shared Google Drive${wait ? ` · ${wait} ${picsDriveOn() ? "on the way" : "waiting until you sign in"}` : ""}`}</span>${spare ? `<button class="btn sm" data-pc="clear">Throw away ${spare} unused</button>` : ""}</div>
     <div><span>${lib > LIB_BIG ? `<b>The deck file is getting big (${mb(lib)}).</b> It is sent with every save.` : `The deck file with everyone’s decks: ${mb(lib)}`}</span><button class="btn sm" data-openroom>Make room</button></div>${PDRV.err ? `<div><span>${esc(PDRV.err)}</span></div>` : ""}</div>`;
 }
 /* Shows the pictures that are kept on this device; those already in memory at once, without a blink. */

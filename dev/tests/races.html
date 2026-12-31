@@ -34,13 +34,13 @@ async function open(c, first){
   if (first){ G(c, `DS.file={id:"F",name:"MTG Deck Builder.json"};saveDriveFile();DS.token="t";DS.exp=Date.now()+3500e3;signedInAs(${JSON.stringify(USERS[c])});`); await G(c, "keptSign.save()"); await G(c, "driveSync(false)"); }
   for (let i = 0; i < 200 && !G(c, "DS.loaded"); i++) await wait(20); return G(c, "DS.loaded && !!DS.token");
 }
-function kill(c){ try { G(c, "typeof leaveNow==='function'&&leaveNow();typeof plGameSave==='function'&&plGameSave()"); } catch {} const f = F[c]; return wait(25).then(() => { alive[c] = 0; f.remove(); delete F[c]; }); }
+function kill(c){ try { G(c, "typeof leaveNow==='function'&&leaveNow();artLeave();typeof plGameSave==='function'&&plGameSave()"); } catch {} const f = F[c]; return wait(25).then(() => { alive[c] = 0; f.remove(); delete F[c]; }); }
 const card = n => ({uid: n, card: {id: n, name: n, type: "Creature", mana: "{G}", cmc: 1, text: "", ci: ["G"], colors: ["G"], img: "", large: "", art: ""}, bucket: "Creature", zone: "deck", locked: false, focus: false});
 const G2 = () => !/old/.test(location.search);
 async function run(){
   const out = [], check = (w, c, i) => out.push((c ? "ok: " : "FAIL: ") + w + (c ? "" : " → " + JSON.stringify(i)));
   const deck = (id, u) => ({id, name: id, ver: id + "0", past: [], updated: 1, created: 1, owner: {id: USERS[u].permissionId, name: USERS[u].displayName}, commander: card("cmd" + id).card, partner: null, limits: {}, typeOrder: [], cards: Array.from({length: 12}, (_, i) => card(id + "-c" + i))});
-  let shots = 0, gone = 0, heavy = 0, bad = 0, total = 0, doubles = 0, unequal = 0, signed = 0, opened = 0; const ROUNDS = +new URLSearchParams(location.search).get("rounds") || 6, why = [];
+  let spare = 0, spares = 0, shots = 0, gone = 0, heavy = 0, bad = 0, total = 0, doubles = 0, unequal = 0, signed = 0, opened = 0; const ROUNDS = +new URLSearchParams(location.search).get("rounds") || 6, why = [];
   for (let round = 0; round < ROUNDS; round++){
     server.revs = []; putRev(JSON.stringify({version: 2, decks: {D1: deck("D1", "A"), D2: deck("D2", "A"), D3: deck("D3", "B")}, images: {}, members: {}})); SLOW = round % 2 ? [20, 160] : [3, 50];
     for (const c of "ALB"){ localStorage.clear(); } for (const c of "ALB") await open(c, true);
@@ -48,7 +48,7 @@ async function run(){
     const busy = async c => {
       for (let k = 0; k < 12; k++){
         await wait(rnd(10, 260)); if (!F[c]) continue; const x = Math.random();
-        if (x < .2){ const id = c === "B" ? "D3" : "D1", u = `p${round}-${c}${n++}`, src = "data:image/png;base64," + btoa(u + "#".repeat(3000)); want.push([id, u, src]); G(c, `{const d=S.decks.${id},c=${JSON.stringify(card(u))};IMG.set("img_${u.replace(/-/g, "_")}",${JSON.stringify(src)});c.card.custom={key:"img_${u.replace(/-/g, "_")}",cid:"v"};c.card.custs=[{cid:"v",key:"img_${u.replace(/-/g, "_")}",keep:1,mode:"frame",base:{}}];d.cards.push(c);touch(d)}`); }
+        if (x < .2){ const id = c === "B" ? "D3" : "D1", u = `p${round}-${c}${n++}`, src = "data:image/png;base64," + btoa(u + "#".repeat(3000)); want.push([id, u, src]); await G(c, `{const d=S.decks.${id},c=${JSON.stringify(card(u))};IMG.set("img_${u.replace(/-/g, "_")}",${JSON.stringify(src)});c.card.custom={key:"img_${u.replace(/-/g, "_")}",cid:"v"};c.card.custs=[{cid:"v",key:"img_${u.replace(/-/g, "_")}",keep:1,mode:"frame",base:{}}];d.cards.push(c);touch(d);if("${c}"==="B"){const s=artOf(d.id,{...c.card,name:"Drawn ${u}"});s.vers.push({id:"${u}",n:1,from:"card",ask:"",kind:"frame",refs:[],state:"ok",at:Date.now()});picKeep("${u}",${JSON.stringify(src)});artSave(s);artSaveNow(s);picsSync()}};aiKeep.get("x")`); }
         else if (x < .62){ const id = c === "B" ? "D3" : Math.random() < .7 ? "D1" : "D2", u = `e${round}-${c}${n++}`; want.push([id, u]); G(c, `{const d=S.decks.${id};d.cards.push(${JSON.stringify(card(u))});touch(d)}`); }
         else if (x < .82) G(c, "driveSync(false)");
         else { await kill(c); await wait(rnd(0, 250)); opened++; if (await open(c)) signed++; }
@@ -62,9 +62,12 @@ async function run(){
     for (let i = 0; i < 60; i++){ for (const c of "ALB") await G(c, "driveSync(false)"); await wait(60); const h = head().id; if ([..."ALB"].every(c => G(c, "DS.rev") === h && !G(c, "DS.busy") && !G(c, "typeof aheadNow==='function'?aheadNow():Object.values(S.decks).some(d=>!DS.known.has(d.ver))"))) break; }
     const lib = JSON.parse(head().body).decks, live = Object.values(lib).filter(d => !d.deleted); total += want.length;
     const lost = want.filter(([id, u]) => !live.some(d => d.cards.some(k => k.uid === u))); bad += lost.length; if (lost.length) why.push([round, lost.slice(0, 4)]); if (live.length !== 3){ doubles++; why.push([round, live.map(d => d.name)]); }
+    // what a friend drew and used on no card: finished after all those restarts, and there on a new device too
+    const drawn = want.filter(w => w[2] && w[0] === "D3"); for (let i = 0; i < 60 && drawn.length; i++){ await G("B", "picsSync()"); if (!G("B", "PDRV.busy||artUnsaved()") && drawn.every(w => (JSON.parse(head().body).art || {})[w[1]])) break; await wait(80); } spares += drawn.length;
     // a device that was never here before gets every picture, though the file itself holds none
     const pics = want.filter(w => w[2]); if (pics.length){ for (const c of "ALB"){ alive[c] = 0; F[c].remove(); delete F[c]; } localStorage.clear(); for (const d of await indexedDB.databases()) await new Promise(r => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = r; }); for (const c of "ALB") await open(c, true); shots += pics.length;
       const ks = pics.map(p => "img_" + p[1].replace(/-/g, "_")); await G("B", `needPics(${JSON.stringify(ks)})`); const miss = pics.filter((p, i) => G("B", `IMG.get(${JSON.stringify(ks[i])})`) !== p[2]); gone += miss.length; if (miss.length) why.push([round, "pictures", miss.slice(0, 3).map(m => m[1])]);
+      await G("B", "picsSync()"); for (const w of drawn) if ((await G("B", `picGet("${w[1]}")`)) !== w[2]){ spare++; why.push([round, "unused art", w[1], !!(JSON.parse(head().body).art || {})[w[1]]]); }
       for (let i = 0; i < 40 && Object.keys(JSON.parse(head().body).images).length; i++){ await G("A", "driveSync(true)"); await wait(50); } heavy += Object.keys(JSON.parse(head().body).images).length; }
     const same = [..."ALB"].map(c => G(c, "J(Object.keys(S.decks).sort().map(k=>[k,S.decks[k].ver]))")); if (new Set(same).size > 1){ unequal++; why.push([round, same]); }
     for (const c of "ALB"){ alive[c] = 0; F[c].remove(); delete F[c]; } await wait(100);
@@ -75,7 +78,7 @@ async function run(){
     G("A", "S.active='D1';render();openPlay()"); for (let i = 0; i < 80 && G("A", "!!PLFX||plHold"); i++) await wait(50); await wait(300); G("A", "PLA.keep();plPlay(PL.z.hand[0]);PLA.life(-3)"); await kill("A"); const back = await open("A"); await wait(300);
     check("the game goes on after the phone closed the app", back && G("A", "!!PL&&PL.life===37&&PL.z.bf.length===1&&!document.querySelector('#play').hidden")); await G("A", "closePlay()"); await wait(1200);
     const raw = JSON.stringify({...localStorage}); check("the sign-in is never stored readable", !raw.includes("a@x") && !/"t"/.test(raw), raw.slice(0, 200)); G("A", "driveSignOut()"); await wait(200); check("signing out leaves nothing", !localStorage.getItem("A:mtg-play-game") && !localStorage.getItem("A:mtg-signed-in-until") && (await G("A", "keptSign.load()")) === null); await kill("A"); check("and asks to sign in next time", !(await open("A"))); alive.A = 0; F.A.remove(); }
-  check(`${total} changes in ${ROUNDS} rounds: none lost`, !bad, [bad, why]); check("no deck doubled", !doubles, why); check(`${shots} pictures: a new device gets every one`, !gone && shots > 0, [gone, why]); check("and the deck file itself holds none", !heavy, heavy); check("old versions stay far from Google's limit", server.revs.filter(r => r.pin).length < 120, server.revs.filter(r => r.pin).length); check("everyone ends with the same decks", !unequal, why); check(`signed in again by itself (${opened} restarts)`, signed === opened, [signed, opened]);
+  check(`${total} changes in ${ROUNDS} rounds: none lost`, !bad, [bad, why]); check("no deck doubled", !doubles, why); check(`${shots} pictures: a new device gets every one`, !gone && shots > 0, [gone, why]); check(`${spares} pictures that are on no card: none lost either`, !spare && spares > 0, [spare, why]); check("and the deck file itself holds none", !heavy, heavy); check("old versions stay far from Google's limit", server.revs.filter(r => r.pin).length < 120, server.revs.filter(r => r.pin).length); check("everyone ends with the same decks", !unequal, why); check(`signed in again by itself (${opened} restarts)`, signed === opened, [signed, opened]);
   return out.join("\n");
 }
 </script>

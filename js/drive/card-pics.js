@@ -20,6 +20,18 @@ function storedKeys(d){
   }
   return keys;
 }
+/* ---------- the list of everybody's custom art that isn't in the owner's folder as their own ----------
+   Custom art stays forever, also what isn't on a card (the owner's rule). Friends' apps can't write in the folder, so their pictures travel like the ones on cards, and the deck file lists them:
+   DS.art = {id: {o whose, a picture's key, d deck, c card, n, k kind, f from, q what was asked, m uploaded, i version of the card, u on the card, t made, w last change, x thrown away}}.
+   Combined by last change; what was thrown away stays in the list for a while, so it doesn't come back from another device. */
+const artLive = () => Object.values(DS.art || {}).filter(a => a && a.a && !a.x);
+const artAhead = () => { const k = DS.artKnown; if (!k) return false; for (const id in DS.art || {}) if (!k[id] || k[id].w < DS.art[id].w) return true; return false; };
+function artMerge(list){
+  let hit = false; const all = {...(DS.art || {})}; for (const [id, a] of Object.entries(list || {})) if (a && typeof a === "object" && /^[\w-]+$/.test(a.a || "") && !(all[id] && all[id].w >= a.w)){ all[id] = a; hit = true; }
+  if (hit){ DS.art = all; artKept(); } return hit;
+}
+function artSet(id, o){ DS.art = {...(DS.art || {}), [id]: {...((DS.art || {})[id] || {}), ...o, w: Math.max(Date.now(), (((DS.art || {})[id] || {}).w || 0) + 1)}}; artKept(); }
+let artKeptT = 0; const artKept = () => { clearTimeout(artKeptT); artKeptT = setTimeout(() => { if (DS.loaded) aiKeep.set("artlist", {file: DS.file.id, art: DS.art}, AI_EVER); }, 500); };          // also on the device: an old copy of the app could save the file without the list
 /* ---------- showing them ---------- */
 /* Until a card's own picture is here, a quiet empty card stands in for it; it carries the picture's key, so wherever it is shown it is swapped at once. */
 const picBlank = key => `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='488' height='680'%3E%3Crect width='488' height='680' rx='22' fill='%23252939'/%3E%3C/svg%3E#ck=${key}`;
@@ -86,12 +98,12 @@ const revList = async () => (await driveJson(`${REVS()}?fields=revisions(id,modi
 /* ---------- saving them (sync.js) ---------- */
 /* For the deck file: where each picture is, and the ones that are nowhere else yet. */
 function picsPayload(keys){
-  const images = {}, all = DS.packAll; for (const k of keys) if (IMG.has(k) && (all || !(DS.pics || {})[k])) images[k] = IMG.get(k);
+  const images = {}, pack = DS.pack || new Set(); for (const k of keys) if (IMG.has(k) && (pack.has(k) || !(DS.pics || {})[k])) images[k] = IMG.get(k);
   return {images, pics: {...(DS.pics || {})}, pins: DS.pins || []};
 }
 /* What a downloaded deck file says about pictures. rev: its version. */
 async function picsFrom(data, rev){
-  if (data.pics && typeof data.pics === "object") DS.pics = {...DS.pics, ...data.pics}; if (Array.isArray(data.pins)) DS.pins = [...new Set([...(DS.pins || []), ...data.pins])]; if (data.bak) DS.bak = data.bak;
+  if (data.pics && typeof data.pics === "object") DS.pics = {...DS.pics, ...data.pics}; if (Array.isArray(data.pins)) DS.pins = [...new Set([...(DS.pins || []), ...data.pins])]; if (data.bak) DS.bak = data.bak; if (artMerge(data.art)){ PDRV.listed = PDRV.listed && ownLibrary(); friendSoon(); }
   const ks = Object.keys(data.images || {}); if (data.pin && ks.length && rev && ks.some(k => !(DS.pics || {})[k]) && await isPinned(rev)) knowPics(ks, rev);
 }
 const knowPics = (ks, rev) => { DS.pics = {...DS.pics, ...Object.fromEntries(ks.map(k => [k, rev]))}; madePin(rev); };
@@ -101,7 +113,7 @@ async function sendLibrary(body){
   const j = JSON.parse(body), ks = Object.keys(j.images), url = pin => `/upload/drive/v3/files/${DS.file.id}?uploadType=media&fields=${DMETA}&supportsAllDrives=true${pin ? "&keepRevisionForever=true" : ""}`, put = pin => driveJson(url(pin), {method: "PATCH", headers: jsonHead, body});
   let m, pin = ks.length > 0 && !(DS.noPin > 1);          // (twice not possible: not tried again until the app opens anew)
   try { m = await put(pin); } catch (e){ if (!pin || !e.status || e.status >= 500 || e.message === "reconnect" || /storageQuota/i.test(e.reason || "")) throw e; pin = false; m = await put(false); }          // (no more versions can be pinned: the pictures simply stay in the file)
-  const rev = m.headRevisionId; if (pin && rev && await isPinned(rev)){ if (DS.packAll){ DS.pics = {}; DS.packAll = false; } knowPics(ks, rev); DS.light = true; DS.noPin = 0; } else if (ks.length) DS.noPin = (DS.noPin || 0) + 1; return {m, sent: j.decks || {}};
+  const rev = m.headRevisionId; if (pin && rev && await isPinned(rev)){ knowPics(ks, rev); DS.light = true; DS.noPin = 0; } else if (ks.length) DS.noPin = (DS.noPin || 0) + 1; DS.pack = null; DS.inFile = new Set(ks); DS.artKnown = j.art || {}; return {m, sent: j.decks || {}};
 }
 /* ---------- housekeeping, a little while after opening ---------- */
 let tidyRan = false;
@@ -110,11 +122,17 @@ async function cardPicsTidy(){
   try { await cardPicsTidyNow(); } catch { tidyRan = false; }
 }
 async function cardPicsTidyNow(){ await oldCusts(); if (ownLibrary()) await packPins(); }
-/* Far from Google's limit of 200: all pictures in use move into one new pinned version, and long-unused ones of the app's own are deleted. */
+/* Far from Google's limit of 200: once the pictures in use are spread over more than 110 versions, those in the smallest ones move together into one new pinned version
+   (at most about 40 MB at a time; the rest at the next openings). Versions nobody needs any more are only deleted when it really gets full. */
 async function packPins(){
-  const inUse = new Set(Object.values(DS.pics || {})); if (inUse.size > 110){ const keys = Object.values(S.decks).filter(d => !d.deleted).flatMap(d => [...storedKeys(d)]); await needPics(keys); if (keys.every(k => IMG.has(k))){ DS.packAll = true; await driveSync(true); } return; }
-  const list = await revList(), mine = new Set(DS.pins || []), now = Date.now(), full = list.filter(r => r.keepForever).length > 160;
-  for (const r of list.filter(r => r.keepForever && mine.has(r.id) && !inUse.has(r.id) && r.id !== DS.rev && now - Date.parse(r.modifiedTime) > (full ? 3 : 30) * 864e5).slice(0, 25)){ await dfetch(`${REVS()}/${r.id}`, {method: "DELETE"}); DS.pins = DS.pins.filter(x => x !== r.id); }
+  const need = new Set(artLive().map(a => a.a)); for (const d of Object.values(S.decks)) if (!d.deleted) for (const k of storedKeys(d)) need.add(k);
+  const by = new Map(); for (const k of need){ const r = (DS.pics || {})[k]; if (r) by.set(r, [...(by.get(r) || []), k]); } const list = await revList(), size = new Map(list.map(r => [r.id, +r.size || 0]));
+  if (by.size > 110){
+    const keys = []; let sum = 0, n = 0; for (const [r, ks] of [...by].sort((a, b) => (size.get(a[0]) || 0) - (size.get(b[0]) || 0))){ if (n >= 2 && (sum += size.get(r) || 0) > 40e6) break; await needPics(ks); if (ks.every(k => IMG.has(k))){ keys.push(...ks); n++; } }
+    if (n > 1){ DS.pack = new Set(keys); await driveSync(true); } return;
+  }
+  const mine = new Set(DS.pins || []), pinned = list.filter(r => r.keepForever); if (pinned.length <= 150) return;
+  for (const r of pinned.filter(r => mine.has(r.id) && !by.has(r.id) && r.id !== DS.rev && Date.now() - Date.parse(r.modifiedTime) > 3 * 864e5).slice(0, 25)){ await dfetch(`${REVS()}/${r.id}`, {method: "DELETE"}); DS.pins = DS.pins.filter(x => x !== r.id); }
 }
 /* Versions from before `re`: draws each one again and compares. The same card: its finished picture needn't be stored any more. Otherwise it stays (`keep`).
    Before the first of these the owner's app puts a full copy of the deck file next to it. */

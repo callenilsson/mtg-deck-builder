@@ -33,7 +33,7 @@ async function findLibrary(){
     return fs.find(f => f.name === LIB_NAME) || fs.find(f => /deck/i.test(f.name)) || null;
   } catch { return null; }
 }
-function useLibraryFile(f){ DS.pics = {}; DS.pins = []; DS.bak = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
+function useLibraryFile(f){ DS.art = {}; DS.artKnown = {}; DS.pics = {}; DS.pins = []; DS.bak = ""; DS.file = {id: f.id, name: f.name}; DS.rev = null; DS.known = null; DS.remote = null; DS.members = {}; DS.perms = null; DS.permsAt = 0; saveDriveFile(); }
 async function driveOpen(){
   if (!DS.token) return;
   if (!DS.file && !LIBRARY.id){ const f = await findLibrary(); if (f){ useLibraryFile(f); await driveSync(false); if (DS.status === "ok") toast(`Connected to ${DS.file.name}${DS.canEdit ? "" : " (view only)"}`); return; } }
@@ -58,9 +58,11 @@ async function driveOpen(){
     picker.setVisible(true);
   } catch (e){ toast("Couldn’t open the Google file chooser. " + (e.message || "")); }
 }
-function driveSignOut(){
+async function driveSignOut(now){
+  // custom art that isn't in Drive yet would be gone: first that
+  if (now !== true && DS.token && artUnsaved()){ toast("Saving your pictures first…"); picsSync(); for (let i = 0; i < 80 && artUnsaved(); i++) await sleep(500); const n = artUnsaved(); if (n){ confirmTwice([{title: `${n} picture${n > 1 ? "s aren’t" : " isn’t"} saved yet`, text: "Google Drive isn’t answering. If you sign out now, they are gone for good.", yes: "Sign out anyway"}], () => driveSignOut(true)); return; } }
   try { if (DS.token && window.google) google.accounts.oauth2.revoke(DS.token, () => {}); } catch {}
-  DS.token = null; DS.user = null; DS.hint = null; keptSign.drop(); plGameForget(); aiForget();
+  DS.token = null; DS.user = null; DS.hint = null; DS.art = {}; DS.artKnown = {}; keptSign.drop(); plGameForget(); aiForget();
   if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); }
   setDrive("off"); render(); toast("Signed out");
 }
