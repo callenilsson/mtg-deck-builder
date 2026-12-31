@@ -9,9 +9,9 @@ function render(){
   $(".top-actions").style.visibility = ready ? "" : "hidden";
   $("#total").style.visibility = d ? "" : "hidden";
   $(".name-wrap").hidden = !d;
-  $("#top").hidden = !d || (isDock() && !ready);   // signed out, still loading, or no commander yet on a phone: no empty panel
+  $("#top").hidden = !d || (isDock() && !ready);   // signed out, still loading, or no commander yet: no empty panel
   applyView(); renderWelcomeBar(ready);
-  $("#top").classList.toggle("mini", (isCompact() || isPhone() ? !CMP_OPEN : !!UI.cmdMini) && ready);
+  $("#top").classList.toggle("mini", !panelOpen() && ready);
   const ro = roDeck(d);
   document.body.classList.toggle("ro", ro);
   $("#deckName").readOnly = ro;

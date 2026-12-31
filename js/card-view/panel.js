@@ -15,7 +15,7 @@ function renderDetail(){
   $("#detailModal").innerHTML = `<button class="icon-btn dv-close" data-close title="Close">${I.close}</button><div class="dv-scroll">
       <div class="flow" id="flow" tabindex="0" aria-label="Every artwork of this card. Drag, swipe, scroll or use the arrow keys. Click a card to jump to it.">
         <div class="flow-stage" id="flowStage"></div>
-        <div class="fl-over" id="flOver"><canvas id="artCanvas" width="1344" height="1872"></canvas>
+        <div class="fl-over" id="flOver"><canvas id="artCanvas" width="1344" height="1872"></canvas><span class="yours" id="overTag" aria-hidden="true"></span>
           ${V.editable ? `<input class="name-over" id="artName" style="width:${nameFieldWidth(c)}%" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" title="Click to rename this card" aria-label="Name on the card"><button class="name-pen" id="namePen" title="Rename this card">${I.pencil}</button>${c.pt ? ptOverHTML(c) : ""}` : ""}</div>
       </div>
       <div class="flow-foot"><div class="flow-cap" id="flowCap"></div>${c.back ? `<button class="btn sm" id="dFlip">${I.flip}Flip</button>` : ""}<input type="range" class="flow-scrub" id="flowScrub" min="0" max="0" value="0" aria-label="Jump to artwork" hidden></div>
@@ -79,9 +79,10 @@ function renderDetailParts(){
   if (V.editable){
     const hint = V.rebase ? "Swipe to pick the card under this version" : centerIsCustom() && lentOf(slotOf(V.cid)) ? `From ${esc(custFrom(lentOf(slotOf(V.cid)).d))}. ${V.kind === "add" ? "Change" : "Save to use it here, or change"} what you like: that deck stays as it is` : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${ownCusts(V).length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to the art made for this card, or edit this one to make a new version" : "Rename, change power/toughness or upload art to make your own version";
     edit = `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
-      <div class="ed-head"><canvas id="edMini" class="ed-mini" width="216" height="301" aria-hidden="true"></canvas><div><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div></div>
+      <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div>
       <div class="ed-row"><span class="ed-lbl">${I.pencil}Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card">${V.name ? `<button class="x" id="nameClear" title="Use the real name">×</button>` : ""}</span></div>
       ${c.pt ? `<div class="ed-row"><span class="ed-lbl"><svg class="i" viewBox="0 0 24 24"><path d="M14 3h7v7L10 21l-7-7z"/><path d="M7 17l-4 4"/></svg>P/T</span><span class="ed-field ed-pt"><input id="artPT2" maxlength="7" autocomplete="off" spellcheck="false" placeholder="${esc(c.pt)}" value="${esc(V.pt)}" aria-label="Power/toughness on the card">${V.pt ? `<button class="x" id="ptClear" title="Use the real power/toughness">×</button>` : ""}</span></div>` : ""}
+      </div></div>
       <div class="ed-row"><span class="ed-lbl">${I.brush}Art</span><div class="ed-btns">
         <button class="btn sm on" id="artAI" title="Make new art with AI: talk about it, change this card's art, use your own photos, and go back and forth between versions">${artBtnHTML()}</button>
         <button class="btn sm" id="artUpload" title="Use any picture: a photo, a drawing, AI-made art. You can also drop a picture file on the card, or paste one with Ctrl + V.">${I.upload}Upload</button>

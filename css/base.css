@@ -26,3 +26,12 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 #app{display:flex;height:100%;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* iPhone: quick taps on buttons are taps, never "double-tap to zoom" (pinch still works) */
 html{touch-action:manipulation}
+/* scroll bars with a mouse: the same thin gold bar as on touch screens (scroll-bars.js), only wide enough to grab */
+@media not all and (pointer:coarse){
+  ::-webkit-scrollbar{width:12px;height:12px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  ::-webkit-scrollbar-thumb{min-height:36px;border:4px solid transparent;border-radius:99px;background:rgba(217,171,79,.45) padding-box}
+  ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{border-width:3px;background-color:rgba(217,171,79,.85)}
+  @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:rgba(217,171,79,.5) transparent}}
+}

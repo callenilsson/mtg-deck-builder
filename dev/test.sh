@@ -25,7 +25,7 @@ sed -i 's/^async function refreshCheap(d){/async function refreshCheap(d){ retur
 [ -n "$STEPS" ] && STEPS=$(cd "$REPO" && realpath "$STEPS") && export STEPS
 echo "$CHROME" > "$OUT/chrome"; [ -z "$ONLY_SITE" ] || exit 0          # (run-tests.mjs starts the browsers itself)
 cd "$OUT"; rm -rf prof
-"$CHROME" --headless=new --no-sandbox --disable-gpu --user-data-dir=prof --remote-debugging-port="${PORT:-9333}" about:blank >/dev/null 2>&1 &
+"$CHROME" --headless=new --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-gpu --user-data-dir=prof --remote-debugging-port="${PORT:-9333}" about:blank >/dev/null 2>&1 &
 CH=$!
 timeout 300 node "$REPO/dev/cdp.mjs" "${PORT:-9333}" "file://$OUT/site/index.html" "$OUT" "$@" || true
 kill $CH 2>/dev/null; wait $CH 2>/dev/null || true

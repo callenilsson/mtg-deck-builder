@@ -41,6 +41,7 @@ document.addEventListener("paste", e => {
   if (!V || !V.editable || $("#detailScrim").hidden || !$("#artScrim").hidden) return;
   const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/")); if (f){ e.preventDefault(); useUserFile(f); }
 });
+$("#detailModal").addEventListener("click", e => { if (e.target.id === "edMini") $("#detailModal .dv-scroll").scrollTo({top: 0, behavior: REDUCED.matches ? "auto" : "smooth"}); });
 $("#detailModal").addEventListener("click", async e => {
   if (!V) return;
   if (e.target.closest("#namePen")){ const n = $("#artName"); n.focus(); n.select(); return; }

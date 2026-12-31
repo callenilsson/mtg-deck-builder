@@ -31,7 +31,7 @@ function renderHeader(){
   renderStats();
   renderRail(d);
 }
-/* The same buttons sit in the rail (computers, phones held sideways) and in the bar at the bottom (view.js). */
+/* The same buttons sit in the bar at the bottom (view.js) and in the rail of phones held sideways. */
 const QUICK_ACTS = [["play", "Play this deck on a table", '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg>', "Play"],
   ["sim", "Simulate 5,000 games with this deck", '<svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M6 20v-5M11 20V9M16 20v-8"/><path d="M4 9.5L10 4l5 3.5L20.5 3"/></svg>', "Simulate"],
   ["stats", "Deck stats and odds", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],

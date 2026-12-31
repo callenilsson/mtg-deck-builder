@@ -17,7 +17,7 @@ const T = {
   search: [[P, D], /js\/(modals|data\/(scryfall|edhrec))|css\/(add|dialogs)/],
   keyboard: [[P], /js\/(modals|core\/dom|drive\/auth)/],
   anim: [[P], /js\/card-view/],
-  look: [[P], /js\/(card-view|ai\/card-text)|css\/(card-view|ai)/],
+  look: [[S, P, F, L, D], /js\/(card-view|ai\/card-text)|css\/(card-view|ai)/],
   reuse: [[P], /js\/(ai\/(reuse|pictures)|card-view|data\/decks|modals|drive\/card-pics|app\/deck-list)/],
   pictures: [[P], /js\/core\/images/],
   "card-pics": [[P], /js\/(drive|card-view\/(save|state|versions)|data\/decks)/],
@@ -44,7 +44,7 @@ execSync(`bash "${repo}/dev/test.sh" "${out}"`, {env: {...process.env, ONLY_SITE
 const chrome = fs.readFileSync(`${out}/chrome`, "utf8").trim(), sleep = ms => new Promise(r => setTimeout(r, ms));
 class Browser {          // one browser per lane; every test gets a storage of its own in it
   async start(i){
-    const prof = `${out}/prof${i}`; this.p = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--user-data-dir=${prof}`, "--remote-debugging-port=0", "about:blank"], {stdio: "ignore"});
+    const prof = `${out}/prof${i}`; this.p = spawn(chrome, ["--headless=new", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4", "--no-sandbox", "--disable-gpu", `--user-data-dir=${prof}`, "--remote-debugging-port=0", "about:blank"], {stdio: "ignore"});
     for (let t = 0; t < 300; t++){ await sleep(50); try { const [port, p] = fs.readFileSync(`${prof}/DevToolsActivePort`, "utf8").split("\n"); this.port = port; this.ws = new WebSocket(`ws://127.0.0.1:${port}${p}`); break; } catch {} }
     await new Promise((r, x) => { this.ws.onopen = r; this.ws.onerror = x; }); this.id = 0; this.wait = new Map(); this.ws.onmessage = e => { const m = JSON.parse(e.data); this.wait.get(m.id)?.(m.result || {}); this.wait.delete(m.id); }; return this;
   }

@@ -96,12 +96,20 @@ function upgradeCenter(){
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { if (!V || V.token !== tok || V.fi !== fi) return; setFlImg($("#flowStage") && $("#flowStage").children[fi], im.src); }); };
   im.src = sfPic(p.large);
 }
+/* Not on a phone held upright: the card stands beside its settings (card-view.css) and is as large as the room there allows */
+const SIDE_Q = matchMedia("(min-width:821px), (orientation:landscape) and (max-height:500px)");
 function flowSize(){
+  const f = $("#flow"), H = f && SIDE_Q.matches ? f.clientHeight : 0;
+  if (H > 60){          // room for the mark above it and a little of its reflection below
+    const low = H < 330, w = Math.round(Math.max(80, Math.min((H - (low ? 30 : 60)) / 1.397 / (low ? 1 : 1.1), f.clientWidth * .68, 520)));
+    f.style.setProperty("--flt", Math.round(Math.max(24, (H - w * 1.397 * (low ? 1 : 1.1)) / 2)) + "px"); return w;
+  }
+  if (f) f.style.removeProperty("--flt");
   // same width as the cards on the board (measured, so it also matches stretched cards on phones)
   const ct = document.querySelector("#board .ct"), w = ct && ct.getBoundingClientRect().width;
   const base = w || parseFloat($("#board").style.getPropertyValue("--tile")) || 180;
   const want = Math.max(base * 1.45, isPhone() ? 230 : 270);
-  const maxH = LAND_Q.matches ? Math.max(120, (innerHeight - 70) / 1.397 / 1.2) : (innerHeight * .66) / 1.397, maxW = Math.min(innerWidth * .8, 600);
+  const maxH = (innerHeight * .66) / 1.397, maxW = Math.min(innerWidth * .8, 600);
   return Math.round(Math.max(90, Math.min(want, maxH, maxW)));
 }
 /* Only moves the cards (cheap: each card is its own ready-made layer the graphics chip slides around).
@@ -135,6 +143,7 @@ function layoutFlow(){
   const list = entries(), sc = $("#flowScrub"); if (sc && +sc.value !== V.fi) sc.value = V.fi;
   const e = list[V.fi], cap = $("#flowCap");
   if (cap && !e) cap.innerHTML = `No artworks match “${esc(V.artQ || "")}”`;
+  if (e && e.t === "c" && $("#overTag")) $("#overTag").textContent = "✦ " + custTag(e.cid);          // the middle card's mark, over the drawn card
   if (cap && e){
     const p = e.t === "c" ? slotOf(e.cid).custBase : e.p, pr = priceOf(p);
     const what = e.t === "c" ? `<b>✦ ${lentOf(slotOf(e.cid)) ? esc(custTag(e.cid)) : `Your version${ownCusts(V).length > 1 ? " " + custNumber(e.cid) : ""}`}</b> · based on ${esc(p.set || "this printing")}`

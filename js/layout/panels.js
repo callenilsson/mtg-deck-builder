@@ -20,16 +20,18 @@ function splitFlip(apply){
   }
 }
 /* Resizable commander panel: its width is a personal screen setting */
-const PANE = {min: 180, max: 560, def: 316};
+const PANE = {min: 250, wide: 640, def: 316};
 /* the widest it may get on this screen (same as the max-width in header.css) */
-const paneCap = () => Math.max(innerWidth * .36, Math.min(PANE.max, innerWidth - 150));
-function applyPanes(){ document.documentElement.style.setProperty("--topW", (UI.topW || PANE.def) + "px"); }
+const paneCap = () => Math.max(innerWidth * .65, Math.min(560, innerWidth - 150));
+/* Dragged wide, the panel uses the room: commander and count on the left, the stats beside them in columns (commander-panel.css) */
+new ResizeObserver(() => { const t = $("#top"); t.classList.toggle("wide", !t.classList.contains("mini") && !isPhone() && t.clientWidth >= PANE.wide); }).observe($("#top"));
+function applyPanes(){ document.documentElement.style.setProperty("--topW", Math.max(PANE.min, UI.topW || PANE.def) + "px"); }
 (() => {
   const g = $("#topGrip"); let on = false, want = 0, raf = 0, grab = null;
   g.addEventListener("pointerdown", e => {
     // start from the width you see (the screen may cap the saved one), in the panel's own units (the interface scale zooms it)
     const z = parseFloat(document.documentElement.style.getPropertyValue("--uiz")) || 1;
-    grab = {x: e.clientX, w: $("#top").getBoundingClientRect().width / z, scale: z, max: Math.min(PANE.max, paneCap() / z)};
+    grab = {x: e.clientX, w: $("#top").getBoundingClientRect().width / z, scale: z, max: paneCap() / z};
     on = true; g.setPointerCapture(e.pointerId); g.classList.add("on"); document.body.classList.add("pane-resizing"); e.preventDefault();
   });
   g.addEventListener("pointermove", e => {

@@ -29,22 +29,25 @@ Plain static site, no build step, no framework. Live at https://callenilsson.git
 | Pixel 10 Fold folded | ~412×915 mobile | same as regular phone |
 | Pixel 10 Fold unfolded | 884×916 mobile | "compact" mode: touch, bar at the bottom, commander panel starts folded |
 | Phone sideways | 844×390 mobile | short landscape: slim icon rail on the left; card view puts art left, details right |
-| Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom |
+| Desktop | 1440×900, 1920×1080 | mouse: hover, drag handles, ctrl+wheel zoom; the same layout as the unfolded Fold |
 | Ultrawide | 2560×1440, 3440×1440 | nothing stretched or lost in the middle |
 
 Plus every **Interface size 40–200%** (both sizes are set at the foot of the open commander panel, `#sizes`, always in sight there: the owner wants no Size button or window). Rules that keep this working:
-- There is one side panel: the commander panel (left, vertical, can be dragged wider). Folded, it takes as little as possible:
-  phones and unfolded foldables (`body.dock`) get a bar at the bottom (the dock) and lose no width at all; computers and phones held
-  sideways get a slim rail. On phones (`body.drawer`) the open panel slides in over the cards. Where the dock is, its commander button opens and closes the panel, so the panel has no Decks, cloud or fold button of its own (the owner's wish).
+- The unfolded Fold is the example for every screen (the owner's wish: the same layout everywhere). The bar at the bottom (the dock, `body.dock`) is on all of them; only phones held sideways and windows just as low (`LAND_Q`) have a slim rail instead.
+  There is one side panel: the commander panel (left, vertical), opened and closed by the dock's commander button, so it has no Decks, cloud or fold button of its own. Folded it takes no width. Touch screens start with it folded, computers remember it (`panelOpen()`).
+  It can be dragged up to 65% of the screen (`paneCap`); from 640 px (`#top.wide`) the stats stand beside the commander in as many columns as fit, and the commander card doesn't grow further. On phones (`body.drawer`) the open panel slides in over the cards.
+- Scroll bars look the same everywhere: thin and gold (css/base.css for a mouse, board/scroll-bars.js for touch).
+- The card view: everywhere but on phones held upright the card stands large on the left and stays there, everything else scrolls on the right (`SIDE_Q`, `flowSize` measures the room). On upright phones a smaller card with name and stats follows along at the top of Customize (`#edMini`).
+  The owner's rule: whatever you change, you see the card at the same time, and Save is always in sight. Test: dev/tests/look.json, on all screens.
 - Card pool and deck each fold away completely (`UI.view` "both" | "pool" | "deck", layout/view.js) with the Pool / Both / Deck switch, at the bottom left on every screen (the owner's wish):
-  in the dock, else at the foot of the commander panel or its rail (`#viewSeg`; a phone sideways has room for one button that goes on to the next); or drag the divider to an edge. One side alone and both sides each
+  in the dock, else at the foot of the rail (`#viewSeg`; a phone sideways has room for one button that goes on to the next); or drag the divider to an edge. One side alone and both sides each
   remember their own card size. Code that measures or animates tiles must cope with a hidden side (no size): use `zoneHidden`.
 - All decks of all people are in the Decks window (Decks button in the panel, rail and dock), never in a side list. The names at its top (`#deckWho`, `DK_WHO`) show one person's decks with one tap; the banner on a friend's deck opens it on that friend.
 - Never a sideways page scroll. Controls that don't fit step aside by measuring (see
   board/panel-tools.js `fitPanelTools`), not by fixed breakpoints: the interface size changes everything.
 - Under each side's heading the card types stand by name (board/jump.js; no icons, the owner found they say nothing); a tap goes exactly there. Heading height = `--ph-row` + `--ph-tools` + `--ph-jump`. Test: dev/tests/jump.json (also the card types table; tokens have their own line there, never in the totals).
 - Add cards stands at the top of each side (`.ph-add`), so newcomers see it and know where the card goes; nowhere else (besides the dashed tile at the end of each type). In its search a card whose name fits is never hidden silently: outside the deck's colors or the chosen type it comes in its own part with the reason (`leftOut`), and misspelled names are guessed (`nearNames`). Test: dev/tests/search.json.
-- What goes where: the bar at the bottom (or the foot of the panel) = the whole deck and what you see; a side's heading = only that side's own search, order and filter. Both headings are always equally tall.
+- What goes where: the bar at the bottom = the whole deck and what you see; a side's heading = only that side's own search, order and filter. Both headings are always equally tall.
 - The dock from the left: which deck (Decks), this deck (commander), what you see (Pool / Both / Deck); tools on the right (the owner's order).
 - Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
   unzoomed padding are divided by `var(--uiz)`.
@@ -114,7 +117,7 @@ AI (OpenRouter, straight from the browser with the user's own account; there is 
   How the pictures on cards reach everybody: see Pictures below.
   On the device (`aiKeep`, encrypted, IndexedDB "mtg-ai"): pictures that aren't in Drive yet for as long as it takes, conversations two months, the others a week; never the key; gone at sign-out (`aiForget`).
 - A Claude subscription can't be used inside this app (Anthropic's terms: other apps need an API key).
-- Full art's text is automatic until you change it (`V.look`, saved with the version as `look`: a = how solid the boxes are, s = size, c = color, t = own rules text; `lookSet`, `lookHTML` in card-view/panel.js; `UI.fullA` = the see-through new ones start with). In the AI art window all of it can be changed too, without leaving it (card-text.js, the owner's wish: super intuitive): a tap on the name, stats or text box on the big picture (`textAt`), or Edit text under it, puts the controls where the chat stands (`asEd`, `.as-main.ed`) while the card gets bigger. Kept per version (`v.look`, `v.txt`), goes along with Use on card and to the next version made from it (`textFrom`); on the card already = changes the card itself. Customize has no More (the owner's wish); its head with a small picture of the card (`drawMini`) stays in sight while you scroll. Test: dev/tests/look.json.
+- Full art's text is automatic until you change it (`V.look`, saved with the version as `look`: a = how solid the boxes are, s = size, c = color, t = own rules text; `lookSet`, `lookHTML` in card-view/panel.js; `UI.fullA` = the see-through new ones start with). In the AI art window all of it can be changed too, without leaving it (card-text.js, the owner's wish: super intuitive): a tap on the name, stats or text box on the big picture (`textAt`), or Edit text under it, puts the controls where the chat stands (`asEd`, `.as-main.ed`) while the card gets bigger. Kept per version (`v.look`, `v.txt`), goes along with Use on card and to the next version made from it (`textFrom`); on the card already = changes the card itself. Customize has no More (the owner's wish); on phones its head with a small picture of the card (`drawMini`) stays in sight while you scroll. Test: dev/tests/look.json.
 - Uploading, pasting, renaming and power/toughness work without any AI. Without a login both windows offer a text to copy into another AI app.
 - Test: `dev/tests/ai.json`, `dev/tests/ai-drive.json` (a pretend Drive), both only "ok:" lines (fake-openrouter.js stands in for the AI).
 

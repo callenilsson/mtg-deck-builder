@@ -81,4 +81,11 @@
   #total{grid-template-columns:1fr;grid-template-areas:"num" "lbl" "sub" "pr" "inf"}
   #total .tot-sub{justify-self:start;align-items:flex-start;margin-top:8px}
 }
+/* dragged wide (panels.js): the commander keeps a sensible size on the left, the stats stand beside it in as many columns as fit */
+#top.wide{display:grid;grid-template-areas:none;grid-template-columns:minmax(0,340px) minmax(0,1fr);grid-template-rows:repeat(5,auto) minmax(0,1fr) auto;column-gap:26px;align-content:start}
+#top.wide>.name-row{grid-area:1/1/auto/-1}#top.wide>.ro-banner{grid-area:2/1/auto/-1}#top.wide>.cmds{grid-area:3/1}#top.wide>.total-box{grid-area:4/1}#top.wide>.combo-box{grid-area:5/1}
+#top.wide>.panel-foot{grid-area:7/1/auto/-1;align-self:end;margin-top:0}
+#top.wide>#stats{grid-area:3/2/7/3;border-top:0;padding-top:0;columns:290px;column-gap:26px;align-self:start}
+#top.wide>#stats .viz{max-width:none;break-inside:avoid;margin-top:0;margin-bottom:14px}
+#top.wide .sizes{display:flex;gap:26px}#top.wide .sizes .tool.size{flex:1 1 0;max-width:340px}
 #top[hidden],#top[hidden] + #topGrip{display:none!important}

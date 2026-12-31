@@ -1,6 +1,6 @@
 "use strict";
 /* Which sides show (card pool, both, or deck: the hidden one takes no room at all): the same switch at the bottom left on every screen, in the commander panel,
-   its rail, or the bar at the bottom of phones (the dock). */
+   its rail, or the bar at the bottom (the dock). */
 const viewNow = () => UI.view === "pool" || UI.view === "deck" ? UI.view : "both";
 const zoneHidden = z => viewNow() === (z === "deck" ? "pool" : "deck");
 const panelOf = z => document.querySelector(`#board .panel[data-zone="${z}"]`);
@@ -55,7 +55,7 @@ function flyAway(z, from){
   a.onfinish = a.oncancel = () => { fly.remove(); pulseSide(z); };
 }
 
-/* ---------------- The dock: the bar at the bottom of phones and unfolded foldables ----------------
+/* ---------------- The dock: the bar at the bottom of every screen (only phones held sideways are too low for it) ----------------
    It replaces the folded rails, so the cards get the full width. From the left: which deck (Decks), this deck (the commander opens its panel), what you see
    (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Wider screens also get Play, Simulate, Stats, Print and AI (on phones they are in the panel). */
 const VIEW_ICO = (a, b) => `<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="7.5" height="14" rx="1.6" ${a ? 'fill="currentColor"' : ""}/><rect x="13" y="5" width="7.5" height="14" rx="1.6" ${b ? 'fill="currentColor"' : ""}/></svg>`;
@@ -74,9 +74,9 @@ function markDock(){
   const dock = $("#dock"), d = cur(), v = viewNow();
   dock.hidden = !(isDock() && d && d.commander); $("#viewSeg").hidden = isDock() || !(d && d.commander);
   document.querySelectorAll(":is(#dock,#viewSeg) [data-setview]").forEach(b => { b.classList.toggle("on", b.dataset.setview === v); b.setAttribute("aria-pressed", String(b.dataset.setview === v)); });
-  const open = isDock() && CMP_OPEN, p = $("#dockPanel"); if (p){ p.classList.toggle("on", open); p.setAttribute("aria-expanded", String(open)); }
+  const open = isDock() && panelOpen(), p = $("#dockPanel"); if (p){ p.classList.toggle("on", open); p.setAttribute("aria-expanded", String(open)); }
 }
-$("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) setMini(CMP_OPEN); });
+$("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) setMini(panelOpen()); });
 /* What doesn't fit steps aside: the extra tools, "/100", the cloud (a dot on Decks shows trouble instead), the words, the count. */
 const DOCK_TIGHT = ["k1", "k2", "k3", "k4", "k5"];
 function fitDock(){

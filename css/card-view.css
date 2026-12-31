@@ -1,6 +1,6 @@
 /* ---------- Card view: cover flow on top, details and edits below ---------- */
 .detail{width:min(960px,100%);max-height:100%;overflow:hidden}
-.detail .dv-scroll{position:relative;scrollbar-width:thin}
+.detail .dv-scroll{position:relative}
 /* the artworks sit on a dark stage inside the window, so the page behind doesn't distract */
 .detail .flow-top{background:#0b0c12;padding:12px 8px 0}
 .detail .flow-foot{background:#0b0c12;border-bottom:1px solid var(--line)!important;padding:8px 14px!important}
@@ -21,7 +21,7 @@
 .flow.live .fl-over{opacity:0;transition:none}
 .fl-over{transition:opacity .15s}
 .flow{touch-action:pan-y}
-.fl{position:absolute;left:50%;top:22px;width:var(--flw);aspect-ratio:63/88;border:0;padding:0;background:none;transition:transform .3s cubic-bezier(.2,.8,.2,1);cursor:pointer;will-change:transform}
+.fl{position:absolute;left:50%;top:var(--flt,22px);width:var(--flw);aspect-ratio:63/88;border:0;padding:0;background:none;transition:transform .3s cubic-bezier(.2,.8,.2,1);cursor:pointer;will-change:transform}
 .fl .face{width:100%;height:100%;object-fit:cover;border-radius:4.6%/3.3%;display:block;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.6);opacity:0;transition:opacity .35s ease}
 .fl .face.ld{opacity:1}
 .flow-scrub[hidden]{display:block!important;visibility:hidden}
@@ -30,7 +30,7 @@
 /* our own mirrored reflection: always there, in every browser */
 .fl .refl,.fly .refl{position:absolute;left:0;top:calc(100% + 4px);width:100%;height:100%;object-fit:cover;border-radius:4.6%/3.3%;transform:scaleY(-1);pointer-events:none;opacity:.22;
   -webkit-mask-image:linear-gradient(to bottom,transparent 76%,#000);mask-image:linear-gradient(to bottom,transparent 76%,#000)}
-.fl .yours{position:absolute;max-width:96%;overflow:hidden;text-overflow:ellipsis;left:50%;top:-20px;transform:translateX(-50%);padding:2px 9px;border-radius:999px;background:linear-gradient(90deg,#c9963a,var(--gold));color:#1b1407;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}
+:is(.fl,.fl-over) .yours{position:absolute;max-width:96%;overflow:hidden;text-overflow:ellipsis;left:50%;top:-20px;transform:translateX(-50%);padding:2px 9px;border-radius:999px;background:linear-gradient(90deg,#c9963a,var(--gold));color:#1b1407;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}
 .fl-over.rebasing canvas{outline:2px dashed var(--gold);outline-offset:4px}
 .rebase-cap{color:var(--gold)}
 .base-name{max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -40,9 +40,9 @@
 /* a new card waits, unseen, until its picture is ready; then it is dealt out from behind the middle card */
 .fl.hold{visibility:hidden}
 .fl.gone{pointer-events:none}
-.fl-over{position:absolute;left:50%;top:22px;width:var(--flw);aspect-ratio:63/88;transform:translateX(-50%);pointer-events:none;z-index:150}
+.fl-over{position:absolute;left:50%;top:var(--flt,22px);width:var(--flw);aspect-ratio:63/88;transform:translateX(-50%);pointer-events:none;z-index:150}
 .fl-over canvas{width:100%;height:100%;border-radius:4.6%/3.3%;display:none;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.6)}
-.fl-over.custom canvas{display:block}
+.fl-over.custom canvas{display:block}.fl-over:not(.custom) .yours,.fl-over.rebasing .yours{display:none}
 .fl-over.user canvas{pointer-events:auto;cursor:move;touch-action:none}
 .fl-over.stale canvas,.fl-over.stale .name-over,.fl-over.stale .name-pen{display:none}
 .pt-over{font-size:calc(var(--flw) * .05);text-align:center;padding:0 2px}
@@ -103,13 +103,19 @@
   background:radial-gradient(120% 140% at 0% 0%,rgba(217,171,79,.10),transparent 55%),linear-gradient(180deg,#1f2232,#191b28);
   box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .25s,box-shadow .25s}
 .dv-edit.dirty{border-color:var(--gold-line);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 3px rgba(217,171,79,.10),inset 0 1px 0 rgba(255,255,255,.05)}
-.ed-head{position:sticky;top:-1px;z-index:3;display:flex;align-items:center;gap:14px;margin:-14px -16px 0;padding:12px 58px 10px 16px;border-radius:14px 14px 0 0;background:#1b1a22;border-bottom:1px solid var(--line-soft)}.ed-head>div{min-width:0;display:grid;gap:3px}
-.ed-mini{flex:none;width:72px;height:100px;border-radius:5px;background:var(--surface-3);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.dv-edit{container-type:inline-size;container-name:ed}
+/* the head: a small picture of the card that follows along, with name and stats beside it (phones: there the big card scrolls away) */
+.ed-head{position:sticky;top:-1px;z-index:3;display:flex;align-items:flex-start;gap:14px;margin:-14px -16px 0;padding:14px 16px 12px;border-radius:14px 14px 0 0;background:#1b1a22;border-bottom:1px solid var(--line-soft)}
+.ed-side{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.ed-side>div:first-child{display:grid;gap:3px;padding-right:40px}
+.ed-mini{flex:none;width:124px;aspect-ratio:63/88;border-radius:4.6%/3.3%;background:var(--surface-3);box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+.ed-head .ed-row{gap:4px 10px}.ed-head .ed-row>.ed-lbl{flex:1 0 100%}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 100%}
+@container ed (max-width:230px){.ed-mini{width:58px}.ed-side>div:first-child{padding-right:0}}
 .ed-title{white-space:nowrap}
 .ed-title{font-family:var(--display);font-weight:700;letter-spacing:.08em;color:var(--gold);font-size:14px;text-shadow:0 0 14px rgba(217,171,79,.35)}
 .ed-hint{font-size:12px;color:var(--faint)}
 .dv-edit.dirty .ed-hint{color:var(--gold)}
-.ed-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:12px;margin-top:2px}
+/* Save is always in sight */
+.ed-foot{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px -16px -14px;padding:10px 16px;border-top:1px solid var(--line-soft);border-radius:0 0 14px 14px;background:#1a1c29}
 .ed-save{display:flex;gap:8px;margin-left:auto}
 .ed-left{display:flex;gap:8px;flex-wrap:wrap}
 .link-btn{border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
@@ -151,3 +157,20 @@
 .dv-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line-soft)}
 .save-state{font-size:12px;color:var(--faint);margin-right:auto}
 .save-state.dirty{color:var(--gold)}
+/* Everything but a phone held upright: the card stands large on the left and stays there, name, text and Customize scroll beside it, so every change is seen at once
+   (the owner's wish; SIDE_Q in coverflow.js is the same rule, flowSize measures the room) */
+@media (min-width:821px), (orientation:landscape) and (max-height:500px){
+  #detailModal{width:min(1240px,100%)}
+  #detailModal .dv-scroll{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(min(400px,48%),1fr);grid-template-rows:minmax(0,1fr) auto;height:100%;overflow:hidden}
+  #detailModal .flow{grid-column:1;grid-row:1;height:100%!important;min-height:0}
+  #detailModal .flow-foot{grid-column:1;grid-row:2;border-bottom:0!important}
+  #detailModal .dv-box{grid-column:2;grid-row:1/3;overflow-y:auto;min-height:0;border-left:1px solid var(--line)}
+  #detailModal .dv-body{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 16px 16px}
+  #detailModal .dv-box .modal-head{padding-right:56px}
+  #detailModal .dv-box .art-find{order:3;width:100%;margin-left:0}
+  /* the big card is right there: no small one */
+  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}.ed-side>div:first-child{padding-right:0}
+  .ed-head .ed-row{gap:8px 10px}.ed-head .ed-row>.ed-lbl{flex:0 0 auto}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 170px}
+}
+@media (max-height:500px){.dv-edit:not(.dirty) .ed-foot{position:static}}
+@media (min-width:821px) and (min-height:501px){#detailScrim>#detailModal{height:min(calc(100% - min(4vh,32px)),1000px)}}

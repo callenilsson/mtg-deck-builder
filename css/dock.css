@@ -1,4 +1,4 @@
-/* ---------- the dock: the bar at the bottom of phones and unfolded foldables (view.js) ----------
+/* ---------- the dock: the bar at the bottom of every screen but phones held sideways (view.js) ----------
    It holds what the folded side rails used to hold, so the cards get the whole width. */
 #dock{grid-column:1/-1;grid-row:2;z-index:41;zoom:clamp(.7,var(--uiz),1.4);display:flex;align-items:center;gap:8px;height:56px;padding:0 8px;overflow:hidden;background:#12141d;border-top:1px solid var(--line)}
 body:not(.dock) #dock{display:none}
@@ -77,3 +77,4 @@ body.dock .deck-bar{display:none}
 /* no button twice (the owner's wish): what the bar has isn't in the commander panel. Phones have room for Decks and Add only */
 body.dock.dockacts .top-actions{display:none!important}
 body.dock .sizes{margin-bottom:0}body.dock #top:not(.mini){padding-bottom:0}
+@media (hover:hover){.dk-cmd:hover,#dock .r-act:hover{border-color:var(--gold-line)}.seg button:not(.on):hover{color:var(--fg)}}

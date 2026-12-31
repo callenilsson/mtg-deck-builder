@@ -5,10 +5,12 @@ const COMPACT_Q = matchMedia("(max-width: 820px), (pointer: coarse) and (orienta
 const LAND_Q = matchMedia("(orientation: landscape) and (max-height: 500px)");
 const isCompact = () => COMPACT_Q.matches;
 const isPhone = () => innerWidth <= 820 && !LAND_Q.matches;
-// dock: compact screens with room below the cards get a bar at the bottom instead of a rail, so nothing takes width from the cards
-// (phones held sideways are too low for that: they keep a slim rail)
-const isDock = () => isCompact() && !LAND_Q.matches;
+// dock: the same bar at the bottom on every screen (the owner's wish), so the folded panel takes no width from the cards
+// (phones held sideways, and windows just as low, have no height to spare: they keep a slim rail)
+const isDock = () => !LAND_Q.matches;
 let CMP_OPEN = false;      // compact mode: is the full commander panel open (it starts folded into the dock or rail)
+// is the commander panel open? Touch screens start with it folded; computers have the room and remember it
+const panelOpen = () => isCompact() || isPhone() ? CMP_OPEN : !UI.cmdMini;
 function applyCompact(){
   const c = document.body.classList;
   c.toggle("compact", isCompact()); c.toggle("dock", isDock()); c.toggle("drawer", isPhone());   // drawer: the panel opens over the cards
