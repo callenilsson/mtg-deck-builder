@@ -27,7 +27,7 @@ function flMake(e, i, src){
 /* Its mark above it, and over one that isn't ready yet what is going on. */
 const flTag = (el, cid) => {
   const t = "✦ " + custTag(cid), sp = el.querySelector(".yours"), v = draftOf(slotOf(cid)), st = v && v.state !== "ok" ? v.state : (slotOf(cid) || {}).wait ? "over" : "", w = el.querySelector(".fl-wait"); if (sp.textContent !== t){ sp.textContent = t; el.setAttribute("aria-label", t.slice(2)); }
-  if (el.dataset.st !== st){ el.dataset.st = st; w.hidden = !st; w.classList.toggle("over", st === "over"); w.innerHTML = st === "err" ? "<b>!</b>" : st ? `<i class="ai-spin"></i>` : ""; }
+  el.classList.toggle("used", V.startKey === "c:" + cid && V.kind !== "add"); el.classList.toggle("lent", !!lentOf(slotOf(cid))); if (el.dataset.st !== st){ el.dataset.st = st; w.hidden = !st; w.classList.toggle("over", st === "over"); w.innerHTML = st === "err" ? "<b>!</b>" : st ? `<i class="ai-spin"></i>` : ""; }
 };
 function flSetSrc(el, src){ el.dataset.src = src; el.querySelectorAll("img").forEach(im => { if (im.getAttribute("src") !== src) im.src = src; }); }
 /* hold a card back until its picture can be shown whole, then deal it */
@@ -117,26 +117,26 @@ function flowSize(){
   const maxH = (innerHeight * .66) / 1.397, maxW = Math.min(innerWidth * .8, 600);
   return Math.round(Math.max(90, Math.min(want, maxH, maxW)));
 }
+/* Where the cards of a slider stand (o = how far from the middle): also used by examples.js. */
+function flowFm(w, cw){ const roomy = w > cw * 1.9, first = roomy ? cw * .72 : Math.min(cw * .62, w / 4.6); return {cw, first, gap: roomy ? Math.max(44, Math.min(cw * .3, (w / 2 - first) / 4)) : Math.min(52, w / 14)}; }          // roomy: the next ones stand clear of the middle one, the rest spread out to the edge
+function flowPose(o, {cw, gap, first}){ const a = Math.abs(o), sg = Math.sign(o), k = Math.min(1, a), x = a <= 1 ? sg * first * a : sg * (first + (a - 1) * gap); return {X: x - cw / 2, Z: -140 * k, R: -sg * 62 * k}; }          // k: 0 in the middle, 1 from the first side place on
 /* Only moves the cards (cheap: each card is its own ready-made layer the graphics chip slides around).
    Sizes are measured once per layout, not on every finger move. */
 function placeCards(measure){
   const st = $("#flowStage"); if (!st || !V) return;
   if (measure || !V.fm){
     const w = $("#flow").clientWidth, cw = parseFloat(getComputedStyle($("#flow")).getPropertyValue("--flw")) || 236;
-    const roomy = w > cw * 1.9, first = roomy ? cw * .72 : Math.min(cw * .62, w / 4.6);          // roomy: the next ones stand clear of the middle one, the rest spread out to the edge
-    V.fm = {cw, first, gap: roomy ? Math.max(44, Math.min(cw * .3, (w / 2 - first) / 4)) : Math.min(52, w / 14)};
+    V.fm = flowFm(w, cw);
   }
-  const {cw, gap, first} = V.fm, pos = V.pos != null ? V.pos : V.fi, kids = st.children;
+  const pos = V.pos != null ? V.pos : V.fi, kids = st.children;
   for (let i = 0; i < kids.length; i++){
-    const el = kids[i], o = i - pos, a = Math.abs(o), sg = Math.sign(o);
+    const el = kids[i], o = i - pos, a = Math.abs(o);
     if (el.classList.contains("gone")) continue;            // leaving: fades out where it is
     if (a > 9.5){ if (el.style.display !== "none") el.style.display = "none"; continue; }   // far away: not rendered, images not downloaded
     if (el.style.display) el.style.display = "";
     if (el.style.visibility && !V.flying) el.style.visibility = "";
-    const k = Math.min(1, a);                               // 0 in the middle, 1 from the first side place on
-    const x = a <= 1 ? sg * first * a : sg * (first + (a - 1) * gap);
-    el._t = {X: x - cw / 2, Z: -140 * k, R: -sg * 62 * k};
-    el.style.transform = `translate3d(${(x - cw / 2).toFixed(2)}px,0,${(-140 * k).toFixed(1)}px) rotateY(${(-sg * 62 * k).toFixed(2)}deg)`;
+    const t = el._t = flowPose(o, V.fm);
+    el.style.transform = `translate3d(${t.X.toFixed(2)}px,0,${t.Z.toFixed(1)}px) rotateY(${t.R.toFixed(2)}deg)`;
     const z = String(1000 - Math.abs(i - V.fi)); if (el.style.zIndex !== z) el.style.zIndex = z;          // (only changes when another card comes to the middle)
     const c = i === V.fi; if (el.classList.contains("center") !== c) el.classList.toggle("center", c);
   }
@@ -168,5 +168,5 @@ function updateOverlay(){
   const show = !V.back && centerIsCustom() && !draftWaits();
   o.classList.toggle("stale", !!V.back); o.classList.toggle("wait", draftWaits());
   o.classList.toggle("custom", show && !!V.base && !(V.userKey && !V.user));
-  o.classList.toggle("user", show && !!V.user);
+  o.classList.toggle("user", show && !!V.user); o.classList.toggle("used", show && V.selKey === V.startKey && V.kind !== "add"); o.classList.toggle("lent", show && !!lentOf(slotOf(V.cid)));
 }

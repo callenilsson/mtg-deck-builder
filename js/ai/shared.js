@@ -26,8 +26,8 @@ const aiInline = data => ({inlineData: {mimeType: (data.match(/^data:([^;]+)/) |
 function aiForget(){ AI.key = ""; AI.spent = 0; AI.left = null; artForget(); CHATS.clear(); CH = null; ["#chatScrim", "#picsScrim"].forEach(s => { $(s).hidden = true; }); aiKeep.wipe(); }
 
 /* ---------- Shared pieces of both windows ---------- */
-const aiKeyHTML = (lead, after = "") => `<form class="ai-key">
-  <h3>${I.sparkle}Connect to start</h3><p>${lead}</p>
+const aiKeyHTML = (lead, after = "", title = "Connect to start") => `<form class="ai-key">
+  <h3>${I.sparkle}${title}</h3><p>${lead}</p>
   <button type="button" class="btn primary ai-or" data-orgo>Connect with OpenRouter</button>
   <p class="ai-key-err" role="alert" hidden></p>
   ${orFailed ? `<div class="ai-back"><p class="ai-small">If the login doesn’t work: make a key on <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter’s own page ↗</a> and paste it here.</p>

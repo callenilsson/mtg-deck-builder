@@ -110,12 +110,12 @@
 .dv-edit.dirty .ed-hint{color:var(--gold)}
 /* the bar at the bottom: what you can do with the one in the middle, always in sight */
 .dv-bar{zoom:var(--uiz);position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 16px;border-top:1px solid var(--line);background:var(--surface)}.dv-bar[hidden]{display:none}.dv-bar .btn{height:42px;justify-content:center;flex:1 1 auto}.dv-bar .icon-btn{width:40px;height:40px;margin:0}
-.new-art .i{color:var(--gold)}.new-art{border-color:var(--gold-line)}
+
 .save-btn{background:var(--surface-3);color:var(--muted);border-color:var(--line);font-weight:600}.save-btn:disabled{opacity:1}
 .save-btn:not(:disabled){background:linear-gradient(180deg,#e6bd62,var(--gold));color:#1b1407;border-color:var(--gold)}
 .save-btn:not(:disabled):hover{filter:brightness(1.08)}
 /* working on one of yours: only that, no prices and no search for printings */
-#detailModal.mine :is(.dv-info,.art-find),#detailModal.pick :is(.dv-info,.name-over,.name-pen){display:none}@media (max-width:820px) and (orientation:portrait){#detailModal.pick{height:100%}#detailModal.pick .dv-scroll{display:flex;flex-direction:column}#detailModal.pick .dv-scroll>*{flex-shrink:0}#detailModal.pick .dv-box{flex:1 0 auto;display:flex;flex-direction:column}#detailModal.pick .dv-bar{margin-top:auto}}#detailModal.mine .dv-box .modal-head{padding-bottom:0;border-bottom:0}.fl-over.wait{visibility:hidden}
+#detailModal.mine .dv-info,#detailModal.pick :is(.dv-info,.name-over,.name-pen){display:none}@media (max-width:820px) and (orientation:portrait){#detailModal.pick{height:100%}#detailModal.pick .dv-scroll{display:flex;flex-direction:column}#detailModal.pick .dv-scroll>*{flex-shrink:0}#detailModal.pick .dv-box{flex:1 0 auto;display:flex;flex-direction:column}#detailModal.pick .dv-bar{margin-top:auto}}.fl-over.wait{visibility:hidden}
 .ed-say{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}.ed-say b{color:var(--fg)}.ed-say.bad{color:var(--danger)}
 .ed-tabs.seg{display:flex;flex:0 1 auto}.dv-edit .ed-tabs.seg{flex-wrap:nowrap}.ed-tabs.seg button{flex:1;font-size:13.5px}.dv-edit .ed-kinds.seg{display:flex;flex-wrap:nowrap}.dv-edit .ed-kinds.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 4px;min-width:0}
 .ed-from{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--muted)}.ed-from span{flex:1 1 150px;min-width:0}.ed-from b{color:var(--fg);font-weight:600}.ed-src .btn{flex:1 1 auto;justify-content:center;height:36px}
@@ -171,3 +171,6 @@
 }
 @media (min-width:821px) and (min-height:501px){#detailScrim>#detailModal{height:min(calc(100% - min(4vh,32px)),1000px)}}
 .fl-wait.over{background:rgba(10,12,20,.55);border-color:transparent}
+/* your own among the printings: a fine gold frame, brighter on the one that is on the card; art from another deck a pale one */
+.custom-entry .face,.fl-over.custom canvas{box-shadow:0 0 0 2px var(--gold-line),0 14px 34px rgba(0,0,0,.6)}.custom-entry.used .face,.fl-over.custom.used canvas{box-shadow:0 0 0 2.5px var(--gold),0 14px 34px rgba(0,0,0,.6)}.custom-entry.lent .face,.fl-over.custom.lent canvas{box-shadow:0 0 0 1.5px rgba(232,214,170,.4),0 14px 34px rgba(0,0,0,.6)}
+.ed-make{display:flex;align-items:center;gap:13px;width:100%;padding:13px 14px;border:1px solid var(--gold-line);border-radius:14px;background:var(--gold-soft);color:var(--fg);text-align:left;transition:background .15s,border-color .15s}.ed-make>.i:first-child{width:22px;height:22px;flex:none;color:var(--gold)}.ed-make span{flex:1;min-width:0}.ed-make b{display:block;font-size:15.5px;font-weight:600;color:var(--gold)}.ed-make small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--muted)}.ed-make>.i:last-child{width:17px;height:17px;flex:none;color:var(--gold);transform:rotate(-90deg)}.ed-make:disabled{opacity:.45}.dv-make[hidden]{display:none}@media (hover:hover){.ed-make:hover{border-color:var(--gold)}}

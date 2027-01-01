@@ -69,7 +69,7 @@ function draftSaved(slot, cust, chosen){ const s = ART.get(artKey(cur().id, slot
 /* The card view opened (or the art was looked for): this card's pictures join the row. */
 function artJoinView(){ AS = V && V.editable ? artOf(cur().id, V.kind === "add" ? V.card0 : viewTarget(V)) : null; if (!AS) return; const s = AS; AS.refs = AS.refs || []; asMode = "draw"; draftsSync(); artLoad().then(() => { if (AS === s && V){ asTidy(s); asUpdate(); if (s.vers.length) picsSync(); } }); }
 /* From elsewhere to this card's art: v = the picture to show, else ready to describe a new one. */
-function openArt(v){ if (!V || !V.editable) return; pickClose(false); if (!AS) artJoinView(); V.tab = "pic"; V.aiOpen = true; draftsSync(); const k = v && draftFind(v); if (k){ if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); } else if (!mineNow()) makeNew(); renderDetailParts(); }
+function openArt(v){ if (!V || !V.editable) return; pickClose(false); if (!AS) artJoinView(); V.tab = "pic"; draftsSync(); const k = v && draftFind(v); if (k){ if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); } else if (!mineNow()) makeNew(); renderDetailParts(); }
 /* "Make new artwork": a new card in the row that starts as the one in the middle, which stays as it is (like = whose picture it shows, so that needn't be kept twice). */
 function makeNew(){
   if (!V || !V.editable) return; pickClose(false); if (centerIsCustom()){ if (draftWaits()) return; stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k).like = v ? v.id : k.like || null; } else ensureCust(); V.tab = "pic"; renderDetailParts();
@@ -110,7 +110,7 @@ function asBox(){
         <div class="as-pop list up" id="asUses" hidden><p>Show the AI a picture to go by</p><button data-as="add">${I.decks}<span>Artworks<small>From any Magic card, or what you all made</small></span></button><button data-as="up">${I.upload}<span>Upload<small>From this device, several at once</small></span></button><button data-as="link">${AS_LINK}<span>Link<small>A picture somewhere on the internet</small></span></button></div></div>
       <div class="as-foot"><span class="as-hint"></span><span class="as-price" id="asPrice"></span><button class="ai-cost" title="Your credit at OpenRouter" hidden></button></div>
       <input type="file" id="asFile" accept="image/*" multiple hidden>`
-    : `<h3>${I.sparkle}<span>Paint with AI</span></h3>${V.aiOpen ? aiKeyHTML("Say what you want to see and it appears on this card, also from your own photos. You pay only for what you make.") : `<p>Say what you want to see and it appears on this card.</p><button class="btn" data-as="connect">Connect an AI</button>`}`, AI.key ? "key" : "no" + !!V.aiOpen)){
+    : aiKeyHTML("Say what you want to see and it appears on this card, also from your own photos.", "", "Paint with AI"), AI.key ? "key" : "no" + orFailed)){
     if ($("#asText")){ $("#asText").value = txt; aiGrow($("#asText")); } }
 }
 const AS_LINK = `<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1"/></svg>`, AS_SAY = `<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>`;
@@ -200,7 +200,7 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.dataset.unref){ s.refs = s.refs.filter(r => r !== b.dataset.unref); asUpdate(); artSave(s); return; }
   if (a === "forget"){ if (asTalking && asTalking.chat === s.chat) asTalking.abort(); confirmTwice([{title: "Start on a new idea?", text: "The AI remembers everything you’ve written here. If you talked about a dragon and now want a cat, the dragon can sneak into the picture. Forget the chat to start fresh. Your pictures stay.", yes: "Forget chat"}], () => { const all = [...new Set(s.msgs.flatMap(m => m.v || []))].filter(id => verOf(s, id)); s.msgs = all.length ? [{r: "pic", v: all}] : []; artSave(s); if (AS === s) asUpdate(); }); return; }
   if (a === "draw") asDraw(); else if (a === "talk") asTalk(); else if (a === "add"){ asMenu(); openPics({s, add: []}); } else if (a === "up"){ asMenu(); $("#asFile").click(); } else if (a === "opt") asMenu("asPop"); else if (a === "mode") asMenu("asMdPop"); else if (a === "plus") asMenu("asUses");
-  else if (a === "link"){ asMenu(); const f = $("#asLinkF"); f.hidden = !f.hidden; if (!f.hidden) $("#asLink").focus(); } else if (a === "scratch"){ s.scratch = !s.scratch; artSave(s); asUpdate(); } else if (a === "connect"){ V.aiOpen = true; asBox(); }
+  else if (a === "link"){ asMenu(); const f = $("#asLinkF"); f.hidden = !f.hidden; if (!f.hidden) $("#asLink").focus(); } else if (a === "scratch"){ s.scratch = !s.scratch; artSave(s); asUpdate(); }
 });
 $("#detailModal").addEventListener("submit", async e => {
   e.preventDefault(); if (e.target.id === "asLinkF"){ const i = $("#asLink"), b = e.target.querySelector("button"); b.disabled = true; const ok = await asLinkAdd(i.value); b.disabled = false; if (ok){ i.value = ""; e.target.hidden = true; } return; }

@@ -22,7 +22,7 @@ function renderDetail(){
       <div class="dv-box">
         <div class="modal-head"><h2>${esc(c.name)}</h2>
           <label class="art-find" title="Show only artworks whose set name, set code, artist or year match">${I.search}<span class="af-lbl">Find art</span><input id="artQ" type="search" placeholder="set, artist or year" autocomplete="off" value="${esc(V.artQ || "")}"></label></div>
-        <div class="dv-body"><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section></div><div class="dv-bar" id="dvBar"></div>
+        <div class="dv-body"><div class="dv-make" id="dvMake"></div><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section></div><div class="dv-bar" id="dvBar"></div>
       </div>
     </div>`;
   renderFlow(); renderDetailParts(); drawArt();
@@ -74,15 +74,21 @@ function renderDetailParts(){
       acts = h && h.cmd ? `<span class="note">Your commander</span>` : `<button class="btn ${main("options")}${h && h.pool ? " has" : ""}" data-d="addPool" title="${h && h.pool ? "Add another" : "Adds it"} with the artwork shown above">${addWord(c, h, "pool")}</button><button class="btn ${main("deck")}${h && h.deck ? " has" : ""}" data-d="addDeck" title="${h && h.deck ? "Add another" : "Adds it"} with the artwork shown above">${addWord(c, h, "deck")}</button>`;
     }
   }
+  setHTML($("#dvMake"), makeHTML()); $("#dvMake").hidden = !$("#dvMake").childElementCount;
   $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${V.editable ? editHTML() : ""}`; $("#dvBar").innerHTML = V.editable ? barHTML() : ""; $("#dvBar").hidden = !V.editable; $("#detailModal").classList.toggle("mine", V.editable && mineNow()); $("#detailModal").classList.toggle("pick", !!V.pick); drawMini(); asUpdate(); if (!AS) asBox();
 }
 /* What you can change on your own artwork, in two parts: its picture (and the AI under it: studio.js) and the text. A printing or somebody else's stays as it is: only the bar at the bottom then. */
 const MODES = [["frame", "Art window", "The picture fills the art window. The card’s own frame and text stay."], ["full", "Full art", "The picture covers the whole card, and the app writes the text on it. You can change that under Text."], ["whole", "Whole card", "The picture is a whole card already, with its own frame and text."]];
 const edTools = ready => `<div class="ed-tools">${ready ? `<button class="icon-btn" id="artDown" title="Download the card as a picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" id="custRemove" title="Throw this artwork away" aria-label="Throw away">${I.trash}</button></div>`;
+/* The way to your own artwork: at the top beside the card, the same button at the same place on every card of the row (the owner's wish: nobody should overlook it, and nothing jumps when you swipe). */
+function makeHTML(){
+  if (!V.editable || V.pick) return ""; const off = mineNow() && (blankNow() || draftWaits());
+  return `<button class="ed-make" id="artNew" ${off ? "disabled" : ""}>${I.sparkle}<span><b>Make new artwork</b><small>Starts from this card, which stays as it is</small></span>${I.down}</button>`;
+}
 function editHTML(){
-  const c = V.card, mine = mineNow(), x = centerIsCustom() && lentOf(slotOf(V.cid)), v = draftNow();
+  const c = V.card, mine = mineNow(), v = draftNow();
   if (V.pick) return `<p class="ed-say"><b>Choose the original.</b> Swipe through the row or drag the bar under it.${V.user ? " Your picture is already in each of them." : ""} Your artwork then stands right beside it.</p>`;
-  if (!mine) return `<p class="ed-say">${x ? `Made for ${esc(custFrom(x.d))}. Use it as it is, or make your own from it.` : V.custs.length ? "Use this one, swipe to one of yours, or make a new one from it." : "Want it to look different? Make a new artwork from this one. This one stays as it is."}</p>`;
+  if (!mine) return "";
   if (v && v.state !== "ok") return `<div class="dv-edit"><p class="ed-say${v.state === "err" ? " bad" : ""}">${v.state === "err" ? esc(v.err) : `Being painted: “${esc(aiShort(v.ask))}”. You can close this and go on with your deck meanwhile.`}</p><div class="ed-btns">${v.state === "err" ? `<button class="btn sm" id="artAgain">Try again</button>` : ""}<button class="btn sm" id="custRemove">${v.state === "err" ? "Remove" : "Stop"}</button></div></div>`;
   const tab = V.tab === "text" ? "text" : "pic", full = V.mode === "full", pic = V.user || V.userKey || (slotOf(V.cid) || {}).draft;
   return `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
@@ -97,12 +103,11 @@ function editHTML(){
       ${full ? `<div class="ed-row"><span class="ed-lbl">See-through</span><div class="ed-btns"><input type="range" id="lookA" min="0" max="100" step="1" value="${lookPct(V.look)}" aria-label="How see-through the text boxes are" title="Left: solid boxes. Right: no boxes, only the text"></div></div>${lookHTML(V.look, frontOf(V.custBase || V.card).text, "look")}` : `<p class="ed-say">With <b>Full art</b> (under Picture) you can change the boxes and the rules text too.</p>`}`}
     <input type="file" id="artFile" accept="image/*" hidden></div>`;
 }
-/* The bar at the bottom, always in sight: make a new one from what is in the middle, and use it. */
+/* The bar at the bottom, always in sight: use what is in the middle. */
 function barHTML(){
   if (V.pick) return `<button class="btn" id="pickNo">Cancel</button><button class="btn primary" id="pickYes">Use this original</button>`;
-  const mine = mineNow(), other = V.selKey !== V.startKey, wait = draftWaits(), ready = mine && !wait && !blankNow();
-  return `${!mine || ready ? `<button class="btn${mine ? "" : " new-art"}" id="artNew" title="Makes a new card in the row, starting as this one. This one stays as it is">${I.sparkle}${mine ? "New from this" : "Make new artwork"}</button>` : ""}
-    ${V.kind === "add" ? "" : `<button class="btn save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>${!other && !V.dirty ? "✓ On the card" : other ? "Use this artwork" : "Save changes"}</button>`}`;
+  const other = V.selKey !== V.startKey;
+  return `${V.kind === "add" ? "" : `<button class="btn save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>${!other && !V.dirty ? "✓ On the card" : other ? "Use this artwork" : "Save changes"}</button>`}`;
 }
 /* For full art, in Customize and in the AI art window (card-text.js; id tells their fields apart): size, color and words of the text the app writes. Everything is automatic until you change it. */
 function lookHTML(look, real, id){
