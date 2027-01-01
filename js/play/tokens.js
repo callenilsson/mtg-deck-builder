@@ -15,7 +15,7 @@ const plFanSeen = t => { const g = PG, end = g.mode === "port" ? g.W + g.hw : g.
 let plFanT = 0;
 function plFanLayers(on){
   const c = $("#play").classList; clearTimeout(plFanT); c.toggle("tokens-out", on); if (REDUCED.matches){ c.toggle("fan-on", on); return; }
-  c.add("fan-on", "fan-fly"); $('#plStage [data-pz="tk"]').classList.toggle("src", !on || PLT.z === "tk"); plFanT = setTimeout(() => { c.remove("fan-fly"); if (!PLT) c.remove("fan-on"); }, on ? 580 : 340);
+  c.add("fan-on", "fan-fly"); $('#plStage [data-pz="tk"]').classList.toggle("src", !on || PLT.z === "tk"); plFanT = setTimeout(() => { c.remove("fan-fly"); if (!PLT) c.remove("fan-on"); }, on ? 760 : 340);          // (well after the last card settled, also on a slow device: else they would lie over the buttons for a moment)
 }
 /* What you can do with all of it, under the cards. */
 function plFanBar(){
@@ -46,9 +46,9 @@ const plTokToggle = () => PLT && PLT.z === "tk" ? plTokClose() : plTokOpen();
 function plTokFresh(){ if (PLT && PLT.z === "tk" && plTokKinds().length !== PLT.ids.length && !(PD && PD.moved)){ const s = plSel < 0 && plC(plSel); plTokOpen(s && s.card); } }
 /* The arc the hand lies on, for a place x on the screen: a long row that slides follows the same one. */
 function plArcAt(x){ const g = PG, h = g.hand, t = plClamp(-1.3, (x - h.x - h.w / 2) / ((h.w - g.hw) / 2), 1.3); return {x, y: h.y + h.h - g.hw * 44 / 63 - g.hw * .06 - 6 + t * t * g.hw * .05, r: t * 5}; }
-/* Like the hand; with many kinds they keep a readable distance and the row slides sideways instead, along the same arc (the owner's wish: the same on every screen). */
+/* Just like the hand (the owner's wish: one logic, the same arc on every screen): the more cards, the closer together. Only when less than a fingertip of each would show does the row stay at that distance and slide sideways instead. */
 function plTokPos(n){
-  const g = PG, h = g.hand, step = g.hw * .62; if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
+  const g = PG, h = g.hand, step = Math.max(24, g.hw * .28); if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
   PLT.over = g.hw + (n - 1) * step + 24 - h.w; PLT.x = plClamp(0, PLT.x, PLT.over); return Array.from({length: n}, (_, i) => plArcAt(h.x + 12 + g.hw / 2 + i * step - PLT.x));
 }
 /* Sliding a long row. It follows the finger, and glides on when you let go: slower and slower, like any list on a phone. Only the row itself moves, nothing else is drawn. */
