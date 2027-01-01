@@ -104,19 +104,19 @@ function renderFlow(popCustom){
   V.opened = true;
   if (popCustom && !REDUCED.matches){
     const el = st.querySelector(`.custom-entry[data-cid="${V.cid}"]`);
-    if (el && popCustom === "flip") flipOut(el, flSrc(list[V.fi], V.fi));
+    if (el && popCustom === "part") partFrom(el);
     else if (el) el.animate([{opacity: 0, scale: .6}, {opacity: 1, scale: 1.06, offset: .7}, {opacity: 1, scale: 1}], {duration: 380, easing: "cubic-bezier(.2,.8,.2,1)"});
   }
   upgradeCenter();
 }
-/* A new artwork comes out of the card it was made from (the owner's wish: you see what happens): it lifts off it, turns over once and lands in the middle, while the old one slides aside.
-   The same flying cards as in Play (play/anim.js), over everything; the real card waits unseen until it lands. */
-const FLIP_MS = 720; let flipP = null;
-function flipOut(el, src){
-  const o = $("#flOver"), st = $("#flowStage"), r = o.getBoundingClientRect(), w = r.width, layer = plLayer(), f = plFlier(layer, w, src), x = r.left + w / 2, y = r.top + r.height / 2, N = 24, steps = [];
-  for (let i = 0; i <= N; i++){ const u = i / N, k = Math.max(0, Math.min(1, (u - .1) / .78)), e = k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), h = Math.sin(Math.PI * Math.min(1, u * 1.02)); steps.push([FLIP_MS * u, {x: x + h * w * .1, y: y + h * w * .1, z: i && i < N ? h * Math.min(150, w * .42) : 0, ry: 360 * e, rx: h * 4, rz: h * 2}]); }
-  st.classList.add("parting"); [el, o].forEach(q => q.classList.add("hatch")); const a = plRun(f, steps, FLIP_MS);
-  return flipP = a.finished.catch(() => {}).then(() => { flipP = null; st.classList.remove("parting"); [el, o].forEach(q => q.classList.remove("hatch")); layer.remove(); const t = o.querySelector(".yours"); if (t && o.isConnected) t.animate([{opacity: 0, transform: "translateX(-50%) scale(.5)"}, {opacity: 1, transform: "translateX(-50%) scale(1.15)", offset: .6}, {opacity: 1, transform: "translateX(-50%)"}], {duration: 260, easing: "ease-out"}); });
+/* A new artwork comes in just as if you swiped one step: the card it was made from glides to its place on the left, the new one glides in beside it from the right, and then its mark appears.
+   Calm on purpose, in the slider's own way of moving (the owner found a card that turned over too much). */
+const PART_MS = 480; let partP = null;
+function partFrom(el){
+  const o = $("#flOver"), st = $("#flowStage"), {X, Z, R} = flowPose(1, V.fm), t = o.querySelector(".yours"); st.classList.add("parting");
+  const a = el.animate([{transform: `translate3d(${X.toFixed(2)}px,0,${Z}px) rotateY(${R}deg)`, opacity: 0, offset: 0}, {opacity: 1, offset: .35}], {duration: PART_MS, easing: "cubic-bezier(.4,0,.2,1)"});
+  o.animate([{opacity: 0}, {opacity: 0}], {duration: PART_MS}); if (t) t.animate([{opacity: 0}, {opacity: 1}], {delay: PART_MS, duration: 160, fill: "backwards"});          // (the drawn card on top waits until it stands still, like while you swipe)
+  return partP = a.finished.catch(() => {}).then(() => { partP = null; st.classList.remove("parting"); });
 }
 function upgradeCenter(){
   if (!V || V.flying || V.back) return; if (V.pick){ pickFaces(); return; }

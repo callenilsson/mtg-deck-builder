@@ -72,12 +72,12 @@ function artJoinView(){ AS = V && V.editable ? artOf(cur().id, V.kind === "add" 
 function openArt(v){ if (!V || !V.editable) return; pickClose(false); if (!AS) artJoinView(); V.tab = "pic"; draftsSync(); const k = v && draftFind(v); if (k){ if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); } else if (!mineNow()) makeNew(); renderDetailParts(); }
 /* "Make new artwork": a new card in the row that starts as the one in the middle, which stays as it is (like = whose picture it shows, so that needn't be kept twice). */
 function makeNew(){
-  if (!V || !V.editable || flipP) return; pickClose(false); if (draftWaits() || (mineNow() && blankNow())) return; const box = $(SIDE_Q.matches ? "#detailModal .dv-box" : "#detailModal .dv-scroll"), w = V;
+  if (!V || !V.editable || partP) return; pickClose(false); if (draftWaits() || (mineNow() && blankNow())) return; const box = $(SIDE_Q.matches ? "#detailModal .dv-box" : "#detailModal .dv-scroll"), w = V;
   // the slider in sight first: there you see it happen
   if (!SIDE_Q.matches && box.scrollTop > 4) box.scrollTop = 0;
-  if (centerIsCustom()){ stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k, "flip").like = v ? v.id : k.like || null; } else ensureCust("flip"); V.tab = "pic"; renderDetailParts();
+  if (centerIsCustom()){ stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k, "part").like = v ? v.id : k.like || null; } else ensureCust("part"); V.tab = "pic"; renderDetailParts();
   let held = false; const hold = () => { held = true; }; addEventListener("pointerdown", hold, {once: true, capture: true});          // (you are doing something else already: then the view stays where it is)
-  Promise.resolve(flipP).then(() => sleep(REDUCED.matches ? 0 : 160)).then(() => { removeEventListener("pointerdown", hold, true); if (V !== w || held) return; if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"}); else if (HOVER.matches && $("#asText")) $("#asText").focus({preventScroll: true}); });
+  Promise.resolve(partP).then(() => sleep(REDUCED.matches ? 0 : 160)).then(() => { removeEventListener("pointerdown", hold, true); if (V !== w || held) return; if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"}); else if (HOVER.matches && $("#asText")) $("#asText").focus({preventScroll: true}); });
 }
 
 /* ---------- one conversation per artwork ----------

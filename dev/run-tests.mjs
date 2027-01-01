@@ -21,6 +21,7 @@ const T = {
   anim: [[P], /js\/card-view/],
   "art-slide": [[P, L, D], /js\/card-view|css\/card-view/],
   "ex-slide": [[P, L, D], /js\/(card-view\/(coverflow|swipe)|ai\/examples)/],
+  "chat-scroll": [[S, P, L, D], /css\/ai|js\/ai\/studio/],
   spots: [[P, D], /js\/(card-view|board\/clicks)/],
   look: [[S, P, F, L, D], /js\/(card-view|ai\/card-text)|css\/(card-view|ai)/],
   reuse: [[P], /js\/(ai\/(reuse|pictures)|card-view|data\/decks|modals|drive\/card-pics|app\/deck-list)/],

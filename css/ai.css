@@ -69,7 +69,7 @@ html.ai-typing #chatScrim{top:var(--ai-top);bottom:var(--ai-kb);padding-top:6px;
 /* AI in the card view (studio.js) */
 .ai-box .ai-log{container-type:inline-size}.ai-box{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;position:relative;padding:14px 16px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}.ai-box[hidden]{display:none}
 .ai-box h3{margin:0;display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600}.ai-box h3 .i{width:17px;height:17px;color:var(--gold)}.ai-box h3 span{flex:1}.ai-box p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}.ai-box>.btn{justify-self:start}
-.ai-box .ai-log .msg p{color:var(--fg);font-size:inherit}.ai-box .ai-log{zoom:1;flex:none;max-height:min(440px,52vh);padding:0 4px 0 0;font-size:14px}.ai-box .ai-log[hidden]{display:none}
+.ai-box .ai-log .msg p{color:var(--fg);font-size:inherit}.ai-box .ai-log{overscroll-behavior:auto;zoom:1;flex:none;max-height:min(440px,52vh);padding:0 4px 0 0;font-size:14px}.ai-box .ai-log[hidden]{display:none}
 .as-new{flex:none;border:0;background:none;padding:5px 2px;color:var(--muted);font-size:12.5px;font-weight:600}.as-new[hidden]{display:none}@media (hover:hover){.as-new:hover{color:var(--fg)}}
 .ai-log .msg button[data-md]{border:0;background:none;padding:0;color:var(--gold);font:inherit;font-weight:600}.as-do{align-self:flex-start;margin-top:-2px}.as-do small{opacity:.7;font-weight:500}
 /* the field: what the AI gets, your words, then what it does, which AI, and send */

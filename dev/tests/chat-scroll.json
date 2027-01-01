@@ -1,0 +1,48 @@
+[
+{
+"wait": 1000
+},
+{
+"jsfile": "dev/tests/fake-scryfall.js"
+},
+{
+"jsfile": "dev/tests/fake-openrouter.js"
+},
+{
+"jsfile": "dev/tests/chat-scroll.js"
+},
+{
+"js": "CS.open()"
+},
+{
+"touchdragjs": "CS.at(1,0,-120)"
+},
+{
+"js": "CS.is(\"a short chat: a swipe on it scrolls the card view\",false,true)",
+"log": "cs"
+},
+{
+"touchdragjs": "CS.at(14,0,-120)"
+},
+{
+"js": "CS.is(\"a long chat scrolls by itself\",true,false)",
+"log": "cs"
+},
+{
+"touchdragjs": "CS.at(14,\"end\",-120)"
+},
+{
+"touchdragjs": "CS.again(-120)"
+},
+{
+"js": "CS.is(\"at its end the swipe goes on with the card view\",false,true)",
+"log": "cs"
+},
+{
+"touchdragjs": "CS.at(14,0,110)"
+},
+{
+"js": "CS.is(\"and at its beginning, the other way\",false,true)",
+"log": "cs"
+}
+]

@@ -2,7 +2,7 @@
 (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   window.EXS = {was: 0,
-    async open(){ AI.key = ""; await orConnect(ORT.key, true); const d = cur(), c = d.cards.find(c => c.zone === "deck" && c.card.pt); openDetail({kind: "item", uid: c.uid}, null); await wait(600); makeNew(); await flipP; await wait(200);
+    async open(){ AI.key = ""; await orConnect(ORT.key, true); const d = cur(), c = d.cards.find(c => c.zone === "deck" && c.card.pt); openDetail({kind: "item", uid: c.uid}, null); await wait(600); makeNew(); await partP; await wait(200);
       const p = plainPrint(c.card); EXS.all = Array.from({length: 60}, (_, i) => ({...p, id: "ex" + i, set: "Set " + i, ill: "i" + i, img: d.cards[i % 30].card.img, large: d.cards[i % 30].card.large})); EX.seen.set(aiFront(c.card.name), EXS.all.slice(10)); openPics({s: AS, add: []}); await wait(200); await exOpen(aiFront(c.card.name)); EX.sel = "ex30"; exSync(); await wait(900); return `open ${EX_ROW.fi} of ${EX_ROW.count()}`; },
     at(more){ const r = $("#exFlow").getBoundingClientRect(); EXS.was = EX_ROW.fi; return {x: r.left + r.width / 2, y: r.top + r.height * .45, ...more}; },
     side(){ const e = document.querySelector(`#exStage .fl[data-fi="${EX_ROW.fi + 1}"] .face`).getBoundingClientRect(), m = $("#exStage .fl.center .face").getBoundingClientRect(); EXS.was = EX_ROW.fi; return {x: (Math.max(m.right, e.left) + e.right) / 2, y: e.top + e.height / 2}; },

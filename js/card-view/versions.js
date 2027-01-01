@@ -59,7 +59,7 @@ function pickClose(use){
   if (p && s && p.id !== V.custBase.id){
     s.custBase = V.custBase = p; V.box = [...frameOf(p).box]; s.near = false; V.base = null; V.baseFor = null; if (face) V.snap = s.snap = face;
     if (V.legacy){ V.legacy = false; if (!V.user) toast("This customization was made before pictures were kept separately. Upload the picture again if it’s missing."); }
-    renderFlow("flip"); markCust(); V.dirty = isDirty();
+    renderFlow("part"); markCust(); V.dirty = isDirty();
   } else { V.dirty = k.dirty; renderFlow(); }
   renderDetailParts(); loadBase(); loadUserArt(); if (AS) asUpdate();
   if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"});
