@@ -106,6 +106,8 @@ function haveHTML(h){
   const parts = h.cmd ? ["Commander"] : [h.deck && `${h.deck > 1 || h.pool ? h.deck + " in" : "In"} deck`, h.pool && `${h.pool > 1 || h.deck ? h.pool + " in" : "In"} pool`].filter(Boolean);
   return `<span class="rt-have"><b>✓</b>${parts.map(p => `<span>${p}</span>`).join("")}</span>`;
 }
+/* The words on the two buttons: + Deck, or ✓ Deck (× 2) where you already have it. You can always add another. */
+const addWord = (c, h, z) => { const n = h ? h[z] : 0, multi = canMulti(c); return `${n && !multi ? "<b>✓</b>" : "+"} ${z === "deck" ? "Deck" : "Pool"}${n > 1 || (n && multi) ? ` <small>× ${n}</small>` : ""}`; };
 /* After adding a card: only the tiles that changed are redrawn, everything else stays exactly where it is. */
 function refreshResults(){
   if ($("#addScrim").hidden || A.mode !== "cards") return;
@@ -148,9 +150,9 @@ function resultHTML(r){
   } else if (A.mode !== "cards") acts = `<button class="btn primary" style="grid-column:1/-1;justify-content:center" data-pick="${i}">${A.mode === "partner" ? "Choose as partner" : "Choose"}</button>`;
   else {
     // a card you have: the gold button steps back, you can still add another
-    const main = z => (A.side === "deck") === (z === "deck") && (!have || canMulti(c)) ? "primary" : "", more = have && !canMulti(c) ? "Add another to the " : "Add to the ";
+    const main = z => (A.side === "deck") === (z === "deck") && (!have || canMulti(c)) ? "primary" : "", got = z => have && have[z] ? " has" : "", tip = z => have && have[z] ? `${have[z]} in your ${z}. Press to add another` : `Add to the ${z}`;
     acts = have && have.cmd ? `<button class="btn done" disabled>Your commander</button>`
-      : `<button class="btn ${main("options")}" data-addto="options" data-i="${i}" title="${more}pool">+ Pool</button><button class="btn ${main("deck")}" data-addto="deck" data-i="${i}" title="${more}deck">+ Deck</button>`;
+      : `<button class="btn ${main("options")}${got("pool")}" data-addto="options" data-i="${i}" title="${tip("pool")}">${addWord(c, have, "pool")}</button><button class="btn ${main("deck")}${got("deck")}" data-addto="deck" data-i="${i}" title="${tip("deck")}">${addWord(c, have, "deck")}</button>`;
     if (canMulti(c)) meta = "Tap the picture for other artworks";
   }
   const ours = canMulti(c) ? null : artFor(c)[0];          // the art it will have when you add it

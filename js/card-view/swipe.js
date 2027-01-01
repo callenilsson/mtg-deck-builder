@@ -9,9 +9,9 @@ function setFlow(i, settle){
   if (i === V.fi) return;
   V.selKey = entryKey(list[i]); V.back = false;
   syncSel(); layoutFlow();
-  if (!V.rebase && V.editable){ const was = V.dirty; V.dirty = isDirty(); if (was !== V.dirty) renderDetailParts(); }
+  if (V.editable){ const was = V.dirty; V.dirty = isDirty(); if (was !== V.dirty) renderDetailParts(); }
   clearTimeout(flowT);
-  const apply = () => { if (!V) return; renderDetailParts(); upgradeCenter(); if (V.rebase){ V.box = [...frameOf(V.card).box]; loadBase(); } else if (centerIsCustom()){ loadBase(); loadUserArt(); } };
+  const apply = () => { if (!V) return; renderDetailParts(); upgradeCenter(); if (centerIsCustom()){ loadBase(); loadUserArt(); } };
   if (settle) flowT = setTimeout(apply, 120); else apply();
 }
 let flowDrag = null, flowWheel = 0, flowMoved = false;
@@ -46,7 +46,7 @@ function endGlide(target){
   setFlow(target, true); layoutFlow();
 }
 $("#detailModal").addEventListener("pointerdown", e => {
-  const f = e.target.closest("#flow"); if (!f || !V || e.target.closest(".name-over,.name-pen") || (e.target.id === "artCanvas" && V.user && !V.rebase)) return;
+  const f = e.target.closest("#flow"); if (!f || !V || e.target.closest(".name-over,.name-pen") || (e.target.id === "artCanvas" && V.user)) return;
   const start = V.pos != null ? V.pos : V.fi; stopGlide(); V.n = entries().length;
   flowDrag = {x: e.clientX, y: e.clientY, start, step: flowStep(), pts: [[performance.now(), e.clientX]]}; flowMoved = false;
   if (V.pos != null) flowMoved = true;                   // caught a gliding flow: hold it right there
@@ -84,7 +84,7 @@ window.addEventListener("pointerup", () => {
 window.addEventListener("pointercancel", () => { if (flowDrag && V && V.pos != null) glideTo(Math.round(V.pos)); flowDrag = null; });
 $("#detailModal").addEventListener("wheel", e => {
   if (!e.target.closest("#flow") || !V || entries().length < 2) return;
-  if (e.target.id === "artCanvas" && V.user && !V.rebase) return;     // the wheel zooms your picture there
+  if (e.target.id === "artCanvas" && V.user) return;     // the wheel zooms your picture there
   // sideways wheel / trackpad swipe (or shift + wheel) flips artworks; normal wheel scrolls the view
   if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.shiftKey) return;
   e.preventDefault();

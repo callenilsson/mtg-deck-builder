@@ -38,7 +38,7 @@ function initView(o){
     editable: !roDeck(cur()), token: ++vTok, flying: false, back: false, dirty: false, custChanged: false,
     prints: [plainPrint(active ? active.custBase : card)], custs, cid: null, hasCust: false,
     name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(card).box], custBase: null,
-    legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null, rebase: false,
+    legacy: false, legacyKey: null, custKey: null, snap: "", base: null, baseFor: null,
     selKey: active ? "c:" + active.cid : card.id, fi: 0, card: plainPrint(card)};
   for (const s of custs) if (!v.prints.some(p => p.id === s.custBase.id)) v.prints.push(s.custBase);
   // art made for this card in other decks stands right beside it; a card you are about to add starts with it
@@ -78,9 +78,9 @@ function artMatch(p){
 }
 function entries(){
   const list = [], placed = new Set();
-  const custsFor = id => V.rebase ? [] : V.custs.filter(s => s.near ? id === V.nearId : s.custBase.id === id);
-  for (const p of V.prints){ for (const s of custsFor(p.id)){ list.push({t: "c", cid: s.cid}); placed.add(s.cid); } if (artMatch(p)) list.push({t: "p", p}); }
-  if (!V.rebase) V.custs.filter(s => !placed.has(s.cid)).forEach(s => list.unshift({t: "c", cid: s.cid}));
+  const custsFor = id => V.custs.filter(s => s.near ? id === V.nearId : (s.at || s.custBase.id) === id);
+  for (const p of V.prints){ if (artMatch(p)) list.push({t: "p", p}); for (const s of custsFor(p.id)){ list.push({t: "c", cid: s.cid}); placed.add(s.cid); } }          // (yours stand right after the one they came from: the owner's wish)
+  V.custs.filter(s => !placed.has(s.cid)).forEach(s => list.unshift({t: "c", cid: s.cid}));
   return list;
 }
 const entryKey = e => e.t === "c" ? "c:" + e.cid : e.p.id;
@@ -92,13 +92,13 @@ function syncSel(){
   const e = list[i];
   if (e && e.t === "c"){
     if (V.cid !== e.cid){ loadCust(e.cid); setTimeout(() => { if (V && V.cid === e.cid){ loadBase(); loadUserArt(); updateOverlay(); } }, 0); }
-  } else if (e && !V.rebase) unloadCust();
+  } else if (e) unloadCust();
   V.card = e ? (e.t === "c" ? V.custBase : e.p) : V.card;
-  V.drawCard = V.rebase ? V.card : V.custBase;
+  V.drawCard = V.custBase;
 }
-const centerIsCustom = () => !!(V && !V.rebase && String(V.selKey).startsWith("c:"));
+const centerIsCustom = () => !!(V && String(V.selKey).startsWith("c:"));
 /* What a version is called: the one on the card, yours, or whose deck it is from. */
-const custTag = cid => { const x = lentOf(slotOf(cid)); const k = slotOf(cid), v = draftOf(k); return x ? custFrom(x.d) : V.startKey === "c:" + cid && V.kind !== "add" ? "On the card" : v && v.state !== "ok" ? v.state === "err" ? "Didn’t work" : v.state === "draw" ? "Drawing…" : "In line…" : "Yours"; };
+const custTag = cid => { const x = lentOf(slotOf(cid)); const k = slotOf(cid), v = draftOf(k); return x ? custFrom(x.d) : V.startKey === "c:" + cid && V.kind !== "add" && !(k && k.wait) ? "On the card" : v && v.state !== "ok" ? v.state === "err" ? "Didn’t work" : v.state === "draw" ? "Drawing…" : "In line…" : k.wait ? "Drawing…" : "Yours"; };
 function openDetail(o, srcEl){
   if (o.kind === "item" && !findCard(o.uid)) return;
   if (o.kind === "token" && !(cur().tokens || []).some(k => k.uid === o.uid)) return;

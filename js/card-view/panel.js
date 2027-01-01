@@ -22,7 +22,7 @@ function renderDetail(){
       <div class="dv-box">
         <div class="modal-head"><h2>${esc(c.name)}</h2>
           <label class="art-find" title="Show only artworks whose set name, set code, artist or year match">${I.search}<span class="af-lbl">Find art</span><input id="artQ" type="search" placeholder="set, artist or year" autocomplete="off" value="${esc(V.artQ || "")}"></label></div>
-        <div class="dv-body"><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Let AI paint it" hidden></section></div><div class="dv-bar" id="dvBar"></div>
+        <div class="dv-body"><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section></div><div class="dv-bar" id="dvBar"></div>
       </div>
     </div>`;
   renderFlow(); renderDetailParts(); drawArt();
@@ -64,24 +64,26 @@ function renderDetailParts(){
     // swiped to another artwork: add it next to the one you have, instead of changing that one
     const many = canMulti(c) || item.bucket === "Land";
     acts = (canMulti(c) ? `<span class="qty-big" title="How many of this artwork"><button data-d="dec" title="One fewer">−</button><b>${qOf(item)}</b><button data-d="inc" title="One more">+</button></span>` : "")
-      + (V.rebase || !many ? "" : V.selKey !== V.startKey ? `<button class="btn primary" data-d="addArt" title="Keeps the one you have and adds this artwork as another card">+ Add this one too</button>`
+      + (!many ? "" : V.selKey !== V.startKey ? `<button class="btn primary" data-d="addArt" title="Keeps the one you have and adds this artwork as another card">+ Add this one too</button>`
       : `<span class="note add-hint">Swipe to another artwork to add it too</span>`);
   } else if (V.kind === "add"){
     if (A.mode === "token") acts = `<button class="btn primary" data-d="addTok" title="Adds it with the artwork and edits shown above">+ Add to ${A.side === "options" ? "pool" : "deck"}</button>`;
     else if (A.mode === "commander" || A.mode === "partner") acts = `<button class="btn primary" data-d="pick">${A.mode === "partner" ? "Choose as partner" : "Choose as commander"}</button>`;
     else {
-      const h = haveOf(c);
-      acts = h && h.cmd ? `<span class="note">Your commander</span>` : `<button class="btn ${A.side === "deck" ? "" : "primary"}" data-d="addPool" title="Adds it with the artwork shown above">+ Pool</button><button class="btn ${A.side === "deck" ? "primary" : ""}" data-d="addDeck" title="Adds it with the artwork shown above">+ Deck</button>${h ? `<span class="note have-note">✓ You have ${h.deck ? `${h.deck} in the deck` : ""}${h.deck && h.pool ? " and " : ""}${h.pool ? `${h.pool} in the pool` : ""}</span>` : ""}`;
+      const h = haveOf(c), main = z => (A.side === "deck") === (z === "deck") && (!h || canMulti(c)) ? "primary" : "";
+      acts = h && h.cmd ? `<span class="note">Your commander</span>` : `<button class="btn ${main("options")}${h && h.pool ? " has" : ""}" data-d="addPool" title="${h && h.pool ? "Add another" : "Adds it"} with the artwork shown above">${addWord(c, h, "pool")}</button><button class="btn ${main("deck")}${h && h.deck ? " has" : ""}" data-d="addDeck" title="${h && h.deck ? "Add another" : "Adds it"} with the artwork shown above">${addWord(c, h, "deck")}</button>`;
     }
   }
-  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${V.editable ? editHTML() : ""}`; $("#dvBar").innerHTML = V.editable ? barHTML() : ""; $("#dvBar").hidden = !V.editable; $("#detailModal").classList.toggle("mine", V.editable && !V.rebase && mineNow()); $("#detailModal").classList.toggle("rebase", !!V.rebase); drawMini(); asUpdate(); if (!AS) asBox();
+  const was = $("#edFrom"), x = was && was._cid === V.cid ? was.scrollLeft : -1;
+  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${V.editable ? editHTML() : ""}`; $("#dvBar").innerHTML = V.editable ? barHTML() : ""; $("#dvBar").hidden = !V.editable; $("#detailModal").classList.toggle("mine", V.editable && mineNow()); const row = $("#edFrom"); if (row){ row._cid = V.cid; const on = row.querySelector(".on"); row.scrollLeft = x >= 0 ? x : on ? on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2 : 0; } drawMini(); asUpdate(); if (!AS) asBox();
 }
 /* What you can change on your own artwork, in two parts: its picture (and the AI under it: studio.js) and the text. A printing or somebody else's stays as it is: only the bar at the bottom then. */
 const MODES = [["frame", "Art window", "The picture fills the art window. The card’s own frame and text stay."], ["full", "Full art", "The picture covers the whole card, and the app writes the text on it. You can change that under Text."], ["whole", "Whole card", "The picture is a whole card already, with its own frame and text."]];
 const edTools = ready => `<div class="ed-tools">${ready ? `<button class="icon-btn" id="artDown" title="Download the card as a picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" id="custRemove" title="Throw this artwork away" aria-label="Throw away">${I.trash}</button></div>`;
+/* The originals your picture can stand in: the one it has, and all others (at most 150). */
+function origsHTML(){ const l = V.prints.filter(p => p.img).slice(0, 150), b = V.custBase; if (!l.some(p => p.id === b.id)) l.unshift(b); return l.map(p => `<button data-from="${esc(p.id)}" class="${p.id === b.id ? "on" : ""}" aria-pressed="${p.id === b.id}" title="${esc([p.set, p.year].filter(Boolean).join(" · "))}"><img src="${esc(p.img)}" alt="${esc(p.set || "Artwork")}" loading="lazy" decoding="async"></button>`).join(""); }
 function editHTML(){
   const c = V.card, mine = mineNow(), x = centerIsCustom() && lentOf(slotOf(V.cid)), v = draftNow();
-  if (V.rebase) return `<div class="dv-edit"><p class="ed-say"><b>Swipe through the row.</b> Your picture stays, the card around it changes: its frame, text and language. Press Done on the one you like.</p></div>`;
   if (!mine) return `<p class="ed-say">${x ? `Made for ${esc(custFrom(x.d))}. Use it as it is, or make your own from it.` : V.custs.length ? "Use this one, swipe to one of yours, or make a new one from it." : "Want it to look different? Make a new artwork from this one. This one stays as it is."}</p>`;
   if (v && v.state !== "ok") return `<div class="dv-edit"><p class="ed-say${v.state === "err" ? " bad" : ""}">${v.state === "err" ? esc(v.err) : `Being painted: “${esc(aiShort(v.ask))}”. You can close this and go on with your deck meanwhile.`}</p><div class="ed-btns">${v.state === "err" ? `<button class="btn sm" id="artAgain">Try again</button>` : ""}<button class="btn sm" id="custRemove">${v.state === "err" ? "Remove" : "Stop"}</button></div></div>`;
   const tab = V.tab === "text" ? "text" : "pic", full = V.mode === "full", pic = V.user || V.userKey || (slotOf(V.cid) || {}).draft;
@@ -89,7 +91,7 @@ function editHTML(){
     <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div class="ed-tabs seg" role="tablist">${[["pic", "Picture"], ["text", "Text"]].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>${edTools(!blankNow())}</div></div>
     ${tab === "pic" ? `<div class="ed-kinds seg" role="group" aria-label="What the picture covers">${MODES.map(([m, l, t]) => `<button data-mode="${m}" class="${V.mode === m ? "on" : ""}" title="${t}"><i class="kd kd-${m}"></i>${l}</button>`).join("")}</div>
       <p class="ed-say">${MODES.find(m => m[0] === V.mode)[2]}${V.mode === "whole" && !pic ? " Upload one, or let the AI make it (it can misspell)." : ""}</p>
-      ${V.mode === "frame" && V.prints.length > 1 ? `<div class="ed-from"><span>Frame and text from <b>${esc(V.custBase.set || "this printing")}</b></span><button class="btn sm" id="rebaseStart" title="Keep your picture and choose another printing around it">Change</button></div>` : ""}
+      ${V.mode === "frame" && V.prints.length > 1 ? `<div class="ed-from"><span>Original card <b>${esc(V.custBase.set || "this printing")}</b></span><div class="ed-prints" id="edFrom" role="group" aria-label="Which original is around your picture">${origsHTML()}</div></div>` : ""}
       <div class="ed-btns ed-src"><button class="btn sm" id="artUpload" title="A photo, a drawing, any picture. You can also drop a file on the card, or paste one with Ctrl + V.">${I.upload}Upload a picture</button><button class="btn sm" id="artMine" title="Pictures you made or uploaded before, also for other cards">${I.decks}My pictures</button></div>
       ${V.user ? `<div class="ed-row ed-zoom"><span class="ed-lbl">Zoom</span><div class="ed-btns"><input type="range" id="artZoom" min="1" max="6" step="0.01" value="${V.zoom}" aria-label="Zoom"></div></div><p class="ed-tip">Drag the picture on the card to move it, ${HOVER.matches ? "scroll" : "pinch"} to zoom.</p>` : ""}`
     : `<div class="ed-row"><span class="ed-lbl">Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card"><button class="x" id="nameClear" title="Use the real name" aria-label="Use the real name">×</button></span></div>
@@ -99,7 +101,6 @@ function editHTML(){
 }
 /* The bar at the bottom, always in sight: make a new one from what is in the middle, and use it. */
 function barHTML(){
-  if (V.rebase) return `<span class="gap"></span><button class="btn primary" id="rebaseDone">Done</button>`;
   const mine = mineNow(), other = V.selKey !== V.startKey, wait = draftWaits(), ready = mine && !wait && !blankNow();
   return `${!mine || ready ? `<button class="btn${mine ? "" : " new-art"}" id="artNew" title="Makes a new card in the row, starting as this one. This one stays as it is">${I.sparkle}${mine ? "New from this" : "Make new artwork"}</button>` : ""}
     ${V.kind === "add" ? "" : `<button class="btn save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>${!other && !V.dirty ? "✓ On the card" : other ? "Use this artwork" : "Save changes"}</button>`}`;

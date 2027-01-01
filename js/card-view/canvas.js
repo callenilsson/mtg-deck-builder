@@ -147,7 +147,6 @@ function drawArt(){
   compose(cv.getContext("2d"), true);
   drawMini();
   // a small picture of your version for its card in the flow (and its reflection)
-  if (V.rebase) return;
   const cid = V.cid;
   clearTimeout(snapT); snapT = setTimeout(() => {
     if (!V || !V.base || V.cid !== cid || (V.userKey && !V.user)) return;

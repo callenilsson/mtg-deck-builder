@@ -61,7 +61,7 @@ async function orComeBack(){
   if (!d || d.deleted || !d.commander){ if (AI.key) toast("Connected to OpenRouter"); return; }
   if (S.active !== d.id){ S.active = d.id; save(false); render(); }
   if (b.kind === "chat"){ openAskAI(); if (b.text && $("#chText")) $("#chText").value = b.text; }
-  else { await artLoad(); const s = ART.get(b.id), spot = s ? artSpot(s) : b.spot; if (!spot) return; openDetail(spot, null); await sleep(REDUCED.matches ? 60 : 420); if (!V) return; openArt(); if (s && s.typed && $("#asText")) $("#asText").value = s.typed; }
+  else { await artLoad(); const s = ART.get(b.id), spot = s ? artSpot(s) : b.spot; if (!spot) return; openDetail(spot, null); await sleep(REDUCED.matches ? 60 : 420); if (!V) return; openArt(); }
   if (AI.key) toast("Connected to OpenRouter");
 }
 /* The list of picture makers costs nothing and needs no key. A pasted key is tried first (that costs nothing either). */

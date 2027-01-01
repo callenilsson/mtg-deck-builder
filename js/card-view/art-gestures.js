@@ -22,7 +22,7 @@ function pinchState(){
   return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2};
 }
 $("#detailModal").addEventListener("pointerdown", e => {
-  if (!V || e.target.id !== "artCanvas" || !V.user || V.rebase) return;
+  if (!V || e.target.id !== "artCanvas" || !V.user) return;
   e.preventDefault(); e.target.setPointerCapture(e.pointerId);
   const p = canvasPoint(e);
   artPts.set(e.pointerId, p);
@@ -63,7 +63,7 @@ const artUp = e => {
 $("#detailModal").addEventListener("pointerup", artUp);
 $("#detailModal").addEventListener("pointercancel", artUp);
 $("#detailModal").addEventListener("wheel", e => {
-  if (!V || e.target.id !== "artCanvas" || !V.user || V.rebase) return;
+  if (!V || e.target.id !== "artCanvas" || !V.user) return;
   e.preventDefault();
   const p = canvasPoint(e), f = Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018));   // ctrlKey: trackpad pinch
   zoomAt(V.zoom * f, p.x, p.y); artRedraw();

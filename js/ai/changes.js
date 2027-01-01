@@ -95,7 +95,7 @@ function planArt(d, a, refs){
 }
 function planDraw(p){
   if (p.state !== "open") return; p.state = "done"; p.n = 0;
-  for (const it of planOn(p)){ const s = artOf(p.deck, it.new), {ratio, size} = artShape(p.art, it.new), [v] = artDraw(s, `${it.idea}${p.style ? `\nAll pictures in this series share this: ${p.style}` : ""}`, {from: p.scratch ? "none" : "card", kind: p.art, ratio, size, refs: p.refs}); s.msgs.push({r: "me", t: it.idea, v: [v.id]}); s.sel = v.id; s.kind = p.art; it.v = v.id; it.done = true; p.n++; }
+  for (const it of planOn(p)){ const s = artOf(p.deck, it.new), {ratio, size} = artShape(p.art, it.new), [v] = artDraw(s, `${it.idea}${p.style ? `\nAll pictures in this series share this: ${p.style}` : ""}`, {from: p.scratch ? "none" : "card", kind: p.art, ratio, size, refs: p.refs, chat: uid()}); (s.chats = s.chats || {})[v.chat] = {msgs: [{r: "me", t: it.idea, v: [v.id]}]}; s.sel = v.id; s.kind = p.art; it.v = v.id; it.done = true; p.n++; }
 }
 /* What the AI hears about it. */
 function planSaid(p){

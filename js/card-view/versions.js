@@ -16,16 +16,16 @@ function isDirty(){
 }
 /* Editing an official printing starts a new version of it, shown as its own card next to it. */
 function newCustFrom(base, copy){
-  const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true, lent: null, draft: null, near: false, of: copy.of || null}
+  const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true, lent: null, draft: null, chat: null, near: false, of: copy.of || null}
                  : {cid: uid(), name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
-  const at = copy ? V.custs.findIndex(x => x.cid === copy.cid) + 1 : V.custs.length;
+  const near = copy ? 0 : V.custs.findIndex(x => !x.near && x.custBase.id === base.id), at = copy ? V.custs.findIndex(x => x.cid === copy.cid) + 1 : near < 0 ? V.custs.length : near;          // right beside the one it came from
   V.custs.splice(at, 0, s);
   V.selKey = "c:" + s.cid;
   renderFlow(true); renderDetailParts(); markCust(); loadBase(); loadUserArt();
   return s;
 }
 function ensureCust(){
-  if (centerIsCustom() || V.rebase) return;
+  if (centerIsCustom()) return;
   const e = entries()[V.fi];
   newCustFrom(e && e.t === "p" ? e.p : V.card);
 }
@@ -37,38 +37,29 @@ async function useUserPicture(url, mode){
   try {
     const im = await loadImage(url);
     ensureCust(); if (mode) V.mode = mode;
-    V.user = im; V.userKey = null; V.baked = null; if (V.mode === "full" && !V.look) V.look = lookStart(); V.zoom = 1; V.pan = {x: 0, y: 0};
+    V.user = im; V.userKey = null; V.baked = null; if (slotOf(V.cid)) slotOf(V.cid).like = null; if (V.mode === "full" && !V.look) V.look = lookStart(); V.zoom = 1; V.pan = {x: 0, y: 0};
     // a picture now lives on its own, so an older customization's finished image is no longer needed as the base
     if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; }
     await loadBase();
     markCust(); updateOverlay(); drawArt(); renderDetailParts();
   } catch { toast("That file isn’t a picture this browser can open."); }
 }
-function startRebase(){
-  if (!V.cid) return;
-  V.rebase = true; V.selKey = V.custBase.id;
-  renderFlow(); renderDetailParts(); loadBase();
-}
-function finishRebase(){
-  if (!V.rebase) return;
-  const changed = V.card.id !== V.custBase.id;
-  V.rebase = false;
-  if (changed){
-    V.custBase = V.card; V.box = [...frameOf(V.custBase).box]; const k = slotOf(V.cid); if (k){ k.custBase = V.custBase; k.near = false; }          // (its place in the row goes by the printing)
-    if (V.legacy){ V.legacy = false; if (!V.user) toast("This customization was made before pictures were kept separately. Upload the picture again if it’s missing."); }
-    V.base = null; V.baseFor = null; markCust();
-  }
-  V.selKey = "c:" + V.cid;
-  renderFlow(); renderDetailParts(); loadBase();
+/* Another original under your picture: the card around it changes at once (its frame, text and language), the picture and your words stay. Its place in the row stays too (at). */
+async function setOriginal(id){
+  const p = V && V.prints.find(p => p.id === id), k = mineNow() && slotOf(V.cid); if (!p || !k || V.custBase.id === id) return; const w = V, cid = V.cid;
+  k.at = k.at || V.custBase.id; k.custBase = V.custBase = V.card = V.drawCard = p; V.box = [...frameOf(p).box];
+  if (V.legacy){ V.legacy = false; if (!V.user) toast("This customization was made before pictures were kept separately. Upload the picture again if it’s missing."); }
+  V.base = null; V.baseFor = null; if (k.ownArt && p.art) try { const im = await corsImage(p.art); if (V !== w || V.cid !== cid || V.custBase !== p) return; V.user = im; } catch {}
+  markCust(); renderFlow(); renderDetailParts(); loadBase();
 }
 /* Throwing away: the version, its picture (here and in Drive) and, once saved, its place on the card. */
 function removeCust(){
-  const cid = V.cid, slot = slotOf(cid), v = AS && (draftOf(slot) || AS.vers.find(k => k.cid === cid)), gone = () => {
-    if (!V || V.cid !== cid) return; const base = V.custBase, was = !!slot.custKey; V.rebase = false; unloadCust(); V.custs = V.custs.filter(s => s.cid !== cid); if (was){ V.custsRemoved = true; if (v) V.drop = [...(V.drop || []), v.id]; }
-    V.selKey = base ? base.id : V.selKey; renderFlow(); if (!was && v) artDrop(AS, v); V.dirty = isDirty(); renderDetailParts();
+  const cid = V.cid, slot = slotOf(cid), v = AS && (draftOf(slot) || AS.vers.find(k => k.cid === cid)), chat = AS && asChatOf(AS, slot), all = AS ? AS.vers.filter(k => k === v || (k.chat && k.chat === chat)) : [], gone = () => {
+    if (!V || V.cid !== cid) return; const base = V.custBase, was = !!slot.custKey; unloadCust(); V.custs = V.custs.filter(s => s.cid !== cid); if (was){ V.custsRemoved = true; V.drop = [...(V.drop || []), ...all.map(k => k.id)]; }
+    V.selKey = base ? base.id : V.selKey; renderFlow(); if (!was) all.forEach(k => artDrop(AS, k)); V.dirty = isDirty(); renderDetailParts();
   };
-  if (blankNow() || (v && v.state !== "ok")){ gone(); return; }
-  confirmTwice([{title: "Throw this artwork away?", text: slot.custKey ? "It disappears from the row and from this card. Press Save changes to make it final. The official card stays." : `The picture is gone for good${v && v.gid ? ", also in Google Drive" : ""}. What was made from it stays.`, yes: "Throw away"}], gone);
+  if ((blankNow() && !all.some(k => k.state === "ok")) || (v && v.state !== "ok" && all.length < 2)){ gone(); return; }
+  confirmTwice([{title: "Throw this artwork away?", text: slot.custKey ? "It disappears from the row and from this card. Press Save changes to make it final. The official card stays." : `${all.length > 1 ? `All ${all.length} pictures made for it are` : "The picture is"} gone for good${all.some(k => k.gid) ? ", also in Google Drive" : ""}.`, yes: "Throw away"}], gone);
 }
 /* What the picture covers. Full art works right away: without a picture of your own it's the card's own art, large. */
 async function setMode(m){

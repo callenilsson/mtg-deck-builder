@@ -36,8 +36,8 @@
   // ---- open
   const btn = [...document.querySelectorAll("[data-play],[data-ract=play]")]; check("there is a Play button", btn.length >= 2, btn.length);
   UI.playDice = true; const t0 = performance.now(); $("#playBtn").click();
-  { const spots = [...document.querySelectorAll('#board .panel[data-zone="deck"] .cw[data-uid] .ct')], gone = spots.filter(e => getComputedStyle(e).visibility === "hidden"), whole = plBoardTiles().filter(t => !t.cut); check("the places of the cards that fly are empty at once, everything else stays and fades", gone.length === Math.min(whole.length, plCap()) && gone.every(e => whole.some(t => t.ct === e)), [gone.length, whole.length, spots.length]); }
-  const flying = document.querySelectorAll(".pl-fly .pf").length; check("not too many flying cards", flying > 5 && flying <= 50, flying);
+  { const spots = [...document.querySelectorAll('#board .panel[data-zone="deck"] .cw[data-uid] .ct')], gone = spots.filter(e => getComputedStyle(e).visibility === "hidden"), whole = plBoardTiles().filter(t => !t.out); check("the places of the cards you see are empty at once, also of those partly in view", gone.length === whole.length && gone.every(e => whole.some(t => t.ct === e)), [gone.length, whole.length, spots.length]); }
+  const flying = document.querySelectorAll(".pl-fly .pf").length; check("the whole deck flies, also what isn't in view", flying >= new Set(PL.cards.values().filter ? [...PL.cards.values()].filter(k => k.uid && !k.cmd).map(k => k.uid) : []).size && flying <= plCap() + 2, flying);
   for (let i = 0; i < 80 && (PLFX || plHold); i++) await wait(25); const ms = Math.round(performance.now() - t0); await wait(700);
   check("open quickly", ms < 2600, ms); out.push(`(library in place after ${ms} ms, ${flying} cards flying)`);
   check("seven cards in the hand, the rest in the library", PL.z.hand.length === 7 && PL.z.lib.length === n - 7 - cmdrs(d).length, [PL.z.hand.length, PL.z.lib.length]);

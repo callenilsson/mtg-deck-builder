@@ -160,7 +160,7 @@ async function ownPicAdd(deck, card, cid, kind, src, used){
 /* A card was saved: the pictures uploaded for it join the others. */
 async function ownPics(v, chosen){
   const d = cur(), own = v.own; if (!own || !d) return; v.own = null;
-  for (const k of v.custs) if (own[k.cid]) try { await ownPicAdd(d.id, k.custBase, k.cid, k.mode, own[k.cid], !!chosen && chosen.cid === k.cid); } catch {}
+  for (const k of v.custs) if (own[k.cid]) try { const p = await ownPicAdd(d.id, k.custBase, k.cid, k.mode, own[k.cid], !!chosen && chosen.cid === k.cid); if (p && k.chat) p.chat = k.chat; } catch {}
   artNews(); picsSync();
 }
 /* Once per person: pictures uploaded before there was a folder for them. Gives the folder to mark when they are all there. */

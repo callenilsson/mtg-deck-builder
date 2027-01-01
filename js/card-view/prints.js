@@ -4,14 +4,14 @@
 async function loadBase(){
   if (!V || !V.editable || !V.hasCust) return;
   if (V.legacy && V.legacyKey && !IMG.has(V.legacyKey)){ const v0 = V, c0 = V.cid; await needPics([V.legacyKey]); if (V !== v0 || V.cid !== c0) return; }
-  const tok = V.token, cid = V.cid, target = V.rebase ? V.card : V.custBase;
-  const useLegacy = V.legacy && V.legacyKey && IMG.get(V.legacyKey) && !V.rebase;
+  const tok = V.token, cid = V.cid, target = V.custBase;
+  const useLegacy = V.legacy && V.legacyKey && IMG.get(V.legacyKey);
   const key = useLegacy ? "legacy:" + V.legacyKey : target.id;
   if (V.baseFor === key && V.base) return;
   const src = useLegacy ? IMG.get(V.legacyKey) : (target.large || target.img);
   try {
     const im = await corsImage(src);
-    const now = V && V.token === tok && V.cid === cid && V.custBase && (V.rebase ? V.card : V.custBase).id === target.id;
+    const now = V && V.token === tok && V.cid === cid && V.custBase && V.custBase.id === target.id;
     if (now){ V.base = im; V.baseFor = key; drawArt(); updateOverlay(); }
   } catch (e){ if (V && V.token === tok) toast(e.message); }
 }

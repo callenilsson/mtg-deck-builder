@@ -104,3 +104,5 @@
 @keyframes sh{from{transform:translateX(-70%)}to{transform:translateX(30%)}}
 .notice{padding:18px;border-radius:10px;background:var(--surface-2);color:var(--muted);text-align:center;line-height:1.55}
 .more{display:flex;justify-content:center;margin-top:16px}
+/* + Deck / + Pool where you already have the card: a check, and pressed in (also in the card view) */
+.btn.has:not(.primary){background:var(--bg);border-color:transparent;color:var(--muted)}.btn.has b{color:var(--ok);font-weight:700}.btn.has small{font-weight:600;opacity:.8}@media (hover:hover){.btn.has:not(.primary):hover{border-color:var(--line);color:var(--fg)}}

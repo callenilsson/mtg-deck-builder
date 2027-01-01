@@ -32,8 +32,6 @@
 .fl .refl,.fly .refl{position:absolute;left:0;top:calc(100% + 4px);width:100%;height:24%;object-fit:cover;object-position:50% 100%;border-radius:0 0 4.6% 4.6%/0 0 13.75% 13.75%;transform:scaleY(-1);pointer-events:none;opacity:.22;
   -webkit-mask-image:linear-gradient(to bottom,transparent,#000);mask-image:linear-gradient(to bottom,transparent,#000)}
 :is(.fl,.fl-over) .yours{position:absolute;max-width:96%;overflow:hidden;text-overflow:ellipsis;left:50%;top:-20px;transform:translateX(-50%);padding:2px 9px;border-radius:999px;background:linear-gradient(90deg,#c9963a,var(--gold));color:#1b1407;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}
-.fl-over.rebasing canvas{outline:2px dashed var(--gold);outline-offset:4px}
-.rebase-cap{color:var(--gold)}
 .base-name{max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;border-radius:4.6%/3.3%;background:rgba(6,7,12,.5);pointer-events:none;transition:opacity .3s ease}
 .fl.center::after{opacity:0}
@@ -43,7 +41,7 @@
 .fl.gone{pointer-events:none}
 .fl-over{position:absolute;left:50%;top:var(--flt,22px);width:var(--flw);aspect-ratio:63/88;transform:translateX(-50%);pointer-events:none;z-index:150}
 .fl-over canvas{width:100%;height:100%;border-radius:4.6%/3.3%;display:none;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.6)}
-.fl-over.custom canvas{display:block}.fl-over:not(.custom) .yours,.fl-over.rebasing .yours{display:none}
+.fl-over.custom canvas{display:block}.fl-over:not(.custom) .yours{display:none}
 .fl-over.user canvas{pointer-events:auto;cursor:move;touch-action:none}
 .fl-over.stale canvas,.fl-over.stale .name-over,.fl-over.stale .name-pen{display:none}
 .pt-over{font-size:calc(var(--flw) * .05);text-align:center;padding:0 2px}
@@ -90,7 +88,6 @@
 .dv-side{display:flex;flex-direction:column;gap:14px;min-width:0}
 .dv-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dv-acts:empty{display:none}
-.have-note{flex-basis:100%;color:var(--ok)}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .chip-st{display:inline-flex;align-items:baseline;gap:5px;padding:5px 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;color:var(--muted);cursor:help;font-variant-numeric:tabular-nums}
 .chip-st b{color:var(--fg)}
@@ -103,7 +100,7 @@
 .dv-edit{container-type:inline-size;container-name:ed}
 /* the head: a small picture of the card that follows along, with name and stats beside it (phones: there the big card scrolls away) */
 .ed-head{position:sticky;top:-1px;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px;margin:-14px -16px 0;padding:14px 16px 12px;border-radius:14px 14px 0 0;background:#1b1a22;border-bottom:1px solid var(--line-soft)}
-.ed-side{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:9px}.ed-tools{display:flex;gap:4px;margin-left:auto;padding-right:38px}.ed-tools .icon-btn{width:36px;height:36px;margin:0}
+.ed-side{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:9px}.ed-tools{display:flex;gap:4px;flex:1 1 100%;margin-left:-6px}.ed-tools .icon-btn{width:36px;height:36px;margin:0}
 .ed-mini{flex:none;width:104px;aspect-ratio:63/88;border-radius:4.6%/3.3%;background:var(--surface-3);box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
 .ed-head .ed-row{gap:4px 10px}.ed-head .ed-row>.ed-lbl{flex:1 0 100%}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 100%}
 @container ed (max-width:230px){.ed-mini{width:58px}}
@@ -118,7 +115,7 @@
 .save-btn:not(:disabled){background:linear-gradient(180deg,#e6bd62,var(--gold));color:#1b1407;border-color:var(--gold)}
 .save-btn:not(:disabled):hover{filter:brightness(1.08)}
 /* working on one of yours: only that, no prices and no search for printings */
-#detailModal.mine :is(.dv-info,.art-find),#detailModal.rebase .dv-info{display:none}#detailModal.mine .dv-box .modal-head{padding-bottom:0;border-bottom:0}.fl-over.wait{visibility:hidden}
+#detailModal.mine :is(.dv-info,.art-find){display:none}#detailModal.mine .dv-box .modal-head{padding-bottom:0;border-bottom:0}.fl-over.wait{visibility:hidden}
 .ed-say{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}.ed-say b{color:var(--fg)}.ed-say.bad{color:var(--danger)}
 .ed-tabs.seg{display:flex;flex:0 1 auto}.dv-edit .ed-tabs.seg{flex-wrap:nowrap}.ed-tabs.seg button{flex:1;font-size:13.5px}.dv-edit .ed-kinds.seg{display:flex;flex-wrap:nowrap}.dv-edit .ed-kinds.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 4px;min-width:0}
 .ed-from{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--muted)}.ed-from span{flex:1 1 150px;min-width:0}.ed-from b{color:var(--fg);font-weight:600}.ed-src .btn{flex:1 1 auto;justify-content:center;height:36px}
@@ -169,7 +166,11 @@
   #detailModal .dv-box .modal-head{padding-right:56px}
   #detailModal .dv-box .art-find{order:3;width:100%;margin-left:0}
   /* the big card is right there: no small one */
-  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}.ed-tools{padding-right:0}
+  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}.ed-tools{flex:none;margin-left:auto}
   .ed-head .ed-row{gap:8px 10px}.ed-head .ed-row>.ed-lbl{flex:0 0 auto}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 170px}
 }
 @media (min-width:821px) and (min-height:501px){#detailScrim>#detailModal{height:min(calc(100% - min(4vh,32px)),1000px)}}
+/* the originals around your picture: a tap changes the card, the picture stays */
+.ed-prints{flex:1 1 100%;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;position:relative;padding:3px 3px 5px;margin:0 -3px}.ed-prints::-webkit-scrollbar{display:none}
+.ed-prints button{flex:none;width:50px;height:70px;border:0;padding:0;border-radius:5px;overflow:hidden;background:var(--surface-3);opacity:.62;transition:opacity .15s,box-shadow .15s}.ed-prints button.on{opacity:1;box-shadow:0 0 0 2px var(--gold)}.ed-prints img{width:100%;height:100%;object-fit:cover;display:block}@media (hover:hover){.ed-prints button:hover{opacity:1}}
+.fl-wait.over{background:rgba(10,12,20,.55);border-color:transparent}

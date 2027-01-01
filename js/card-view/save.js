@@ -21,7 +21,6 @@ function requestClose(after, opts = {}){
 async function closeDetail(discard, opts = {}){
   const v = V;
   if (v && v.flyAnim) v.flyAnim.cancel();
-  if (v && !discard && v.rebase){ V = v; finishRebase(); }
   const f = opts.anim === false ? null : closeFly(v);
   stopGlide(); V = null; AS = null; flowDrag = null; artDrag = null; clearTimeout(flowT); clearTimeout(snapT);
   fadeOutDetail(v, opts.instant);
@@ -33,7 +32,6 @@ async function closeDetail(discard, opts = {}){
 async function saveInPlace(){
   if (V && V.saving){ const w = V; await w.saveP; if (V !== w) return; }
   if (!V || !V.dirty || V.saving) return;
-  if (V.rebase) finishRebase();
   const v = V, rev = v.rev || 0; let done; v.saveP = new Promise(r => { done = r; }); v.saving = true;
   const btn = $("#artSave"); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   await commitView(v);
