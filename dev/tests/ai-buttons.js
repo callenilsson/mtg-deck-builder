@@ -8,7 +8,7 @@
     // a printing: nothing to fiddle with, only make a new one or use it
     await open(one); const s = AS; ok("a printing: two buttons, no settings", $("#artNew").offsetWidth && $("#artSave").disabled && /On the card/.test($("#artSave").textContent) && !$(".dv-edit") && !$("#dvAI").offsetHeight && $("#dvInfo").offsetHeight);
     setFlow(1); await wait(200); ok("another printing in the middle can be used", !$("#artSave").disabled && /Use this artwork/.test($("#artSave").textContent)); setFlow(0); await wait(200); ok("back again: nothing to save", $("#artSave").disabled);
-    await press("#artNew", 300); ok("Make new artwork: a new card in the row, ready to work on", V.custs.length === 1 && mineNow() && tags() === "Yours" && $("#dvAI").offsetHeight && $("#asText") && !$("#dvInfo").offsetHeight && $("#artSave").disabled, tags()); ok("leaving it untouched asks nothing", !isDirty());
+    await press("#artNew", 300); ok("Make new artwork: a new card in the row, ready to work on", V.custs.length === 1 && mineNow() && tags() === "Yours" && $("#dvAI").offsetHeight && $("#asText") && $("#dvInfo").offsetHeight && $("#artSave").disabled, tags()); ok("leaving it untouched asks nothing", !isDirty());
     // what the picture covers
     for (const k of ["whole", "full", "frame"]){ await press(`.dv-edit [data-mode="${k}"]`, 250); ok(`covers: ${k}`, V.mode === k && $(`.dv-edit [data-mode="${k}"]`).classList.contains("on") && $(".ed-say").textContent.length > 20); if (k === "full") ok("full art works without a picture: the card's own art, large", await until(() => V.user)); } ok("and back to the art window: as it was", !V.user && !isDirty());
     // the AI's small menu

@@ -20,9 +20,9 @@ function renderDetail(){
       </div>
       <div class="flow-foot"><div class="flow-cap" id="flowCap"></div>${c.back ? `<button class="btn sm" id="dFlip">${I.flip}Flip</button>` : ""}<input type="range" class="flow-scrub" id="flowScrub" min="0" max="0" value="0" aria-label="Jump to artwork" hidden></div>
       <div class="dv-box">
-        <div class="modal-head"><h2>${esc(c.name)}</h2>
+        <div class="modal-head"><h2>${esc(c.name)}</h2><div class="dv-info" id="dvInfo"></div>
           <label class="art-find" title="Show only artworks whose set name, set code, artist or year match">${I.search}<span class="af-lbl">Find art</span><input id="artQ" type="search" placeholder="set, artist or year" autocomplete="off" value="${esc(V.artQ || "")}"></label></div>
-        <div class="dv-body"><div class="dv-make" id="dvMake"></div><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section></div><div class="dv-bar" id="dvBar"></div>
+        <div class="dv-body"><div class="dv-make" id="dvMake"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section></div><div class="dv-bar" id="dvBar"></div>
       </div>
     </div>`;
   renderFlow(); renderDetailParts(); drawArt();
@@ -44,8 +44,7 @@ function renderDetailParts(){
     const ot = castOnTime(d, item.card);
     if (ot) chips.push(`<span class="chip-st ${ot.p >= .8 ? "ok" : ot.p < .5 ? "bad" : ""}" title="Chance to have enough mana, in its colors, to cast it by turn ${ot.turn} (its mana value). From your deck's lands, mana rocks and mana creatures: opening 7 plus one draw a turn from 99 cards, on the play."><b>${Math.round(ot.p * 100)}%</b> on time (turn ${ot.turn})</span>`);
   }
-  const ap = printPrice(c);
-  chips.push(`<span class="chip-st price${isPricey(c) ? " pricey" : ""}" title="The cheapest printing's price is what counts (expensive marking, totals). This artwork's own price is shown for interest."><b>${pr ? fmtMoney(pr.v, pr.sym) : "–"}</b> cheapest${ap && (!pr || Math.abs(ap.v - pr.v) >= .01) ? ` <span class="sub">· this art ${fmtMoney(ap.v, ap.sym)}</span>` : ""}</span>`);
+  chips.push(`<span class="chip-st price${isPricey(c) ? " pricey" : ""}" title="The cheapest printing's price is what counts (expensive marking, totals)."><b>${pr ? fmtMoney(pr.v, pr.sym) : "–"}</b> cheapest</span>`);
   if (V.rec && V.rec.pairs && V.rec.pairs.length) chips.push(`<span class="chip-st" title="Also played with ${V.rec.pairs.map(esc).join(", ")}">Combo ×${V.rec.pairs.length}</span>`);
   // only what the card itself doesn't say: no type, rules text, cost or power/toughness here (the owner's wish)
   $("#dvInfo").innerHTML = `<div class="chip-row">${chips.join("")}</div>

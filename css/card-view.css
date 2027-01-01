@@ -115,7 +115,7 @@
 .save-btn:not(:disabled){background:linear-gradient(180deg,#e6bd62,var(--gold));color:#1b1407;border-color:var(--gold)}
 .save-btn:not(:disabled):hover{filter:brightness(1.08)}
 /* working on one of yours: only that, no prices and no search for printings */
-#detailModal.mine .dv-info,#detailModal.pick :is(.dv-info,.name-over,.name-pen){display:none}@media (max-width:820px) and (orientation:portrait){#detailModal.pick{height:100%}#detailModal.pick .dv-scroll{display:flex;flex-direction:column}#detailModal.pick .dv-scroll>*{flex-shrink:0}#detailModal.pick .dv-box{flex:1 0 auto;display:flex;flex-direction:column}#detailModal.pick .dv-bar{margin-top:auto}}.fl-over.wait{visibility:hidden}
+#detailModal.pick :is(.name-over,.name-pen){display:none}@media (max-width:820px) and (orientation:portrait){#detailModal.pick{height:100%}#detailModal.pick .dv-scroll{display:flex;flex-direction:column}#detailModal.pick .dv-scroll>*{flex-shrink:0}#detailModal.pick .dv-box{flex:1 0 auto;display:flex;flex-direction:column}#detailModal.pick .dv-bar{margin-top:auto}}.fl-over.wait{visibility:hidden}
 .ed-say{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}.ed-say b{color:var(--fg)}.ed-say.bad{color:var(--danger)}
 .ed-tabs.seg{display:flex;flex:0 1 auto}.dv-edit .ed-tabs.seg{flex-wrap:nowrap}.ed-tabs.seg button{flex:1;font-size:13.5px}.dv-edit .ed-kinds.seg{display:flex;flex-wrap:nowrap}.dv-edit .ed-kinds.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 4px;min-width:0}
 .ed-from{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--muted)}.ed-from span{flex:1 1 150px;min-width:0}.ed-from b{color:var(--fg);font-weight:600}.ed-src .btn{flex:1 1 auto;justify-content:center;height:36px}
@@ -174,3 +174,5 @@
 /* your own among the printings: a fine gold frame, brighter on the one that is on the card; art from another deck a pale one */
 .custom-entry .face,.fl-over.custom canvas{box-shadow:0 0 0 2px var(--gold-line),0 14px 34px rgba(0,0,0,.6)}.custom-entry.used .face,.fl-over.custom.used canvas{box-shadow:0 0 0 2.5px var(--gold),0 14px 34px rgba(0,0,0,.6)}.custom-entry.lent .face,.fl-over.custom.lent canvas{box-shadow:0 0 0 1.5px rgba(232,214,170,.4),0 14px 34px rgba(0,0,0,.6)}
 .ed-make{width:100%;height:42px;justify-content:center;font-size:14.5px;font-weight:600;border-color:var(--gold-line)}.ed-make .i{color:var(--gold)}.ed-make:disabled{opacity:.45}.dv-make[hidden]{display:none}
+/* the facts about the card: right under its name, on every card of the row (the owner's wish: also with your own artwork) */
+.dv-box .modal-head{flex-wrap:wrap}.modal-head .dv-info{flex:1 1 100%;flex-flow:row wrap;align-items:center;gap:7px 14px}.modal-head .dv-info .dv-links{gap:12px}
