@@ -168,5 +168,5 @@ function updateOverlay(){
   const show = !V.back && centerIsCustom() && !draftWaits();
   o.classList.toggle("stale", !!V.back); o.classList.toggle("wait", draftWaits());
   o.classList.toggle("custom", show && !!V.base && !(V.userKey && !V.user));
-  o.classList.toggle("user", show && !!V.user); o.classList.toggle("used", show && V.selKey === V.startKey && V.kind !== "add"); o.classList.toggle("lent", show && !!lentOf(slotOf(V.cid)));
+  o.classList.toggle("user", show && !!V.user); artHitPlace(); o.classList.toggle("used", show && V.selKey === V.startKey && V.kind !== "add"); o.classList.toggle("lent", show && !!lentOf(slotOf(V.cid)));
 }

@@ -144,7 +144,7 @@ function drawArt(){
   const cv = $("#artCanvas"); if (!cv || !V || !V.base || !V.hasCust) return;
   if ((V.userKey || (slotOf(V.cid) || {}).draft) && !V.user) return;            // its picture isn't loaded yet: don't draw (or snapshot) an incomplete version
   if (V.mode === "full" && !manaDone) manaReady().then(() => { manaDone = true; drawArt(); });
-  compose(cv.getContext("2d"), true);
+  compose(cv.getContext("2d"), true); artHitPlace();
   drawMini();
   // a small picture of your version for its card in the flow (and its reflection)
   const cid = V.cid;

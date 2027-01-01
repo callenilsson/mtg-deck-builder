@@ -46,9 +46,9 @@ $("#detailModal").addEventListener("click", async e => {
   if (e.target.closest("#namePen")){ const n = $("#artName"); n.focus(); n.select(); return; }
   if (e.target.id === "nameClear" || e.target.closest("#nameClear")){ V.name = ""; ["#artName", "#artName2"].forEach(s => { if ($(s)) $(s).value = ""; }); updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
   if (e.target.id === "ptClear" || e.target.closest("#ptClear")){ V.pt = ""; ["#artPT", "#artPT2"].forEach(s => { if ($(s)) $(s).value = ""; }); updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
-  if (e.target.closest("#flow") && !e.target.closest(".name-over") && !(e.target.id === "artCanvas" && V.user)){
+  if (e.target.closest("#flow") && !e.target.closest(".name-over") && !onArt(e)){
     // 3D-tilted cards don't hit-test reliably, so find the front-most card under the pointer by its on-screen box
-    if (flowMoved) return;
+    if (flowMoved || performance.now() - artEnd < 120) return;
     let best = null;
     document.querySelectorAll("#flowStage .fl").forEach(el => {
       if (el.style.visibility === "hidden" || el.style.display === "none" || el.classList.contains("hold") || el.classList.contains("gone")) return;

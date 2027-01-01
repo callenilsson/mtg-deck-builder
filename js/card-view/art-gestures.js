@@ -3,10 +3,18 @@
 function canvasPoint(e){ const cv = $("#artCanvas"), r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * 672 / r.width, y: (e.clientY - r.top) * 936 / r.height}; }
 /* Moving and zooming your picture: one finger or the mouse drags it (or the gold frame corners);
    two fingers pinch to zoom and move together; the wheel or a trackpad pinch zooms at the pointer; double-tap resets. */
-let artDrag = null, artRaf = 0;
+let artDrag = null, artRaf = 0, artEnd = 0;          // artEnd: when the picture was let go (the click that follows, wherever it lands, means nothing)
 const artPts = new Map();
 const ZMIN = 1, ZMAX = 6;
 function artArea(){ return V.mode !== "frame" ? [0, 0, 672, 936] : V.box; }
+/* Where a finger moves the picture: only on the picture itself (#artHit), so in the art window the rest of the card slides the row (the owner's wish); a picture that covers the card takes all of it.
+   A little more around the window, for its corners. */
+function artHitPlace(){
+  const h = $("#artHit"); if (!h || !V || !V.box) return; const [x1, y1, x2, y2] = artArea(), m = V.mode === "frame" ? 12 : 0, pc = (v, of) => (v / of * 100).toFixed(2) + "%";
+  const css = `left:${pc(x1 - m, 672)};top:${pc(y1 - m, 936)};width:${pc(x2 - x1 + 2 * m, 672)};height:${pc(y2 - y1 + 2 * m, 936)}`; if (h._css !== css){ h._css = css; h.style.cssText = css; }
+}
+/* On the picture, or the second finger of a pinch beside it. */
+const onArt = e => !!(V && V.user && !V.pick && centerIsCustom() && (e.target.id === "artHit" || (artPts.size && e.target.closest("#flow"))));
 /* zoom to z while keeping the picture point under (fx, fy) in place */
 function zoomAt(z, fx, fy){
   z = Math.max(ZMIN, Math.min(ZMAX, z));
@@ -22,9 +30,10 @@ function pinchState(){
   return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2};
 }
 $("#detailModal").addEventListener("pointerdown", e => {
-  if (!V || e.target.id !== "artCanvas" || !V.user) return;
-  e.preventDefault(); e.target.setPointerCapture(e.pointerId);
+  if (!onArt(e)) return;
+  e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch {}
   const p = canvasPoint(e);
+  if (flowDrag && flowDrag.id !== e.pointerId && !flowMoved){ artPts.set(flowDrag.id, canvasPoint({clientX: flowDrag.x, clientY: flowDrag.y})); flowDrag = null; }          // (the first finger of a pinch landed beside the picture)
   artPts.set(e.pointerId, p);
   if (artPts.size === 2){ const ps = pinchState(); artDrag = {kind: "pinch", d: ps.d, mx: ps.mx, my: ps.my, zoom: V.zoom, pan: {...V.pan}}; return; }
   if (artPts.size > 2) return;
@@ -55,7 +64,7 @@ $("#detailModal").addEventListener("pointermove", e => {
 });
 const artUp = e => {
   if (!artPts.has(e.pointerId)) return;
-  artPts.delete(e.pointerId);
+  artPts.delete(e.pointerId); artEnd = performance.now();
   if (!artPts.size){ artDrag = null; return; }
   // one finger left after a pinch: carry on dragging with it, without a jump
   if (artPts.size === 1){ const [p] = artPts.values(); artDrag = {p, kind: "pan", pan: {...V.pan}, box: [...V.box]}; }
@@ -63,7 +72,7 @@ const artUp = e => {
 $("#detailModal").addEventListener("pointerup", artUp);
 $("#detailModal").addEventListener("pointercancel", artUp);
 $("#detailModal").addEventListener("wheel", e => {
-  if (!V || e.target.id !== "artCanvas" || !V.user) return;
+  if (!onArt(e)) return;
   e.preventDefault();
   const p = canvasPoint(e), f = Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018));   // ctrlKey: trackpad pinch
   zoomAt(V.zoom * f, p.x, p.y); artRedraw();

@@ -46,13 +46,13 @@ function endGlide(target){
   setFlow(target, true); layoutFlow();
 }
 $("#detailModal").addEventListener("pointerdown", e => {
-  const f = e.target.closest("#flow"); if (!f || !V || e.target.closest(".name-over,.name-pen") || (e.target.id === "artCanvas" && V.user)) return;
+  const f = e.target.closest("#flow"); if (!f || !V || e.target.closest(".name-over,.name-pen") || onArt(e)) return;
   const start = V.pos != null ? V.pos : V.fi; stopGlide(); V.n = entries().length;
-  flowDrag = {x: e.clientX, y: e.clientY, start, step: flowStep(), pts: [[performance.now(), e.clientX]]}; flowMoved = false;
+  flowDrag = {id: e.pointerId, x: e.clientX, y: e.clientY, start, step: flowStep(), pts: [[performance.now(), e.clientX]]}; flowMoved = false;
   if (V.pos != null) flowMoved = true;                   // caught a gliding flow: hold it right there
 });
 window.addEventListener("pointermove", e => {
-  if (!flowDrag || !V) return;
+  if (!flowDrag || !V || e.pointerId !== flowDrag.id) return;
   const dx = e.clientX - flowDrag.x;
   if (!flowMoved && Math.abs(dx) > 8){ flowMoved = true; flowDrag.x += Math.sign(dx) * 8; $("#flow").classList.add("live"); }
   flowDrag.pts.push([performance.now(), e.clientX]); if (flowDrag.pts.length > 6) flowDrag.pts.shift();
@@ -84,7 +84,7 @@ window.addEventListener("pointerup", () => {
 window.addEventListener("pointercancel", () => { if (flowDrag && V && V.pos != null) glideTo(Math.round(V.pos)); flowDrag = null; });
 $("#detailModal").addEventListener("wheel", e => {
   if (!e.target.closest("#flow") || !V || entries().length < 2) return;
-  if (e.target.id === "artCanvas" && V.user) return;     // the wheel zooms your picture there
+  if (onArt(e)) return;     // the wheel zooms your picture there
   // sideways wheel / trackpad swipe (or shift + wheel) flips artworks; normal wheel scrolls the view
   if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.shiftKey) return;
   e.preventDefault();

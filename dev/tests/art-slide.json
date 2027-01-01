@@ -1,0 +1,73 @@
+[
+{
+"wait": 1000
+},
+{
+"jsfile": "dev/tests/fake-scryfall.js"
+},
+{
+"jsfile": "dev/tests/art-slide.js"
+},
+{
+"js": "SL.open()"
+},
+{
+"touchdragjs": "SL.at(0.5,0.8,{dx:-130,dy:0,hold:60})"
+},
+{
+"js": "SL.same(\"a finger on the card under the art window slides the row\",\"slid\")",
+"log": "slide"
+},
+{
+"touchdragjs": "SL.at(0.5,0.3,{dx:-60,dy:10,hold:60})"
+},
+{
+"js": "SL.same(\"a finger on the picture moves the picture\",\"moved\")",
+"log": "slide"
+},
+{
+"dragjs": "SL.at(0.5,0.8,{dx:-130,dy:0,hold:60})"
+},
+{
+"js": "SL.same(\"the mouse on the card under the art window slides the row\",\"slid\")",
+"log": "slide"
+},
+{
+"dragjs": "SL.at(0.5,0.3,{dx:50,dy:8,hold:60})"
+},
+{
+"js": "SL.same(\"the mouse on the picture moves the picture\",\"moved\")",
+"log": "slide"
+},
+{
+"dragjs": "SL.at(0.5,0.45,{dx:20,dy:150,hold:60})"
+},
+{
+"js": "SL.same(\"let go outside the window: still only the picture moved\",\"moved\")",
+"log": "slide"
+},
+{
+"pinchjs": "SL.at(.5,.3,{from:30,to:80})"
+},
+{
+"js": "SL.same('two fingers on the picture zoom it','zoomed')",
+"log": "slide"
+},
+{
+"js": "setMode('full').then(()=>new Promise(r=>setTimeout(r,500)))"
+},
+{
+"touchdragjs": "SL.at(0.5,0.8,{dx:-60,dy:0,hold:60})"
+},
+{
+"js": "SL.same(\"full art: a finger anywhere on the card moves the picture\",\"moved\")",
+"log": "slide"
+},
+{
+"dragjs": "SL.at(0.5,0.85,{dx:50,dy:0,hold:60})"
+},
+{
+"js": "SL.same(\"full art: the mouse too\",\"moved\")",
+"log": "slide"
+}
+]

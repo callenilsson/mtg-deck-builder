@@ -42,7 +42,7 @@
 .fl-over{position:absolute;left:50%;top:var(--flt,22px);width:var(--flw);aspect-ratio:63/88;transform:translateX(-50%);pointer-events:none;z-index:150}
 .fl-over canvas{width:100%;height:100%;border-radius:4.6%/3.3%;display:none;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .fl-over.custom canvas{display:block}.fl-over:not(.custom) .yours{display:none}
-.fl-over.user canvas{pointer-events:auto;cursor:move;touch-action:none}
+.art-hit{position:absolute;display:none}.fl-over.user .art-hit{display:block;pointer-events:auto;cursor:move;touch-action:none}
 .fl-over.stale canvas,.fl-over.stale .name-over,.fl-over.stale .name-pen{display:none}
 .pt-over{font-size:calc(var(--flw) * .05);text-align:center;padding:0 2px}
 .name-over{position:absolute;left:7.2%;top:5.1%;width:63%;height:5%;pointer-events:auto;font:700 calc(var(--flw) * .047) Georgia,"Times New Roman",serif;padding:0 5px;border-radius:4px;border:1px dashed transparent;background:transparent;color:transparent;caret-color:var(--gold);cursor:text}
@@ -173,4 +173,4 @@
 .fl-wait.over{background:rgba(10,12,20,.55);border-color:transparent}
 /* your own among the printings: a fine gold frame, brighter on the one that is on the card; art from another deck a pale one */
 .custom-entry .face,.fl-over.custom canvas{box-shadow:0 0 0 2px var(--gold-line),0 14px 34px rgba(0,0,0,.6)}.custom-entry.used .face,.fl-over.custom.used canvas{box-shadow:0 0 0 2.5px var(--gold),0 14px 34px rgba(0,0,0,.6)}.custom-entry.lent .face,.fl-over.custom.lent canvas{box-shadow:0 0 0 1.5px rgba(232,214,170,.4),0 14px 34px rgba(0,0,0,.6)}
-.ed-make{display:flex;align-items:center;gap:13px;width:100%;padding:13px 14px;border:1px solid var(--gold-line);border-radius:14px;background:var(--gold-soft);color:var(--fg);text-align:left;transition:background .15s,border-color .15s}.ed-make>.i:first-child{width:22px;height:22px;flex:none;color:var(--gold)}.ed-make span{flex:1;min-width:0}.ed-make b{display:block;font-size:15.5px;font-weight:600;color:var(--gold)}.ed-make small{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--muted)}.ed-make>.i:last-child{width:17px;height:17px;flex:none;color:var(--gold);transform:rotate(-90deg)}.ed-make:disabled{opacity:.45}.dv-make[hidden]{display:none}@media (hover:hover){.ed-make:hover{border-color:var(--gold)}}
+.ed-make{width:100%;height:42px;justify-content:center;font-size:14.5px;font-weight:600;border-color:var(--gold-line)}.ed-make .i{color:var(--gold)}.ed-make:disabled{opacity:.45}.dv-make[hidden]{display:none}

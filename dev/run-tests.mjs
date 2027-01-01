@@ -19,6 +19,7 @@ const T = {
   tokens: [[P, D], /js\/(board\/(tokens|clicks)|modals|layout\/toolbar)|css\/modals/],
   keyboard: [[P], /js\/(modals|core\/dom|drive\/auth)/],
   anim: [[P], /js\/card-view/],
+  "art-slide": [[P, L, D], /js\/card-view|css\/card-view/],
   look: [[S, P, F, L, D], /js\/(card-view|ai\/card-text)|css\/(card-view|ai)/],
   reuse: [[P], /js\/(ai\/(reuse|pictures)|card-view|data\/decks|modals|drive\/card-pics|app\/deck-list)/],
   pictures: [[P], /js\/core\/images/],

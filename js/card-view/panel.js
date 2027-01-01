@@ -15,7 +15,7 @@ function renderDetail(){
   $("#detailModal").innerHTML = `<button class="icon-btn dv-close" data-close title="Close">${I.close}</button><div class="dv-scroll">
       <div class="flow" id="flow" tabindex="0" aria-label="Every artwork of this card. Drag, swipe, scroll or use the arrow keys. Click a card to jump to it.">
         <div class="flow-stage" id="flowStage"></div>
-        <div class="fl-over" id="flOver"><canvas id="artCanvas" width="1344" height="1872"></canvas><span class="yours" id="overTag" aria-hidden="true"></span>
+        <div class="fl-over" id="flOver"><canvas id="artCanvas" width="1344" height="1872"></canvas><i class="art-hit" id="artHit"></i><span class="yours" id="overTag" aria-hidden="true"></span>
           ${V.editable ? `<input class="name-over" id="artName" style="width:${nameFieldWidth(c)}%" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" title="Click to rename this card" aria-label="Name on the card"><button class="name-pen" id="namePen" title="Rename this card">${I.pencil}</button>${c.pt ? ptOverHTML(c) : ""}` : ""}</div>
       </div>
       <div class="flow-foot"><div class="flow-cap" id="flowCap"></div>${c.back ? `<button class="btn sm" id="dFlip">${I.flip}Flip</button>` : ""}<input type="range" class="flow-scrub" id="flowScrub" min="0" max="0" value="0" aria-label="Jump to artwork" hidden></div>
@@ -83,7 +83,7 @@ const edTools = ready => `<div class="ed-tools">${ready ? `<button class="icon-b
 /* The way to your own artwork: at the top beside the card, the same button at the same place on every card of the row (the owner's wish: nobody should overlook it, and nothing jumps when you swipe). */
 function makeHTML(){
   if (!V.editable || V.pick) return ""; const off = mineNow() && (blankNow() || draftWaits());
-  return `<button class="ed-make" id="artNew" ${off ? "disabled" : ""}>${I.sparkle}<span><b>Make new artwork</b><small>Starts from this card, which stays as it is</small></span>${I.down}</button>`;
+  return `<button class="btn ed-make" id="artNew" ${off ? "disabled" : ""} title="Starts from this card, which stays as it is">${I.sparkle}Make new artwork</button>`;
 }
 function editHTML(){
   const c = V.card, mine = mineNow(), v = draftNow();
