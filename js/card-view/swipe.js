@@ -23,7 +23,7 @@ function setPos(F, p){
   if (!F.on()) return;
   F.pos = p;
   const i = Math.max(0, Math.min(F.count() - 1, Math.round(p)));
-  if (i !== F.fi) F.go(i, true); else placeRow(F, false);
+  if (i !== F.fi) F.go(i, true); else if (F.place) F.place(); else placeRow(F, false);
 }
 /* glide to a whole card, easing out (a little longer for longer trips) */
 function glideTo(F, to){
@@ -66,13 +66,16 @@ window.addEventListener("pointerup", e => {
   if (!fd || !fd.F.on()) return; const F = fd.F;
   if (fd.raf){ cancelAnimationFrame(fd.raf); fd.raf = 0; if (flowMoved && fd.cx != null) dragTo(fd); }
   if (!flowMoved){ if (F.pos != null) glideTo(F, Math.round(F.pos)); return; }
-  const now = performance.now(), recent = fd.pts.filter(([t]) => now - t < 120);
-  const pts = recent.length >= 2 ? recent : fd.pts.slice(-2);
-  const [t0, x0] = pts[0], [t1, x1] = pts[pts.length - 1], v = pts.length >= 2 ? (x1 - x0) / Math.max(8, t1 - t0) : 0;   // px per ms
-  // keep going with the finger's speed, then settle on the nearest artwork
-  const throwCards = -v * 260 / fd.step;
-  glideTo(F, Math.max(0, Math.min(F.count() - 1, Math.round(rowPos(F) + Math.max(-12, Math.min(12, throwCards))))));
+  throwRow(F, fd.pts, fd.step);
 });
+/* Let go: it keeps going with the finger's speed (pts: [time, x] of its last moves), then settles on the nearest card. */
+function throwRow(F, all, step){
+  const now = performance.now(), recent = all.filter(([t]) => now - t < 120);
+  const pts = recent.length >= 2 ? recent : all.slice(-2);
+  const [t0, x0] = pts[0], [t1, x1] = pts[pts.length - 1], v = pts.length >= 2 && now - t1 < 90 ? (x1 - x0) / Math.max(8, t1 - t0) : 0;   // px per ms (held still before letting go: none)
+  const throwCards = -v * 260 / step;
+  glideTo(F, Math.max(0, Math.min(F.count() - 1, Math.round(rowPos(F) + Math.max(-12, Math.min(12, throwCards))))));
+}
 window.addEventListener("pointercancel", e => { const fd = flowDrag; if (fd && e.pointerId !== fd.id) return; flowDrag = null; if (fd && fd.F.on() && fd.F.pos != null) glideTo(fd.F, Math.round(fd.F.pos)); });
 /* Makes the slider F in the window `win` work. */
 function swipeRow(win, F){

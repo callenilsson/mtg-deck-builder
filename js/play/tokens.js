@@ -40,7 +40,7 @@ function plTokOpen(card){
   plLayout(was ? {still: true} : {}); plMarks(); if (!PL.made) plTokensFind().catch(() => {});
   const id = card && PLT.ids.find(i => cards.get(i).card === card); if (id) setTimeout(() => { if (PLT && PLT.cards === cards) plSelect(id); }, was || REDUCED.matches ? 0 : 260);
 }
-function plTokClose(){ if (!PLT) return; if (plSel < 0 || plInFan(plSel)) plSelect(0); PLT = null; plFanLayers(false); plHide($("#plTokBar"), "translateY(10px)", 120); plLayout(); plMarks(); }
+function plTokClose(){ if (!PLT) return; plSkimOff(); if (plSel < 0 || plInFan(plSel)) plSelect(0); PLT = null; plFanLayers(false); plHide($("#plTokBar"), "translateY(10px)", 120); plLayout(); plMarks(); }
 const plTokToggle = () => PLT && PLT.z === "tk" ? plTokClose() : plTokOpen();
 /* The deck's tokens arrived from Scryfall while they lie there. */
 function plTokFresh(){ if (PLT && PLT.z === "tk" && plTokKinds().length !== PLT.ids.length && !(PD && PD.moved)){ const s = plSel < 0 && plC(plSel); plTokOpen(s && s.card); } }
@@ -51,30 +51,46 @@ function plTokPos(n){
   const g = PG, h = g.hand, step = Math.max(24, g.hw * .28); if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
   PLT.over = g.hw + (n - 1) * step + 24 - h.w; PLT.x = plClamp(0, PLT.x, PLT.over); return Array.from({length: n}, (_, i) => plArcAt(h.x + 12 + g.hw / 2 + i * step - PLT.x));
 }
-/* Sliding a long row. It follows the finger, and glides on when you let go: slower and slower, like any list on a phone. Only the row itself moves, nothing else is drawn. */
-let plGlide = null;       // {v: px per ms, t, raf, fan}
-/* Smooth with any number of cards: only the place of the cards in sight changes, one time per picture on the screen, and each of them is a finished picture for the graphics chip (will-change in play.css). */
-let plShiftRaf = 0;
-function plFanShift(x, now){
-  PLT.x = plClamp(0, x, PLT.over); if (now){ plFanPlace(); return; } if (!plShiftRaf) plShiftRaf = requestAnimationFrame(() => { plShiftRaf = 0; if (PLT && PL) plFanPlace(); });
-}
+/* Turning a long row: only the row itself moves, nothing else is drawn. Smooth with any number of cards: only the place of the cards in sight changes, one time per picture on the screen, and each of them is a finished picture for the graphics chip (will-change in play.css). */
 function plFanPlace(){
-  const l = PLT.ids, at = plTokPos(l.length);
-  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, t = id === plGrown ? {...was, x: at[i].x} : {...was, ...at[i]}; if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); }
+  const l = PLT.ids, at = plTokPos(l.length), now = performance.now(), s = PG.hw / PG.W0;
+  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, big = id === plGrown, t = big ? {...was, ...plFanBig(at[i].x), zone: "fan"} : {...was, ...at[i], s, up: 0, z: 690 - Math.min(i, 80)};
+    if (big || el._soft > now){ el.classList.toggle("still", !!el._hard); plWait(el, 0); if (el.style.zIndex !== String(t.z)) el.style.zIndex = t.z; if (Math.abs(t.x - was.x) > .2 || t.s !== was.s) plPut(el, t); return; }          // (growing or shrinking: that is animated)
+    if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); }
     el._t = t; if (plFanSeen(was) || plFanSeen(t)) el.style.transform = plAtXY(t) + (Math.abs(t.r - el._ir) > .01 ? ` rotate(${(t.r - el._ir).toFixed(2)}deg)` : ""); });          // (one change per card: it leans as a whole until the row stands still)
 }
-const plFanRest = () => { if (plShiftRaf){ cancelAnimationFrame(plShiftRaf); plShiftRaf = 0; if (PLT && PL) plFanPlace(); } if (!PLT) return; let put = false; const l = PLT.ids.map(id => PLE.get(id)).filter(Boolean); for (const el of l) if (el._t && el._t.r !== el._ir && el.classList.contains("still")){ plPut(el, el._t); put = true; } if (put) $("#plStage").offsetWidth; for (const el of l) el.classList.remove("still"); };
-/* Stops it; true when it was still going fast enough to see. */
-function plFanStop(){ const g = plGlide; if (!g) return false; cancelAnimationFrame(g.raf); plGlide = null; plFanRest(); return Math.abs(g.v) > .06; }
-function plFanFling(v){
-  plFanStop(); if (!PLT || REDUCED.matches || Math.abs(v) < .04){ plFanRest(); return; } const g = plGlide = {v: plClamp(-6, v, 6), t: performance.now(), fan: PLT, raf: 0};
-  const step = now => {
-    if (plGlide !== g) return; if (PLT !== g.fan || !PL || (PD && PD.moved)){ plGlide = null; plFanRest(); return; }
-    const dt = plClamp(0, now - g.t, 50), k = Math.exp(-dt / 340), was = PLT.x; g.t = now; plFanShift(was + g.v * 340 * (1 - k), true); g.v *= k;
-    if (Math.abs(g.v) < .02 || (dt && PLT.x === was)){ plGlide = null; plFanRest(); return; } g.raf = requestAnimationFrame(step);
-  };
-  g.raf = requestAnimationFrame(step);
+/* Turning a row that is too long, like the slider in the card view and with its code (swipe.js: setPos, glideTo, throwRow; the owner's idea): the card you are at is always the big one. At the start of the row that is the first card, at its end the last one,
+   so every card can be reached. PLT.pos = where it is while it moves (in cards), PLT.fi = the big one. */
+const PL_ROW = {flow: "#plStage", on: () => !!(PL && !PL.closing && PLT && PLT.over > 0), count: () => PLT.ids.length, go(i){ PLT.fi = i; this.place(); }, place: () => plTurnPlace(), layout: () => plTurnEnd(true), get fi(){ return PLT.fi || 0; }, get pos(){ return PLT.pos != null ? PLT.pos : null; }, set pos(p){ PLT.pos = p; }};
+const plFanBig = x => { const g = PG, h = g.hand; return {x: plClamp(h.x + g.up / 2 + 4, x, h.x + h.w - g.up / 2 - 4), y: h.y + h.h * .42 - g.up * 44 / 63, r: 0, s: g.up / g.W0, up: .55, z: 712}; };
+function plTurnStart(e){ const n = PLT.ids.length, at = PLT.pos != null ? PLT.pos : PLT.x / PLT.over * (n - 1); PLT.fi = Math.round(at); return {turn: true, pos: at, x: e.clientX, step: Math.max(26, PLT.over / (n - 1)), pts: [[performance.now(), e.clientX]]}; }
+function plTurnPlace(){
+  const n = PLT.ids.length, fi = PLT.fi = PL_ROW.fi, pos = PLT.pos != null ? PLT.pos : fi, id = PLT.ids[fi]; PLT.x = plClamp(0, pos / (n - 1), 1) * PLT.over;
+  if (id !== plGrown){
+    const old = PLE.get(plGrown), el = PLE.get(id), now = performance.now(), hard = now - (PLT.t || 0) < 150; PLT.t = now; clearTimeout(plGrowT);          // (hard: one after the other so fast that none could grow: then it is there at full size at once, and the size never flickers)
+    clearTimeout(plToolsT); plToolsHide(); if (plSel && PLE.get(plSel)) PLE.get(plSel).classList.remove("sel");
+    if (old){ old.classList.remove("grown"); old.classList.add("quick"); old._soft = now + 190; old._hard = hard; } if (el){ el.classList.add("grown", "quick", "sel"); el._soft = now + 190; el._hard = hard; }
+    plGrownWas = plGrown; plGrown = plSel = id; $("#play").classList.add("reading");
+  }
+  plFanPlace();
 }
+/* It stands still: a card like any other that you tapped. */
+function plTurnEnd(tools){ if (!PLT) return; PLT.pos = null; plFanRest(); plLayout(); if (plGrown) plSharp(plGrown); if (tools){ clearTimeout(plToolsT); plToolsT = setTimeout(plToolsShow, 150); } }
+/* A finger on it while it turns holds it right there. */
+function plTurnCatch(hit){ if (!(flowGo && flowGo.F === PL_ROW)) return false; stopGlide(); return !!hit; }
+const plFanRest = () => { if (!PLT) return; let put = false; const l = PLT.ids.map(id => PLE.get(id)).filter(Boolean); for (const el of l) if (el._t && el._t.r !== el._ir && el.classList.contains("still")){ plPut(el, el._t); put = true; } if (put) $("#plStage").offsetWidth; for (const el of l) el.classList.remove("still"); };
+/* The mouse turns it without a click (the owner's wish): the row goes along with it, so that the card under the mouse is the big one, from the first at the left end to the last at the right end. The wheel goes on by one card; what it moved stays added (PLT.off) until the mouse leaves. */
+const plSkimOn = p => !!PLT && PLT.over > 0 && p.y > PG.hand.y + 4 && p.x < PG.hand.x + PG.hand.w;
+const plSkimAt = x => { const g = PG, h = g.hand; return (x - h.x - 12 - g.hw / 2) / (h.w - 24 - g.hw) * (PLT.ids.length - 1); };
+let plSkimRaf = 0;
+function plSkim(x, step){
+  const n = PLT.ids.length - 1, at = PLT.pos != null ? PLT.pos : PLT.x / PLT.over * n; if (x == null){ PLT.want = plClamp(0, Math.round(PLT.want != null ? PLT.want : plGrown ? PLT.fi : at) + step, n); if (PLT.mx != null) PLT.off = PLT.want - plSkimAt(PLT.mx); } else { PLT.mx = x; PLT.want = plClamp(0, plSkimAt(x) + (PLT.off || 0), n); }
+  if (plSkimRaf || (PLT.pos == null && plGrown === PLT.ids[Math.round(PLT.want)] && Math.abs(PLT.want - at) < .01)) return; let was = performance.now(); if (PLT.pos == null) PLT.pos = at;
+  const go = now => { plSkimRaf = 0; if (!PL_ROW.on() || PLT.pos == null || PLT.want == null) return; const d = PLT.want - PLT.pos, k = REDUCED.matches ? 1 : 1 - Math.exp(-plClamp(0, now - was, 50) / 55); was = now; const end = Math.abs(d) < .03; setPos(PL_ROW, end ? PLT.want : PLT.pos + d * k); plHov = plGrown; if (end) plTurnEnd(true); else plSkimRaf = requestAnimationFrame(go); };
+  plSkimRaf = requestAnimationFrame(go);
+}
+/* The mouse left it, or takes a card: the row stays as it is. */
+function plSkimOff(){ if (plSkimRaf){ cancelAnimationFrame(plSkimRaf); plSkimRaf = 0; if (PLT && PLT.pos != null) plTurnEnd(); } if (PLT) PLT.want = PLT.mx = PLT.off = null; }
 function plTokPlay(id){ const c = plC(id).card, t = PLE.get(id) && PLE.get(id)._t; plSelect(0); plAddToken(c, t); }
 /* ---------------- Any other token ---------------- */
 /* The pile's search: the deck's own tokens, the ones everybody makes, and every other token in Magic while you type (also emblems, dungeons, or a copy of a card). A tap puts it on the table; it stays in the pile for this game, never in the deck. */
