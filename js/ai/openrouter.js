@@ -61,7 +61,7 @@ async function orComeBack(){
   if (!d || d.deleted || !d.commander){ if (AI.key) toast("Connected to OpenRouter"); return; }
   if (S.active !== d.id){ S.active = d.id; save(false); render(); }
   if (b.kind === "chat"){ openAskAI(); if (b.text && $("#chText")) $("#chText").value = b.text; }
-  else { await artLoad(); const s = ART.get(b.id), spot = s ? artSpot(s) : b.spot; if (!spot) return; openDetail(spot, null); await sleep(REDUCED.matches ? 60 : 420); if (!V) return; openArt(true); if (b.text && $("#asText")) $("#asText").value = b.text; }
+  else { await artLoad(); const s = ART.get(b.id), spot = s ? artSpot(s) : b.spot; if (!spot) return; openDetail(spot, null); await sleep(REDUCED.matches ? 60 : 420); if (!V) return; openArt(); if (s && s.typed && $("#asText")) $("#asText").value = s.typed; }
   if (AI.key) toast("Connected to OpenRouter");
 }
 /* The list of picture makers costs nothing and needs no key. A pasted key is tried first (that costs nothing either). */
@@ -70,7 +70,7 @@ async function orConnect(key, sure){
   AI.key = key; AI.text = OR_CHAT[0]; AI.left = null; orLeft(); orPick(UI.aiPic);
   orFetch("images/models", {key}).then(r => r.json()).then(j => {
     orList = (j.data || []).map(m => ({id: String(m.id), name: String(m.name || m.id), can: m.supported_parameters || {}})).filter(m => m.can.input_references && !/vector|-styles|remove-background|panorama|-edit$/.test(m.id));
-    orPick(UI.aiPic); if (!$("#artScrim").hidden && AS){ const p = $("#asPop"); if (!p || p.hidden || document.activeElement !== $("#asModel")) asModels(); }
+    orPick(UI.aiPic); if (AS && V){ const p = $("#asPop"); if (!p || p.hidden || document.activeElement !== $("#asModel")) asModels(); }
   }).catch(() => {});
 }
 function orPick(id){ const ids = orList.map(m => m.id), good = OR_PICS.map(m => m[0]).filter(m => !ids.length || ids.includes(m)); AI.image = id && (ids.length ? ids.includes(id) : /^[\w.-]+\/[\w.:-]+$/.test(id)) ? id : good[0] || ids[0] || OR_PICS[0][0]; }
@@ -89,7 +89,7 @@ const orSpend = c => { if (!(c > 0)) return; AI.spent += c; if (AI.left != null)
    The pieces from artParts: the words become one text that says which picture is which, the pictures go along in that order. */
 async function aiPicture(parts, ratio, size, signal, model){
   const id = model && model.includes("/") ? model : AI.image, pics = [], words = [];
-  for (const p of parts) if (p.inlineData){ pics.push({type: "image_url", image_url: {url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); words.push(`(${p.tag ? p.tag[0].toUpperCase() + p.tag.slice(1) : "That"} is attached image ${pics.length}.)`); } else if (p.text) words.push(p.text);
+  for (const p of parts) if (p.inlineData || p.link){ pics.push({type: "image_url", image_url: {url: p.link || `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); words.push(`(${p.tag ? p.tag[0].toUpperCase() + p.tag.slice(1) : "That"} is attached image ${pics.length}.)`); } else if (p.text) words.push(p.text);
   const base = {model: id, prompt: words.join("\n\n"), ...(pics.length ? {input_references: pics} : {})}, full = {...base};
   if (orCan(id, "aspect_ratio", ratio)) full.aspect_ratio = ratio; if (orCan(id, "resolution", size)) full.resolution = size; if (orCan(id, "quality", "high")) full.quality = "high";
   let r; try { r = await orFetch("images", {signal, pic: true, body: full}); }
@@ -117,7 +117,7 @@ function orMessages(system, contents){
     } else {
       const said = []; for (const p of c.parts){
         if (p.functionResponse){ const f = p.functionResponse, i = open.findIndex(k => f.id ? k.id === f.id : k.function.name === f.name); if (i >= 0) out.push({role: "tool", tool_call_id: open.splice(i, 1)[0].id, content: JSON.stringify(f.response || {})}); }
-        else if (p.inlineData) said.push({type: "image_url", image_url: {url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); else if (p.text) said.push({type: "text", text: p.text});
+        else if (p.link) said.push({type: "image_url", image_url: {url: p.link}}); else if (p.inlineData) said.push({type: "image_url", image_url: {url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`}}); else if (p.text) said.push({type: "text", text: p.text});
       }
       open.splice(0).forEach(k => out.push({role: "tool", tool_call_id: k.id, content: "{}"})); if (said.length) out.push({role: "user", content: said});
     }
@@ -147,8 +147,8 @@ async function aiWords({system, contents, tools, signal, onText}){
 }
 
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-orgo]"); if (!b) return; const form = b.closest("form"), err = form.querySelector(".ai-key-err"), art = b.closest("#artModal");
-  if (art && V && V.dirty){ err.textContent = "Save your change to this card first (close this window, then Save changes). Logging in opens another page."; err.hidden = false; return; }
+  const b = e.target.closest("[data-orgo]"); if (!b) return; const form = b.closest("form"), err = form.querySelector(".ai-key-err"), art = b.closest("#dvAI");
+  if (art && V && V.dirty){ err.textContent = "Save your change to this card first. Logging in opens another page."; err.hidden = false; return; }
   b.disabled = true; err.hidden = true; const s = AS, c = CH;
   try { if (art && s) artSaveNow(s); await orLogin(art && s ? {kind: "art", deck: s.deck, id: s.id, spot: artSpot(s)} : {kind: "chat", deck: c ? c.deck : (cur() || {}).id}); } catch (x){ err.textContent = x.message; err.hidden = false; } setTimeout(() => { b.disabled = false; }, 3000);
 });

@@ -101,45 +101,48 @@
 .dv-edit.dirty{border-color:var(--gold-line);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 3px rgba(217,171,79,.10),inset 0 1px 0 rgba(255,255,255,.05)}
 .dv-edit{container-type:inline-size;container-name:ed}
 /* the head: a small picture of the card that follows along, with name and stats beside it (phones: there the big card scrolls away) */
-.ed-head{position:sticky;top:-1px;z-index:3;display:flex;align-items:flex-start;gap:14px;margin:-14px -16px 0;padding:14px 16px 12px;border-radius:14px 14px 0 0;background:#1b1a22;border-bottom:1px solid var(--line-soft)}
-.ed-side{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.ed-side>div:first-child{display:grid;gap:3px;padding-right:40px}
-.ed-mini{flex:none;width:124px;aspect-ratio:63/88;border-radius:4.6%/3.3%;background:var(--surface-3);box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+.ed-head{position:sticky;top:-1px;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px;margin:-14px -16px 0;padding:14px 16px 12px;border-radius:14px 14px 0 0;background:#1b1a22;border-bottom:1px solid var(--line-soft)}
+.ed-side{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:9px}.ed-tools{display:flex;gap:4px;margin-left:auto;padding-right:38px}.ed-tools .icon-btn{width:36px;height:36px;margin:0}
+.ed-mini{flex:none;width:104px;aspect-ratio:63/88;border-radius:4.6%/3.3%;background:var(--surface-3);box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
 .ed-head .ed-row{gap:4px 10px}.ed-head .ed-row>.ed-lbl{flex:1 0 100%}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 100%}
-@container ed (max-width:230px){.ed-mini{width:58px}.ed-side>div:first-child{padding-right:0}}
+@container ed (max-width:230px){.ed-mini{width:58px}}
 .ed-title{white-space:nowrap}
 .ed-title{font-family:var(--display);font-weight:700;letter-spacing:.08em;color:var(--gold);font-size:14px;text-shadow:0 0 14px rgba(217,171,79,.35)}
 .ed-hint{font-size:12px;color:var(--faint)}.ed-hint:empty{display:none}
 .dv-edit.dirty .ed-hint{color:var(--gold)}
-/* Save is always in sight */
-.ed-foot{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px -16px -14px;padding:10px 16px;border-top:1px solid var(--line-soft);border-radius:0 0 14px 14px;background:#1a1c29}
-.ed-save{display:flex;gap:8px;margin-left:auto}
-.ed-left{display:flex;gap:8px;flex-wrap:wrap}
-.link-btn{border:0;background:none;color:var(--muted);font-size:12.5px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
-.link-btn:hover{color:var(--danger)}
-.save-btn{background:var(--surface-3);color:var(--faint);border-color:var(--line);font-weight:600}
-.save-btn:not(:disabled){background:linear-gradient(180deg,#e6bd62,var(--gold));color:#1b1407;border-color:var(--gold);box-shadow:0 0 18px rgba(217,171,79,.35);animation:glow 2.4s ease-in-out infinite}
+/* the bar at the bottom: what you can do with the one in the middle, always in sight */
+.dv-bar{zoom:var(--uiz);position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 16px;border-top:1px solid var(--line);background:var(--surface)}.dv-bar[hidden]{display:none}.dv-bar .btn{height:42px;justify-content:center;flex:1 1 auto}.dv-bar .icon-btn{width:40px;height:40px;margin:0}
+.new-art .i{color:var(--gold)}.new-art{border-color:var(--gold-line)}
+.save-btn{background:var(--surface-3);color:var(--muted);border-color:var(--line);font-weight:600}.save-btn:disabled{opacity:1}
+.save-btn:not(:disabled){background:linear-gradient(180deg,#e6bd62,var(--gold));color:#1b1407;border-color:var(--gold)}
 .save-btn:not(:disabled):hover{filter:brightness(1.08)}
-@keyframes glow{50%{box-shadow:0 0 26px rgba(217,171,79,.55)}}
+/* working on one of yours: only that, no prices and no search for printings */
+#detailModal.mine :is(.dv-info,.art-find),#detailModal.rebase .dv-info{display:none}#detailModal.mine .dv-box .modal-head{padding-bottom:0;border-bottom:0}.fl-over.wait{visibility:hidden}
+.ed-say{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}.ed-say b{color:var(--fg)}.ed-say.bad{color:var(--danger)}
+.ed-tabs.seg{display:flex;flex:0 1 auto}.dv-edit .ed-tabs.seg{flex-wrap:nowrap}.ed-tabs.seg button{flex:1;font-size:13.5px}.dv-edit .ed-kinds.seg{display:flex;flex-wrap:nowrap}.dv-edit .ed-kinds.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 4px;min-width:0}
+.ed-from{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--muted)}.ed-from span{flex:1 1 150px;min-width:0}.ed-from b{color:var(--fg);font-weight:600}.ed-src .btn{flex:1 1 auto;justify-content:center;height:36px}
+/* one that isn't ready yet: an empty card with what is going on */
+.fl-wait{position:absolute;inset:0;border-radius:4.6%/3.3%;display:grid;place-items:center;background:#1a1d2b;outline:1.5px dashed var(--gold-line);outline-offset:-2px}.fl-wait[hidden]{display:none}.fl-wait .ai-spin{width:16%;height:auto;aspect-ratio:1}.fl-wait b{font-size:42px;font-weight:500;color:var(--danger)}
 /* narrow (big interface on a phone): the label goes above its buttons */
 .ed-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .ed-row>.ed-lbl{flex:0 0 auto;min-width:72px;white-space:nowrap}.ed-row>:not(.ed-lbl){flex:1 1 170px;min-width:0}
-.dv-edit .btn{white-space:normal;max-width:100%}:is(.dv-edit,.as-edit) .seg{flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;height:auto}:is(.dv-edit,.as-edit) .seg button{flex:1 1 auto;min-height:32px}
+.dv-edit .btn{white-space:normal;max-width:100%}.dv-edit .seg{flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%;height:auto}.dv-edit .seg button{flex:1 1 auto;min-height:32px}
 .ed-lbl{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:600}
 .ed-lbl svg.i{width:14px;height:14px}
 .ed-field{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:0 4px 0 10px;min-width:0}
 .ed-field:focus-within{border-color:var(--gold-line)}
 .ed-field input{flex:1;min-width:0;background:none;border:0;outline:none;padding:8px 0;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:14px}
 .ed-field input::placeholder{color:var(--faint);font-weight:400}
-.ed-field .x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px}
+.ed-field input:placeholder-shown+.x{visibility:hidden}.ed-field .x{min-width:28px;min-height:28px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px}
 .ed-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
 .ed-btns input[type=range]{flex:1;min-width:90px;accent-color:var(--gold)}
 .ed-row.ed-wide>.ed-lbl{flex:1 0 100%}.ed-row:is(.ed-wide,.ed-all)>:not(.ed-lbl){flex:1 1 100%}
-:is(.dv-edit,.as-edit) .ed-wide .seg{flex:1 1 200px}:is(.dv-edit,.as-edit) .ed-wide .seg button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:6px 7px}
+.dv-edit .ed-wide .seg{flex:1 1 200px}.dv-edit .ed-wide .seg button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:6px 7px}
 @media (hover:none){.ed-zoom{display:none}}
 .ed-vers{border-top:1px solid var(--line-soft);padding-top:12px}
 .look-size .pm{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:17px;line-height:1}.look-size .pm:disabled{opacity:.35}.look-size output{min-width:84px;text-align:center;font-size:13px;font-weight:600}
 .look-own{width:34px;height:34px;border-radius:50%;overflow:hidden;border:1px solid var(--line);flex:none;cursor:pointer;background:conic-gradient(#d95f4f,#d9ab4f,#6fae72,#6fb0dc,#8d6bc4,#d95f4f)}.look-own input{width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer}.look-own.on{outline:2px solid var(--gold);outline-offset:2px}.look-own.on input{opacity:1;transform:scale(1.6)}
-:is(#lookT,#asLookT){flex:1 1 100%;min-width:0;width:100%;resize:vertical;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);padding:9px 11px;font:15px/1.45 Georgia,"Times New Roman",serif;outline:none}:is(#lookT,#asLookT):focus{border-color:var(--gold-line)}
+#lookT{flex:1 1 100%;min-width:0;width:100%;resize:vertical;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);padding:9px 11px;font:15px/1.45 Georgia,"Times New Roman",serif;outline:none}#lookT:focus{border-color:var(--gold-line)}
 .look-tip{flex:1 1 150px;font-size:12px}
 
 .art-sec{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--line-soft)}
@@ -160,13 +163,12 @@
   #detailModal .dv-scroll{display:grid;grid-template-columns:minmax(0,1fr) clamp(min(400px,48%),33%,540px);grid-template-rows:minmax(0,1fr) auto;height:100%;overflow:hidden}
   #detailModal .flow{grid-column:1;grid-row:1;height:100%!important;min-height:0}
   #detailModal .flow-foot{grid-column:1;grid-row:2;border-bottom:0!important}
-  #detailModal .dv-box{grid-column:2;grid-row:1/3;overflow-y:auto;min-height:0;border-left:1px solid var(--line)}
+  #detailModal .dv-box{grid-column:2;grid-row:1/3;overflow-y:auto;min-height:0;border-left:1px solid var(--line);display:flex;flex-direction:column}#detailModal .dv-box>*{flex:none}#detailModal .dv-bar{margin-top:auto}
   #detailModal .dv-body{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 16px 16px}
   #detailModal .dv-box .modal-head{padding-right:56px}
   #detailModal .dv-box .art-find{order:3;width:100%;margin-left:0}
   /* the big card is right there: no small one */
-  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}.ed-side>div:first-child{padding-right:0}
+  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}.ed-tools{padding-right:0}
   .ed-head .ed-row{gap:8px 10px}.ed-head .ed-row>.ed-lbl{flex:0 0 auto}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 170px}
 }
-@media (max-height:500px){.dv-edit:not(.dirty) .ed-foot{position:static}}
 @media (min-width:821px) and (min-height:501px){#detailScrim>#detailModal{height:min(calc(100% - min(4vh,32px)),1000px)}}

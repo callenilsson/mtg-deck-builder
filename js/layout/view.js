@@ -1,5 +1,5 @@
 "use strict";
-/* Which sides show (card pool, both, or deck: the hidden one takes no room at all): the same switch at the bottom left on every screen, in the commander panel,
+/* Which sides show (pool, both, or deck: the hidden one takes no room at all): the same switch at the bottom left on every screen, in the commander panel,
    its rail, or the bar at the bottom (the dock). */
 const viewNow = () => UI.view === "pool" || UI.view === "deck" ? UI.view : "both";
 const zoneHidden = z => viewNow() === (z === "deck" ? "pool" : "deck");
@@ -17,7 +17,7 @@ function restoreSpot(z){
   if (!el){ sc.scrollTop = 0; return; }
   sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - at.off;
 }
-/* Show the card pool ("pool"), the deck ("deck") or both. The cards that stay glide to their new places, the side that comes back
+/* Show the pool ("pool"), the deck ("deck") or both. The cards that stay glide to their new places, the side that comes back
    fades in. One side alone and both sides each remember their own card size. */
 function setView(v){
   const was = viewNow(); if (v === was) return;
@@ -60,7 +60,7 @@ function flyAway(z, from){
    (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Play, Simulate, Stats, Print and AI are in it on phones too. */
 /* The same little picture for "what you see" everywhere (the owner's wish): both sides, the hidden one pale. Beside each other here; one above the other (rows) in Play. */
 const VIEW_ICO = (a, b, rows) => { const side = (on, at) => `<rect ${rows ? `x="4" y="${at}" width="16" height="7"` : `x="${at}" y="4" width="7" height="16"`} rx="2" ${on ? 'fill="currentColor"' : 'opacity=".45"'}/>`; return `<svg class="i" viewBox="0 0 24 24">${side(a, 3.5)}${side(b, 13.5)}</svg>`; };
-const VIEW_SEG = [["pool", "Pool", "Only the card pool", 1, 0], ["both", "Both", "Card pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
+const VIEW_SEG = [["pool", "Pool", "Only the pool", 1, 0], ["both", "Both", "Pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
 const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview="${k}" title="${tip}" aria-label="${tip}">${VIEW_ICO(a, b)}<span>${t}</span></button>`).join("");
 $("#viewSeg").innerHTML = segHTML();
 function renderDock(d){

@@ -46,7 +46,7 @@ function renderAddShell(){
     loadGameChangers();
     top = `<div class="searchrow"><div class="search">${I.search}<input id="addQ" type="search" placeholder="Search name or rules text. Creature types: t:squirrel" autocomplete="off"><button class="clear" id="clearQ" title="Clear search, back to EDHREC picks" hidden>${I.close}</button></div>
       <label class="toggle" title="Only show cards your commander allows when searching"><input type="checkbox" id="onlyColors" ${A.colors ? "checked" : ""}>Only ${pipsHTML(deckCI(d))}</label>
-      <label class="toggle" title="Leave out the cards that are already in your deck or card pool"><input type="checkbox" id="hideMine" ${UI.hideMine ? "checked" : ""}>Hide cards I have</label></div>
+      <label class="toggle" title="Leave out the cards that are already in your deck or pool"><input type="checkbox" id="hideMine" ${UI.hideMine ? "checked" : ""}>Hide cards I have</label></div>
       <div class="chips" id="chips">${chips}</div>
       <div class="basis" id="basis"></div>`;
   }
@@ -62,7 +62,7 @@ function sortedResults(){
 }
 function renderAddBody(){
   const d = cur();
-  if (A.mode === "token") $("#basis").innerHTML = A.q.trim() ? `Tokens matching <b>“${esc(A.q.trim())}”</b>. Clear the search to see the ones your cards make.` : `Tokens made by the cards in your <b>${A.side === "deck" ? "deck" : "card pool"}</b>.`;
+  if (A.mode === "token") $("#basis").innerHTML = A.q.trim() ? `Tokens matching <b>“${esc(A.q.trim())}”</b>. Clear the search to see the ones your cards make.` : `Tokens made by the cards in your <b>${A.side === "deck" ? "deck" : "pool"}</b>.`;
   if (A.mode === "cards"){
     const foc = d.cards.filter(c => c.focus).map(c => esc(c.card.name));
     $("#basis").innerHTML = A.q.trim()
@@ -85,7 +85,7 @@ function renderAddBody(){
     const all = A.results.filter(hl.test).length;
     body = `<div class="notice">${all ? `You already have all ${all} of EDHREC’s ${hl.chip.toLowerCase()} for this deck in your deck or pool.` : hl.k === "gc" ? "None of the EDHREC picks for this deck are Game Changers. Nice for a casual table." : `EDHREC has no ${hl.chip.toLowerCase()} for this deck right now.`}</div>`;
   }
-  else if (!visible.length) body = `<div class="notice">${A.mode === "token" && !A.q.trim() ? `The cards in your ${A.side === "deck" ? "deck" : "card pool"} don’t make tokens. You can search for any token above.` : A.q.trim() || A.mode !== "cards" ? "No cards match that search." : `EDHREC has no more ${PLURAL[A.bucket].toLowerCase()} to suggest for this deck. Try searching above.`}</div>`;
+  else if (!visible.length) body = `<div class="notice">${A.mode === "token" && !A.q.trim() ? `The cards in your ${A.side === "deck" ? "deck" : "pool"} don’t make tokens. You can search for any token above.` : A.q.trim() || A.mode !== "cards" ? "No cards match that search." : `EDHREC has no more ${PLURAL[A.bucket].toLowerCase()} to suggest for this deck. Try searching above.`}</div>`;
   else if (A.q.trim() && A.mode !== "token" && (A.near || visible.some(r => r.out))){
     // what your colors or the chosen type leave out, in its own part: first when only there the name fits
     const q = A.q.trim(), inn = visible.filter(r => !r.out), out = visible.filter(r => r.out), best = l => Math.min(9, ...l.map(r => nameRank(r.card, q))), part = l => l.length ? `<div class="results">${l.map(r => resultHTML(r)).join("")}</div>` : "";
@@ -150,7 +150,7 @@ function resultHTML(r){
     // a card you have: the gold button steps back, you can still add another
     const main = z => (A.side === "deck") === (z === "deck") && (!have || canMulti(c)) ? "primary" : "", more = have && !canMulti(c) ? "Add another to the " : "Add to the ";
     acts = have && have.cmd ? `<button class="btn done" disabled>Your commander</button>`
-      : `<button class="btn ${main("options")}" data-addto="options" data-i="${i}" title="${more}card pool">+ Pool</button><button class="btn ${main("deck")}" data-addto="deck" data-i="${i}" title="${more}deck">+ Deck</button>`;
+      : `<button class="btn ${main("options")}" data-addto="options" data-i="${i}" title="${more}pool">+ Pool</button><button class="btn ${main("deck")}" data-addto="deck" data-i="${i}" title="${more}deck">+ Deck</button>`;
     if (canMulti(c)) meta = "Tap the picture for other artworks";
   }
   const ours = canMulti(c) ? null : artFor(c)[0];          // the art it will have when you add it

@@ -103,7 +103,7 @@ $("#addModal").addEventListener("click", e => {
 /* "Swamp added to deck", and how many you have now when it's more than one (with a quiet note when Commander allows only one). */
 function addedText(card, zone, extra = ""){
   const h = haveOf(card), n = h ? h.deck + h.pool : 1;
-  return `${card.name} added to ${zone === "deck" ? "deck" : "card pool"}${extra}${n < 2 ? "" : canMulti(card) ? ` · ${n} in all` : ` · you now have ${n} (Commander allows one)`}`;
+  return `${card.name} added to ${zone === "deck" ? "deck" : "pool"}${extra}${n < 2 ? "" : canMulti(card) ? ` · ${n} in all` : ` · you now have ${n} (Commander allows one)`}`;
 }
 function setCommander(card, keep){
   const d = cur(); if (!d || guard(d)) return;

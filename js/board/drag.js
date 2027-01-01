@@ -74,7 +74,7 @@ function adoptShownOrder(zone){
   const rest = d.cards.filter(c => !pos.has(c.uid));
   d.cards = [...d.cards.filter(c => pos.has(c.uid)).sort((a, b) => pos.get(a.uid) - pos.get(b.uid)), ...rest];
   setSort(zone, "manual"); DRAWN[zone] = "manual"; renderPanelTools(d);      // the order shown is the same: it keeps its place
-  toast(`The ${zone === "deck" ? "deck" : "card pool"} is in “Your order” now, so you can arrange the cards`);
+  toast(`The ${zone === "deck" ? "deck" : "pool"} is in “Your order” now, so you can arrange the cards`);
 }
 function clearMarks(){
   document.querySelectorAll(".ins-before,.ins-after,.ins-top,.ins-bottom,.target,.drop-target,.drop-denied").forEach(el => el.classList.remove("ins-before","ins-after","ins-top","ins-bottom","target","drop-target","drop-denied"));
@@ -108,7 +108,7 @@ function hitTest(){
     marks.push([panel, "drop-target"]);
     drag.target = {zone, live: true};
     // "Your order" keeps cards exactly where you drop them, inside their group (locked / not locked). Locked cards can't leave the deck:
-    // over the card pool the card stays put and the pool shows it can't go there.
+    // over the pool the card stays put and the pool shows it can't go there.
     const lk = c.locked && zone === "deck", manual = sortOf(zone) === "manual";
     if (c.locked && zone !== "deck"){ drag.target = null; drag.ghost.classList.add("denied"); return setMarks([[panel, "drop-denied"]]); }
     drag.ghost.classList.remove("denied");

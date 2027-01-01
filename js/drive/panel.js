@@ -73,7 +73,7 @@ function driveForget(){
    still waiting are kept safe as always and go up when the owner lets them in again. It is checked again every few seconds, so access opens the app by itself. */
 function noEntry(why){
   DS.deny = why; if (!DS.loaded) return;
-  writeOutboxNow(); S.decks = {}; DS.loaded = false; DS.known = null; DS.remote = null; DS.rev = null; closeAllViews(); ["#artScrim", "#chatScrim", "#picsScrim", "#statsScrim", "#simScrim"].forEach(s => { $(s).hidden = true; }); AS = CH = null; if (PL) $("#play").hidden = true; render();
+  writeOutboxNow(); S.decks = {}; DS.loaded = false; DS.known = null; DS.remote = null; DS.rev = null; closeAllViews(); ["#chatScrim", "#picsScrim", "#statsScrim", "#simScrim"].forEach(s => { $(s).hidden = true; }); AS = CH = null; if (PL) $("#play").hidden = true; render();
 }
 function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim", "#decksScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
 function agoText(t){ const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }

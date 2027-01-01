@@ -13,8 +13,8 @@ function requestClose(after, opts = {}){
   if (V.editable) V.dirty = isDirty();
   if (!(V.editable && V.dirty)){ closeDetail(true, opts).then(() => after && after()); return; }
   C = {save: true, after, opts};
-  $("#confirmModal").innerHTML = `<div class="modal-body"><h2>Save your changes?</h2><p>You changed the art, name or power/toughness of <b>${esc(V.card.name)}</b>.</p>
-    <div class="row"><button class="btn" data-c="no">Keep editing</button><button class="btn danger" data-c="discard">Discard</button><button class="btn primary" data-c="save">Save</button></div></div>`;
+  $("#confirmModal").innerHTML = `<div class="modal-body"><h2>${V.selKey !== V.startKey ? "Use this artwork?" : "Save your changes?"}</h2><p>${V.selKey !== V.startKey ? `Another artwork is in the middle now for <b>${esc(V.card.name)}</b>. What you made stays in the row either way.` : `You changed your artwork of <b>${esc(V.card.name)}</b>.`}</p>
+    <div class="row"><button class="btn" data-c="no">Keep editing</button><button class="btn danger" data-c="discard">${V.selKey !== V.startKey ? "Don’t use" : "Discard"}</button><button class="btn primary" data-c="save">${V.selKey !== V.startKey ? "Use it" : "Save"}</button></div></div>`;
   showScrim("#confirmScrim");
   setTimeout(() => $('#confirmModal [data-c="save"]')?.focus(), 30);
 }
@@ -23,7 +23,7 @@ async function closeDetail(discard, opts = {}){
   if (v && v.flyAnim) v.flyAnim.cancel();
   if (v && !discard && v.rebase){ V = v; finishRebase(); }
   const f = opts.anim === false ? null : closeFly(v);
-  stopGlide(); V = null; flowDrag = null; artDrag = null; clearTimeout(flowT); clearTimeout(snapT);
+  stopGlide(); V = null; AS = null; flowDrag = null; artDrag = null; clearTimeout(flowT); clearTimeout(snapT);
   fadeOutDetail(v, opts.instant);
   if (v && !discard && v.editable && v.dirty) await commitView(v);
   if (f) landFly(f, v); else emptySpot(v, false);
@@ -41,12 +41,12 @@ async function saveInPlace(){
   if (V !== v) return;
   if ((v.rev || 0) !== rev){ renderDetailParts(); return; }
   v.dirty = false; v.custChanged = false; v.removed = false; v.custsRemoved = false; v.startKey = v.selKey;
-  renderDetailParts();
+  renderFlow(); renderDetailParts();
 }
 /* Save: the card in the middle becomes the one the deck uses; every version is stored with it. */
 const viewCust = (v, cid) => { const c = viewTarget(v); return c && custList(c).find(k => k.cid === cid); };
 async function buildCust(v, s){
-  let key = s.custKey;
+  let key = s.custKey; if (s.draft && !s.user) s.user = await loadImage(await picGet(s.draft));
   if (s.userKey && !s.user && (s.changed || !key)){ await needPics([s.userKey]); if (!IMG.has(s.userKey)) throw new Error("picture not here"); }
   if (s.changed || !key){
     let base = v.cid === s.cid && v.base && v.baseFor === (s.legacy && s.legacyKey ? "legacy:" + s.legacyKey : s.custBase.id) ? v.base : null;
@@ -82,10 +82,10 @@ async function buildViewCard(v){
   const keepV = V; V = v;
   try {
     stashCust();
-    const custs = [], e = entries()[v.fi]; for (const s of v.custs) if (!s.lent || s.changed || (e && e.t === "c" && e.cid === s.cid)) custs.push(await buildCust(v, s));
+    const custs = [], e = entries().find(x => entryKey(x) === v.selKey) || entries()[v.fi]; for (const s of v.custs) if (!isBlank(s) && (!(s.lent || s.draft) || s.changed || (e && e.t === "c" && e.cid === s.cid))) custs.push(await buildCust(v, s));          // (what was only drawn or lent stays where it is)
     const chosen = e && e.t === "c" ? custs.find(c => c.cid === e.cid) : null;
-    const baseOf = chosen ? v.custs.find(s => s.cid === chosen.cid).custBase : (e && e.t === "p" ? e.p : v.card);
-    ownPics(v, chosen);
+    const blank = e && e.t === "c" && !chosen ? v.custs.find(s => s.cid === e.cid) : null, baseOf = chosen ? v.custs.find(s => s.cid === chosen.cid).custBase : blank ? blank.custBase : (e && e.t === "p" ? e.p : v.card);
+    ownPics(v, chosen); for (const c of custs) draftSaved(v.custs.find(s => s.cid === c.cid), c, c === chosen); if (custs.length && !chosen){ const a = ART.get(artKey(cur().id, v.card.name)); if (a && a.vers.some(k => k.used)) artUsed(a, null); }
     const ch = (viewTarget(v) || {}).cheap || CHEAP_MEM[baseOf.name];
     return {card: {...plainPrint(baseOf), ...(ch && usesCheapest(baseOf) ? {cheap: ch} : {}), ...(chosen ? {custom: {key: chosen.key, name: chosen.name || null, cid: chosen.cid, ...(chosen.pt ? {pt: chosen.pt} : {})}} : {}), ...(custs.length ? {custs} : {})}, custs, chosen};
   } catch { toast("Couldn’t build your custom card (an image didn’t load). Try again."); return null; }
@@ -108,6 +108,7 @@ async function commitView(v){
     if (v.cid){ const s = v.custs.find(x => x.cid === v.cid); if (s){ v.custKey = s.custKey; v.userKey = s.userKey; v.legacy = s.legacy; v.legacyKey = s.legacyKey; } }
     setTimeout(() => { const used = usedImageKeys(); for (const k of before) if (!used.has(k)){ IMG.delete(k); idb.del(k); } }, 0);
     touch(d); renderAll(); refreshPrices(d);
-    if (V === keepV) renderFlow(); toast(card.custom ? `Saved · using your version${custs.length > 1 ? " " + (custs.findIndex(c => c.cid === chosen.cid) + 1) : ""}` : custs.length ? `Saved · using the official card (your ${custs.length > 1 ? custs.length + " versions are" : "version is"} kept)` : "Card updated");
+    if (AS && v.drop) for (const id of v.drop.splice(0)){ const a = verOf(AS, id); if (a) artDrop(AS, a); }
+    if (V === keepV) renderFlow(); toast(card.custom ? "Saved. Your artwork is on the card" : "Saved. The official card is used");
   } finally { V = keepV; }
 }

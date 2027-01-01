@@ -16,7 +16,9 @@ async function loadBase(){
   } catch (e){ if (V && V.token === tok) toast(e.message); }
 }
 async function loadUserArt(){
-  if (!V || V.user || !V.userKey) return;
+  if (!V || V.user) return; const dv = !V.userKey && draftNow();
+  if (dv){ if (dv.state !== "ok") return; const w = V, cid = V.cid; try { const im = await loadImage(await picGet(dv.id)); if (V === w && V.cid === cid && !V.user){ V.user = im; drawArt(); updateOverlay(); renderDetailParts(); } } catch { if (V === w && V.cid === cid) toast("That picture can’t be loaded right now"); } return; }
+  if (!V.userKey) return;
   const tok = V.token, cid = V.cid; if (!IMG.has(V.userKey)){ await needPics([V.userKey]); if (!V || V.token !== tok || V.cid !== cid || V.user || !IMG.get(V.userKey)) return; }
   try { const im = await loadImage(IMG.get(V.userKey)); if (V && V.token === tok && V.cid === cid){ V.user = im; drawArt(); updateOverlay(); renderDetailParts(); } } catch {}
 }

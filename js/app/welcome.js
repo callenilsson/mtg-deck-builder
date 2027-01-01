@@ -26,7 +26,7 @@ function renderWelcome(){
     <ol class="steps">
       <li>Pick a commander, and a partner if it has one. EDHREC’s data for them powers every recommendation.</li>
       <li>Tap a card-with-plus tile in any type box to see EDHREC’s top picks for that type, or search any card.</li>
-      <li>Double-click a card, drag it, or press its arrow to move it between your card pool and your deck.</li>
+      <li>Double-click a card, drag it, or press its arrow to move it between your pool and your deck.</li>
       <li>Click a card to read it, swipe through every artwork, rename it or give it your own art.</li>
       <li>Lock final picks and preview a print-ready PDF of proxies when you reach 100.</li>
     </ol></div>`;

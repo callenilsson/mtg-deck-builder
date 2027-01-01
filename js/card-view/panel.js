@@ -22,7 +22,7 @@ function renderDetail(){
       <div class="dv-box">
         <div class="modal-head"><h2>${esc(c.name)}</h2>
           <label class="art-find" title="Show only artworks whose set name, set code, artist or year match">${I.search}<span class="af-lbl">Find art</span><input id="artQ" type="search" placeholder="set, artist or year" autocomplete="off" value="${esc(V.artQ || "")}"></label></div>
-        <div class="dv-body"><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div></div>
+        <div class="dv-body"><div class="dv-info" id="dvInfo"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Let AI paint it" hidden></section></div><div class="dv-bar" id="dvBar"></div>
       </div>
     </div>`;
   renderFlow(); renderDetailParts(); drawArt();
@@ -71,37 +71,38 @@ function renderDetailParts(){
     else if (A.mode === "commander" || A.mode === "partner") acts = `<button class="btn primary" data-d="pick">${A.mode === "partner" ? "Choose as partner" : "Choose as commander"}</button>`;
     else {
       const h = haveOf(c);
-      acts = h && h.cmd ? `<span class="note">Your commander</span>` : `<button class="btn ${A.side === "deck" ? "" : "primary"}" data-d="addPool" title="Adds it with the artwork shown above">+ Card pool</button><button class="btn ${A.side === "deck" ? "primary" : ""}" data-d="addDeck" title="Adds it with the artwork shown above">+ Deck</button>${h ? `<span class="note have-note">✓ You have ${h.deck ? `${h.deck} in the deck` : ""}${h.deck && h.pool ? " and " : ""}${h.pool ? `${h.pool} in the card pool` : ""}</span>` : ""}`;
+      acts = h && h.cmd ? `<span class="note">Your commander</span>` : `<button class="btn ${A.side === "deck" ? "" : "primary"}" data-d="addPool" title="Adds it with the artwork shown above">+ Pool</button><button class="btn ${A.side === "deck" ? "primary" : ""}" data-d="addDeck" title="Adds it with the artwork shown above">+ Deck</button>${h ? `<span class="note have-note">✓ You have ${h.deck ? `${h.deck} in the deck` : ""}${h.deck && h.pool ? " and " : ""}${h.pool ? `${h.pool} in the pool` : ""}</span>` : ""}`;
     }
   }
-  let edit = "";
-  if (V.editable){
-    const hint = V.rebase ? "Swipe to pick the card under this version" : centerIsCustom() && lentOf(slotOf(V.cid)) ? `From ${esc(custFrom(lentOf(slotOf(V.cid)).d))}. ${V.kind === "add" ? "Change" : "Save to use it here, or change"} what you like: that deck stays as it is` : V.dirty ? "Unsaved changes" : centerIsCustom() ? `Editing your version${ownCusts(V).length > 1 ? " " + custNumber(V.cid) : ""}` : V.custs.length ? "Swipe to the art made for this card, or edit this one to make a new version" : "";
-    edit = `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
-      <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div><span class="ed-title">✦ Customize</span><span class="ed-hint">${hint}</span></div>
-      <div class="ed-row"><span class="ed-lbl">${I.pencil}Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card">${V.name ? `<button class="x" id="nameClear" title="Use the real name">×</button>` : ""}</span></div>
-      ${c.pt ? `<div class="ed-row"><span class="ed-lbl"><svg class="i" viewBox="0 0 24 24"><path d="M14 3h7v7L10 21l-7-7z"/><path d="M7 17l-4 4"/></svg>P/T</span><span class="ed-field ed-pt"><input id="artPT2" maxlength="7" autocomplete="off" spellcheck="false" placeholder="${esc(c.pt)}" value="${esc(V.pt)}" aria-label="Power/toughness on the card">${V.pt ? `<button class="x" id="ptClear" title="Use the real power/toughness">×</button>` : ""}</span></div>` : ""}
-      </div></div>
-      <div class="ed-row"><span class="ed-lbl">${I.brush}Art</span><div class="ed-btns">
-        <button class="btn sm on" id="artAI" title="Make new art with AI: talk about it, change this card's art, use your own photos, and go back and forth between versions">${artBtnHTML()}</button>
-        <button class="btn sm" id="artUpload" title="Use any picture: a photo, a drawing, AI-made art. You can also drop a picture file on the card, or paste one with Ctrl + V.">${I.upload}Upload</button>
-        <button class="btn sm" id="artMine" title="Use one of the pictures you made or uploaded before, also from other cards">${I.decks}My pictures</button>
-        </div></div>
-      ${V.user ? `<div class="ed-row ed-wide"><span class="ed-lbl">Covers</span><div class="ed-btns">
-        <div class="seg">${[["frame", "Art window", "Only the picture window; the card's real frame and text stay. Drag the gold corners to fit the window"], ["full", "Full art", "Your picture covers the whole card; the app writes the real name, cost, type and rules text on it"], ["whole", "Finished", "Your picture is a whole card already. A name or power/toughness you type is written over the one in the picture"]].map(([m, l, t]) => `<button data-mode="${m}" class="${V.mode === m ? "on" : ""}" title="${t}">${l}</button>`).join("")}</div>
-        <button class="icon-btn" id="artDrop" title="Take your picture off the card" aria-label="Remove picture">${I.trash}</button></div></div>
-      <div class="ed-row ed-zoom"><span class="ed-lbl">Zoom</span><div class="ed-btns"><input type="range" id="artZoom" min="1" max="6" step="0.01" value="${V.zoom}" aria-label="Zoom" title="Zoom. On the card: pinch with two fingers, or use the scroll wheel"></div></div>
-      ${V.mode === "full" ? `<div class="ed-row"><span class="ed-lbl">See-through</span><div class="ed-btns"><input type="range" id="lookA" min="0" max="100" step="1" value="${lookPct(V.look)}" aria-label="How see-through the text boxes are" title="Left: solid boxes. Right: no boxes, only the text"></div></div>` : ""}
-      <p class="ed-tip">Drag the picture on the card to move it, ${HOVER.matches ? "scroll" : "pinch"} to zoom, double-${HOVER.matches ? "click" : "tap"} to reset.</p>` : ""}
-      ${V.user && V.mode === "full" ? lookHTML(V.look, frontOf(V.custBase || V.card).text, "look") : ""}
-      ${V.hasCust ? `<div class="ed-row ed-all ed-vers"><div class="ed-btns">${V.rebase
-          ? `<span class="note">Swipe above to the card you want under it, then</span><button class="btn sm primary" id="rebaseDone">Done</button>`
-          : `<button class="btn sm" id="custNew" title="Make another version, starting as a copy of this one">${I.copy}New version</button><button class="btn sm" id="rebaseStart" title="Keep your customization and swipe to put it on another printing. Now on: ${esc(V.custBase.set || "this printing")}">${I.swap}Change base card</button>${V.cid && !(slotOf(V.cid) || {}).lent ? `<button class="btn sm danger" id="custRemove" title="Delete this customized version">${I.trash}Remove version</button>` : ""}`}</div></div>` : ""}
-      <input type="file" id="artFile" accept="image/*" hidden>
-      <div class="ed-foot">
-        <span class="ed-save">${V.kind === "add" ? `<span class="note" title="Your edits come along when you add the card">Kept when you add it</span>` : `<button class="btn sm save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>Save changes</button>`}</span></div></div>`;
-  }
-  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${edit}`; drawMini();
+  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${V.editable ? editHTML() : ""}`; $("#dvBar").innerHTML = V.editable ? barHTML() : ""; $("#dvBar").hidden = !V.editable; $("#detailModal").classList.toggle("mine", V.editable && !V.rebase && mineNow()); $("#detailModal").classList.toggle("rebase", !!V.rebase); drawMini(); asUpdate(); if (!AS) asBox();
+}
+/* What you can change on your own artwork, in two parts: its picture (and the AI under it: studio.js) and the text. A printing or somebody else's stays as it is: only the bar at the bottom then. */
+const MODES = [["frame", "Art window", "The picture fills the art window. The card’s own frame and text stay."], ["full", "Full art", "The picture covers the whole card, and the app writes the text on it. You can change that under Text."], ["whole", "Whole card", "The picture is a whole card already, with its own frame and text."]];
+const edTools = ready => `<div class="ed-tools">${ready ? `<button class="icon-btn" id="artDown" title="Download the card as a picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" id="custRemove" title="Throw this artwork away" aria-label="Throw away">${I.trash}</button></div>`;
+function editHTML(){
+  const c = V.card, mine = mineNow(), x = centerIsCustom() && lentOf(slotOf(V.cid)), v = draftNow();
+  if (V.rebase) return `<div class="dv-edit"><p class="ed-say"><b>Swipe through the row.</b> Your picture stays, the card around it changes: its frame, text and language. Press Done on the one you like.</p></div>`;
+  if (!mine) return `<p class="ed-say">${x ? `Made for ${esc(custFrom(x.d))}. Use it as it is, or make your own from it.` : V.custs.length ? "Use this one, swipe to one of yours, or make a new one from it." : "Want it to look different? Make a new artwork from this one. This one stays as it is."}</p>`;
+  if (v && v.state !== "ok") return `<div class="dv-edit"><p class="ed-say${v.state === "err" ? " bad" : ""}">${v.state === "err" ? esc(v.err) : `Being painted: “${esc(aiShort(v.ask))}”. You can close this and go on with your deck meanwhile.`}</p><div class="ed-btns">${v.state === "err" ? `<button class="btn sm" id="artAgain">Try again</button>` : ""}<button class="btn sm" id="custRemove">${v.state === "err" ? "Remove" : "Stop"}</button></div></div>`;
+  const tab = V.tab === "text" ? "text" : "pic", full = V.mode === "full", pic = V.user || V.userKey || (slotOf(V.cid) || {}).draft;
+  return `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
+    <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div class="ed-tabs seg" role="tablist">${[["pic", "Picture"], ["text", "Text"]].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>${edTools(!blankNow())}</div></div>
+    ${tab === "pic" ? `<div class="ed-kinds seg" role="group" aria-label="What the picture covers">${MODES.map(([m, l, t]) => `<button data-mode="${m}" class="${V.mode === m ? "on" : ""}" title="${t}"><i class="kd kd-${m}"></i>${l}</button>`).join("")}</div>
+      <p class="ed-say">${MODES.find(m => m[0] === V.mode)[2]}${V.mode === "whole" && !pic ? " Upload one, or let the AI make it (it can misspell)." : ""}</p>
+      ${V.mode === "frame" && V.prints.length > 1 ? `<div class="ed-from"><span>Frame and text from <b>${esc(V.custBase.set || "this printing")}</b></span><button class="btn sm" id="rebaseStart" title="Keep your picture and choose another printing around it">Change</button></div>` : ""}
+      <div class="ed-btns ed-src"><button class="btn sm" id="artUpload" title="A photo, a drawing, any picture. You can also drop a file on the card, or paste one with Ctrl + V.">${I.upload}Upload a picture</button><button class="btn sm" id="artMine" title="Pictures you made or uploaded before, also for other cards">${I.decks}My pictures</button></div>
+      ${V.user ? `<div class="ed-row ed-zoom"><span class="ed-lbl">Zoom</span><div class="ed-btns"><input type="range" id="artZoom" min="1" max="6" step="0.01" value="${V.zoom}" aria-label="Zoom"></div></div><p class="ed-tip">Drag the picture on the card to move it, ${HOVER.matches ? "scroll" : "pinch"} to zoom.</p>` : ""}`
+    : `<div class="ed-row"><span class="ed-lbl">Name</span><span class="ed-field"><input id="artName2" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" aria-label="Name on the card"><button class="x" id="nameClear" title="Use the real name" aria-label="Use the real name">×</button></span></div>
+      ${c.pt ? `<div class="ed-row"><span class="ed-lbl">Stats</span><span class="ed-field ed-pt"><input id="artPT2" maxlength="7" autocomplete="off" spellcheck="false" placeholder="${esc(c.pt)}" value="${esc(V.pt)}" aria-label="Power/toughness on the card"><button class="x" id="ptClear" title="Use the real power/toughness" aria-label="Use the real power/toughness">×</button></span></div>` : ""}
+      ${full ? `<div class="ed-row"><span class="ed-lbl">See-through</span><div class="ed-btns"><input type="range" id="lookA" min="0" max="100" step="1" value="${lookPct(V.look)}" aria-label="How see-through the text boxes are" title="Left: solid boxes. Right: no boxes, only the text"></div></div>${lookHTML(V.look, frontOf(V.custBase || V.card).text, "look")}` : `<p class="ed-say">With <b>Full art</b> (under Picture) you can change the boxes and the rules text too.</p>`}`}
+    <input type="file" id="artFile" accept="image/*" hidden></div>`;
+}
+/* The bar at the bottom, always in sight: make a new one from what is in the middle, and use it. */
+function barHTML(){
+  if (V.rebase) return `<span class="gap"></span><button class="btn primary" id="rebaseDone">Done</button>`;
+  const mine = mineNow(), other = V.selKey !== V.startKey, wait = draftWaits(), ready = mine && !wait && !blankNow();
+  return `${!mine || ready ? `<button class="btn${mine ? "" : " new-art"}" id="artNew" title="Makes a new card in the row, starting as this one. This one stays as it is">${I.sparkle}${mine ? "New from this" : "Make new artwork"}</button>` : ""}
+    ${V.kind === "add" ? "" : `<button class="btn save-btn" id="artSave" ${V.dirty ? "" : "disabled"}>${!other && !V.dirty ? "✓ On the card" : other ? "Use this artwork" : "Save changes"}</button>`}`;
 }
 /* For full art, in Customize and in the AI art window (card-text.js; id tells their fields apart): size, color and words of the text the app writes. Everything is automatic until you change it. */
 function lookHTML(look, real, id){

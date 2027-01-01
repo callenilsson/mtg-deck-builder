@@ -11,11 +11,11 @@ const prOf = (s, id) => typeof id === "string" && id.startsWith("p:") ? (s.pr ||
 const prWhole = p => !p.art || !!(p.fullArt && (p.large || p.img)), prThumb = p => sfPic(prWhole(p) ? p.img : p.art) || p.img;
 const printSrc = async p => { try { return await fileUrl(await picJpeg(prWhole(p) ? p.large || p.img : p.art)); } catch { throw aiErr("That artwork couldn’t be loaded. Check your connection and try again."); } };
 /* An extra picture for the AI: its data, and what it is: {t: "photo" | "art", whole, nm}. */
-const refSrc = (s, id) => prOf(s, id) ? printSrc(prOf(s, id)) : String(id).startsWith("c:") ? custArt(id) : picGet(id);
+const refSrc = (s, id) => String(id).startsWith("u:") ? id.slice(2) : prOf(s, id) ? printSrc(prOf(s, id)) : String(id).startsWith("c:") ? custArt(id) : picGet(id);
 const refInfo = (s, id) => { const p = prOf(s, id); if (p) return {t: "art", whole: prWhole(p), nm: `the artwork of this card from ${p.set || "another set"}`}; const x = custOf(id); if (x) return {t: "art", whole: x.k.mode === "whole", nm: `a picture made for ${x.name}`}; for (const k of ART.values()){ const v = verOf(k, id); if (v) return {t: "art", whole: v.kind === "whole", nm: `a picture made for ${k.name.split(" // ")[0]}`}; } return {t: "photo", whole: false, nm: ""}; };
-const refImg = (s, id) => { const p = prOf(s, id); return String(id).startsWith("c:") ? `<img data-cust="${esc(id)}" alt="A picture from another deck">` : p ? `<img src="${esc(prThumb(p))}" alt="Artwork from ${esc(p.set || "another set")}">` : `<img data-pic="${id}" alt="Your picture">`; };
+const refImg = (s, id) => { const p = prOf(s, id); if (String(id).startsWith("u:")) return `<img src="${esc(id.slice(2))}" referrerpolicy="no-referrer" alt="A picture from a link">`; return String(id).startsWith("c:") ? `<img data-cust="${esc(id)}" alt="A picture from another deck">` : p ? `<img src="${esc(prThumb(p))}" alt="Artwork from ${esc(p.set || "another set")}">` : `<img data-pic="${id}" alt="Your picture">`; };
 /* What stands under an added picture. */
-const refName = (s, id) => { const p = prOf(s, id), x = custOf(id); if (p) return p.set || "Artwork"; if (x) return x.name === aiFront(s.name) ? displayName(x.d) : x.name; for (const k of ART.values()){ const v = verOf(k, id); if (v) return k !== s ? aiFront(k.name) === aiFront(s.name) && S.decks[k.deck] ? displayName(S.decks[k.deck]) : aiFront(k.name) : v.mine ? "Uploaded" : `Version ${v.n}`; } return "Photo"; };
+const refName = (s, id) => { const p = prOf(s, id), x = custOf(id); if (String(id).startsWith("u:")) return new URL(id.slice(2)).hostname.replace(/^www\./, ""); if (p) return p.set || "Artwork"; if (x) return x.name === aiFront(s.name) ? displayName(x.d) : x.name; for (const k of ART.values()){ const v = verOf(k, id); if (v) return k !== s ? aiFront(k.name) === aiFront(s.name) && S.decks[k.deck] ? displayName(S.decks[k.deck]) : aiFront(k.name) : v.mine ? "Uploaded" : `Version ${v.n}`; } return "Photo"; };
 const artBusy = s => s.vers.filter(v => v.state === "wait" || v.state === "draw").length;
 function artOf(deck, card){
   const id = artKey(deck, card.name); let s = ART.get(id);
@@ -46,7 +46,7 @@ async function picGet(id){
 function artLoad(){
   return artLoadP || (artLoadP = (async () => {
     aiKeep.old(); for (const id of (await aiKeep.list("art|")) || []){
-      const s = await aiKeep.get(id), now = ART.get(id); if (!s || !Array.isArray(s.vers) || !(s.vers.length || s.msgs.length)) continue; s.vers.forEach(v => { if (v.gid) PDRV.files.set(v.id, v.gid); });
+      const s = await aiKeep.get(id), now = ART.get(id); if (!s || !Array.isArray(s.vers) || !(s.vers.length || s.msgs.length || s.typed)) continue; s.vers.forEach(v => { if (v.gid) PDRV.files.set(v.id, v.gid); });
       for (const v of s.vers) if (v.state === "wait" || v.state === "draw"){ v.state = "err"; v.err = "The app was closed before this one was ready."; }
       if (now){ now.vers.unshift(...s.vers.filter(v => !verOf(now, v.id))); now.msgs.unshift(...s.msgs); now.refs.push(...s.refs.filter(r => !now.refs.includes(r))); if (now.sel === "card") now.sel = s.sel; } else ART.set(id, s);
     }
@@ -109,7 +109,7 @@ async function artParts(s, v){
   for (const id of v.refs || []){
     const p = await refSrc(s, id), f = refInfo(s, id); k++; if (!p) continue;
     say(f.t === "photo" ? `PICTURE ${k}: a photo from the user. What it shows should be recognizable in the new picture, painted in its style (unless the request says to use it differently):` : `PICTURE ${k}: ${f.nm}, an existing artwork. Use its subject, pose, background, colors, light or painting style as the request says; when it doesn't say, blend its look into the new picture.${f.whole ? " It shows a whole card: ignore its frame, text boxes, letters and symbols, only the illustration counts." : ""}`);
-    parts.push({...aiInline(await aiSend(p)), tag: `PICTURE ${k}`});
+    parts.push({...await aiGive(p), tag: `PICTURE ${k}`});
   }
   if (v.talk) say(`WHAT WE TALKED ABOUT (oldest first; the request below counts most):\n${v.talk}`);
   say(`REQUEST: ${v.ask}`); return parts;
@@ -127,21 +127,16 @@ function artShape(kind, card, box){
   return {ratio: all.reduce((a, b) => Math.abs(Math.log(val(b) / r)) < Math.abs(Math.log(val(a) / r)) ? b : a), size: kind === "frame" ? "1K" : "2K"};
 }
 function artReady(s, v){
-  if (AS === s && !$("#artScrim").hidden){ if (s.sel === v.id || !verOf(s, s.sel)) v.isNew = false; return; }
+  if (AS === s && V){ v.isNew = false; return; }
   if (!$("#picsScrim").hidden || (CH && !$("#chatScrim").hidden)) return; if (!AIQ.list.length && AIQ.jobs.size <= 1) toast(`${artNewCount() > 1 ? `${artNewCount()} new pictures are` : `New picture for ${s.name.split(" // ")[0]} is`} ready`);
 }
 const artAll = () => [...ART.values()].flatMap(s => s.vers.map(v => ({s, v}))), artNewCount = () => artAll().filter(x => x.v.isNew).length;
 
 /* ---------- the button on the deck, and AI art in the card view ---------- */
-function artBtnHTML(){
-  const s = V && cur() && ART.get(artKey(cur().id, V.card.name)), n = s ? artBusy(s) : 0, k = s ? s.vers.filter(v => v.isNew).length : 0;
-  return `${I.sparkle}${n ? `Drawing ${n}…` : k ? `AI art · ${k} new` : "AI art"}`;
-}
 function artNews(){
   const n = AIQ.jobs.size + AIQ.list.length, k = artNewCount(), p = $("#aiPill");
   p.hidden = !(n || k); p.classList.toggle("busy", n > 0); p.innerHTML = `${I.sparkle}<span>${n ? `Drawing ${n}` : ""}${n && k ? " · " : ""}${k ? `${k} new` : ""}</span>`;
-  const b = $("#artAI"); if (b && V) b.innerHTML = artBtnHTML();
-  if (!$("#artScrim").hidden) asUpdate(); if (!$("#picsScrim").hidden) picsDraw(); if (!$("#chatScrim").hidden) chPics();
+  if (AS && V) asUpdate(); if (!$("#picsScrim").hidden) picsDraw(); if (!$("#chatScrim").hidden) chPics();
 }
 $("#aiPill").onclick = () => openPics();
 
@@ -235,13 +230,13 @@ $("#picsModal").addEventListener("click", async e => {
   if (a === "use" && !v.used){ b.disabled = true; b.textContent = "Saving…"; await artPutOn(s, v); picsDraw(true); }
 });
 /* Closed without choosing: back to where you came from. */
-function closePics(){ const back = picsFor && picsFor.add; picsFor = null; ART.forEach(s => s.vers.forEach(v => { if (v.isNew){ v.isNew = false; artSave(s); } })); $("#picsScrim").hidden = true; artNews(); if (back && V) openArt(true); }
+function closePics(){ const back = picsFor && picsFor.add; picsFor = null; ART.forEach(s => s.vers.forEach(v => { if (v.isNew){ v.isNew = false; artSave(s); } })); $("#picsScrim").hidden = true; artNews(); if (back && V) asUpdate(); }
 /* From a picture to its card, with the studio open on it. */
 function artGo(s, v){
   const o = artSpot(s); if (!o){ toast(`${s.name} is no longer in that deck`); return; }
   closePics(); if (S.active !== s.deck){ S.active = s.deck; save(false); render(); } if (roDeck(cur())){ guard(); return; }
-  s.sel = v.id; if (V && V.card.name === s.name){ openArt(true); return; }
-  const go = () => { openDetail(o, null); openArt(true); }; if (V) requestClose(go, {anim: false}); else go();
+  if (V && V.card.name === s.name){ openArt(v); return; }
+  const go = () => { openDetail(o, null); openArt(v); }; if (V) requestClose(go, {anim: false}); else go();
 }
 /* Puts a picture on its card without opening it: as a new version of the card, next to the ones it has, and saves it in the deck. */
 let artPutP = Promise.resolve();
@@ -253,11 +248,10 @@ const artPutOn = (s, v) => artPutP = artPutP.then(async () => {
   V = w; w.custs.push({cid, name: v.txt ? v.txt.name : now.name || "", pt: v.txt ? v.txt.pt : now.pt || "", userKey: null, user, baked: v.kind === "whole" && !v.mine ? [v.nm || "", v.pt || ""] : null, mode: v.kind, look: v.kind === "full" ? v.look !== undefined ? v.look : lookStart() : null, zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true}); w.selKey = "c:" + cid; w.fi = entries().findIndex(e => entryKey(e) === w.selKey); V = keep;
   const before = viewTarget(w); await commitView(w); if (viewTarget(w) !== before){ v.cid = cid; artUsed(s, v); }
 }).catch(() => toast("Couldn’t put that picture on the card. Try again."));
-/* On the card that is open in the card view; Save changes keeps it. */
+/* On the card that is open in the card view, and saved. */
 async function artOnOpen(s, v){
-  const src = await picGet(v.id); if (!src || !V) return; if (!$("#picsScrim").hidden) closePics(); await useUserPicture(src, v.kind); if (!V) return; if (v.kind === "full" && v.look !== undefined) V.look = v.look; if (v.txt) Object.assign(V, v.txt); if (v.txt || v.look !== undefined){ updateOverlay(); drawArt(); renderDetailParts(); if ($("#artName")) $("#artName").value = V.name || ""; if ($("#artPT")) $("#artPT").value = V.pt || ""; } if (v.kind === "whole" && !v.mine){ V.baked = [v.nm || "", v.pt || ""]; drawArt(); } if (V.own) delete V.own[V.cid];
-  artUsed(s, v); s.vers.forEach(k => { if (k.cid === V.cid) k.cid = null; }); v.cid = V.cid; if (V.kind === "add"){ toast("On the card. It’s kept when you add the card"); return; }
-  await saveInPlace(); toast("On the card and saved");
+  if (!V) return; if (!$("#picsScrim").hidden) closePics(); if (AS !== s) artJoinView(); if (!AS || !await draftPick(v)){ toast("That picture can’t be loaded right now"); return; }
+  if (V.kind === "add"){ toast("On the card. It’s kept when you add the card"); return; } V.dirty = true; await saveInPlace(); toast("On the card and saved");
 }
 function artUsed(s, v){ s.vers.forEach(k => { if (!!k.used !== (k === v)) picMark(k, k === v); k.used = k === v; }); v.isNew = false; artSave(s); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ aiAwake = null; artPump(); } });

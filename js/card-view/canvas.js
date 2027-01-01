@@ -142,7 +142,7 @@ function drawMini(){
 let snapT, manaDone = false;
 function drawArt(){
   const cv = $("#artCanvas"); if (!cv || !V || !V.base || !V.hasCust) return;
-  if (V.userKey && !V.user) return;            // its picture isn't loaded yet: don't draw (or snapshot) an incomplete version
+  if ((V.userKey || (slotOf(V.cid) || {}).draft) && !V.user) return;            // its picture isn't loaded yet: don't draw (or snapshot) an incomplete version
   if (V.mode === "full" && !manaDone) manaReady().then(() => { manaDone = true; drawArt(); });
   compose(cv.getContext("2d"), true);
   drawMini();
@@ -155,6 +155,6 @@ function drawArt(){
     compose(sm.getContext("2d"), false);
     try { V.snap = sm.toDataURL("image/jpeg", .86); } catch { return; }
     const s = slotOf(V.cid); if (s) s.snap = V.snap;
-    setFlImg($(`#flowStage .custom-entry[data-cid="${V.cid}"]`), V.snap);
+    setFlImg($(`#flowStage .custom-entry[data-cid="${V.cid}"]`), V.snap); if (AS && $("#asRefs")) asGets(AS);
   }, 160);
 }

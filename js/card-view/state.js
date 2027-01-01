@@ -97,16 +97,15 @@ function syncSel(){
   V.drawCard = V.rebase ? V.card : V.custBase;
 }
 const centerIsCustom = () => !!(V && !V.rebase && String(V.selKey).startsWith("c:"));
-const custNumber = cid => ownCusts(V).findIndex(s => s.cid === cid) + 1;
-/* What a version is called: yours with its number when there are several, or whose deck it is from. */
-const custTag = cid => { const x = lentOf(slotOf(cid)); return x ? custFrom(x.d) : `Yours${ownCusts(V).length > 1 ? " " + custNumber(cid) : ""}`; };
+/* What a version is called: the one on the card, yours, or whose deck it is from. */
+const custTag = cid => { const x = lentOf(slotOf(cid)); const k = slotOf(cid), v = draftOf(k); return x ? custFrom(x.d) : V.startKey === "c:" + cid && V.kind !== "add" ? "On the card" : v && v.state !== "ok" ? v.state === "err" ? "Didn’t work" : v.state === "draw" ? "Drawing…" : "In line…" : "Yours"; };
 function openDetail(o, srcEl){
   if (o.kind === "item" && !findCard(o.uid)) return;
   if (o.kind === "token" && !(cur().tokens || []).some(k => k.uid === o.uid)) return;
   V = initView(o); V.srcEl = srcEl; syncSel(); V.startKey = V.selKey;
   prev.hidden = true; showScrim("#detailScrim"); renderDetail();
   animateOpen(srcEl);
-  loadUserArt(); loadBase(); loadPrints();
+  loadUserArt(); loadBase(); loadPrints(); artJoinView();
   // the card you opened gets its cheapest price right away (the background lookups wait meanwhile)
   const nm = V.card.name, tok = V.token;
   if (usesCheapest(V.card) && !V.card.cheap && !CHEAP_MEM[nm]) fetchCheapest(nm).then(() => { if (V && V.token === tok) renderDetailParts(); }).catch(() => {});

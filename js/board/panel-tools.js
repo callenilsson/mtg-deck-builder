@@ -1,5 +1,5 @@
 "use strict";
-/* Search, Filter (color, mana value, role, locked/expensive/…, creature type), Order, and Move all (at the end of the Filter menu: seldom used, so it can't be hit by accident) for the card pool and the deck.
+/* Search, Filter (color, mana value, role, locked/expensive/…, creature type), Order, and Move all (at the end of the Filter menu: seldom used, so it can't be hit by accident) for the pool and the deck.
    Each side has its own. */
 const SORT_SHORT = {manual: "Your order", incl: "% of decks", syn: "Synergy", price: "Price ↓", cheap: "Price ↑", cmc: "Mana value", ctype: "Creature type", name: "Name"};
 function renderPanelTools(d){
@@ -32,7 +32,7 @@ const FILTER_GROUPS = [
   {k: "flags", label: "Show only", multi: true, opts: () => [["locked", `${I.lock} Locked`, "Locked final picks"], ["unlocked", "Not locked"], ["pricey", "💎 Expensive", "At or above your Expensive price"], ["gc", "◆ Game Changers", "On the official Game Changers list"], ["noedh", "Not on EDHREC", "Not on this commander's EDHREC page"]], test: (c, v) => FLAG_TEST[v](c)},
 ];
 function filterMenuHTML(d, zone){
-  const f = F[zone], other = zone === "deck" ? "card pool" : "deck", types = ctypeCounts(d, zone);
+  const f = F[zone], other = zone === "deck" ? "pool" : "deck", types = ctypeCounts(d, zone);
   const cards = d.cards.filter(c => c.zone === zone);
   const sorts = [...document.querySelector(`[data-psort="${zone}"]`).options].map(o => `<option value="${o.value}" ${o.value === sortOf(zone) ? "selected" : ""}>${o.textContent}</option>`).join("");
   // controls that stepped aside on a narrow side (search box, order) show up in this menu instead

@@ -32,7 +32,7 @@ function wipeDeck(){
   const n = d.cards.length;
   if (!n){ toast("This deck has no cards to delete"); return; }
   confirmTwice([
-    {title: "Delete all cards?", text: `This deletes all ${n} cards from <b>${esc(displayName(d))}</b>, in both the card pool and the deck. Your commander and type limits stay.`, yes: "Yes, delete them"},
+    {title: "Delete all cards?", text: `This deletes all ${n} cards from <b>${esc(displayName(d))}</b>, in both the pool and the deck. Your commander and type limits stay.`, yes: "Yes, delete them"},
     {title: "Are you really, really sure?", text: "Locked cards go too. This can’t be undone.", yes: `Delete all ${n} cards`}
   ], () => { d.cards = []; touch(d); render(); toast("All cards deleted"); });
 }

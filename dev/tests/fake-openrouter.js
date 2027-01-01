@@ -11,6 +11,9 @@
   const paint = () => { const c = document.createElement("canvas"); c.width = 900; c.height = G.tall ? 1200 : 700; const x = c.getContext("2d"); x.fillStyle = `hsl(${O.log.length * 53 % 360} 50% 35%)`; x.fillRect(0, 0, 900, 1200); x.fillStyle = "#fd9"; x.beginPath(); x.arc(450, 420, 200, 0, 7); x.fill(); return c.toDataURL("image/jpeg", .8).split(",")[1]; };
   const ratios = {type: "enum", values: ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "4:5", "5:4"]}, refs = {type: "integer", min: 0, max: 14};
   const MODELS = [["openai/gpt-image-2.5-sunburst", "OpenAI: GPT Image 2.5 Sunburst", {aspect_ratio: ratios, quality: {type: "enum", values: ["auto", "low", "medium", "high"]}, input_references: refs}], ["google/gemini-nano-banana-3", "Google: Nano Banana 3", {aspect_ratio: ratios, resolution: {type: "enum", values: ["1K", "2K"]}, input_references: refs}], ["acme/plain-one", "Acme: Plain One", {input_references: refs}], ["recraft/recraft-v4-vector", "Recraft: Vector", {input_references: refs}], ["acme/text-only", "Acme: Text only", {}]];
+  // the art of the open card, for tests: a picture (or "card", "none" = from scratch) to start from, and what the next one covers
+  window.pickArt = id => { AS.scratch = id === "none"; if (id === "none") return asUpdate(); const k = V.custs.find(k => k.draft === id || (k.cid === (verOf(AS, id) || {}).cid)); if (k) return goTo(k.cid); setFlow(entries().findIndex(e => e.t === "p" && e.p.id === AS.card.id)); makeNew(); };
+  window.kindOf = async k => { if (!mineNow()) makeNew(); await setMode(k); };
   window.orLeave = url => { O.went = url; };
   window.fetch = async (url, o = {}) => {
     url = String(url); if (!url.startsWith("https://openrouter.ai/")) return real(url, o); if (url.includes(O.key)) throw new Error("the key must never be in an address");

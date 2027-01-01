@@ -17,18 +17,18 @@ function moveZone(u, zone){
   if (c.locked && zone !== "deck"){ toast("Locked cards stay in the deck. Unlock it first to move it."); return; }
   // it joins the end of its type on the other side; nothing scrolls
   animateBoard(() => { c.zone = zone; d.cards.splice(d.cards.indexOf(c), 1); d.cards.push(c); touch(d); renderAll(); }, {moved: u});
-  if (zoneHidden(zone)) toast(`${c.card.name} moved to the ${zone === "deck" ? "deck" : "card pool"}`);
+  if (zoneHidden(zone)) toast(`${c.card.name} moved to the ${zone === "deck" ? "deck" : "pool"}`);
   limitWarn(c);
 }
 function moveAll(zone){
   const d = cur(); if (!d || guard(d)) return;
   const from = zone === "deck" ? "options" : "deck", fl = filtering(from);
   const pick = () => d.cards.filter(c => c.zone === from && !c.locked && (!fl || matchesFilter(c, from)));
-  const list = pick(), n = sumQ(list), to = zone === "deck" ? "deck" : "card pool";
-  if (!list.length){ toast(zone === "deck" ? "The card pool is empty" : "No unlocked cards in the deck"); return; }
+  const list = pick(), n = sumQ(list), to = zone === "deck" ? "deck" : "pool";
+  if (!list.length){ toast(zone === "deck" ? "The pool is empty" : "No unlocked cards in the deck"); return; }
   // a safety question first: one tap could otherwise undo a lot of sorting
   confirmTwice([{title: `Move ${n} card${n > 1 ? "s" : ""} to the ${to}?`,
-    text: `${fl ? "Only the cards shown by your search or filter" : `Every ${zone === "deck" ? "card in the card pool" : "unlocked card in the deck (locked ones stay)"}`} will move to the ${to}.`,
+    text: `${fl ? "Only the cards shown by your search or filter" : `Every ${zone === "deck" ? "card in the pool" : "unlocked card in the deck (locked ones stay)"}`} will move to the ${to}.`,
     yes: `Move ${n} card${n > 1 ? "s" : ""}`, safe: true}], () => {
     const now = pick(); if (!now.length) return;
     animateBoard(() => { now.forEach(c => c.zone = zone); touch(d); renderAll(); });
@@ -45,7 +45,7 @@ function removeCard(u, ask = true){
   if (c.locked){ toast("Unlock this card before removing it"); return; }
   const go = () => { animateBoard(() => { d.cards.splice(d.cards.indexOf(c), 1); touch(d); renderAll(); }); toast(`${c.card.name} removed`); };
   if (!ask) return go();
-  confirmTwice([{title: `Remove ${esc(c.card.name)}?`, text: `It leaves the ${c.zone === "deck" ? "deck" : "card pool"}. You can add it again later from Add cards.`, yes: "Remove card"}], go);
+  confirmTwice([{title: `Remove ${esc(c.card.name)}?`, text: `It leaves the ${c.zone === "deck" ? "deck" : "pool"}. You can add it again later from Add cards.`, yes: "Remove card"}], go);
 }
 function changeQty(u, delta){
   const d = cur(); if (guard(d)) return;

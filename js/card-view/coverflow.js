@@ -12,7 +12,7 @@ function flMake(e, i, src){
   const el = document.createElement("button");
   if (e.t === "c"){
     el.className = "fl custom-entry"; el.dataset.cid = e.cid;
-    el.innerHTML = `<img class="face ld" alt="" draggable="false"><img class="refl ld" alt="" draggable="false"><span class="yours"></span>`; flTag(el, e.cid);
+    el.innerHTML = `<img class="face ld" alt="" draggable="false"><img class="refl ld" alt="" draggable="false"><span class="yours"></span><span class="fl-wait" hidden></span>`; flTag(el, e.cid);
   } else {
     el.className = "fl"; el.dataset.pid = e.p.id; el.setAttribute("aria-label", e.p.set || "Artwork");
     const lazy = Math.abs(i - V.fi) < 8 ? "eager" : "lazy";
@@ -23,7 +23,11 @@ function flMake(e, i, src){
   flSetSrc(el, src);
   return el;
 }
-const flTag = (el, cid) => { const t = "✦ " + custTag(cid), sp = el.querySelector(".yours"); if (sp.textContent !== t){ sp.textContent = t; el.setAttribute("aria-label", t.slice(2)); } };
+/* Its mark above it, and over one that isn't ready yet what is going on. */
+const flTag = (el, cid) => {
+  const t = "✦ " + custTag(cid), sp = el.querySelector(".yours"), v = draftOf(slotOf(cid)), st = v && v.state !== "ok" ? v.state : "", w = el.querySelector(".fl-wait"); if (sp.textContent !== t){ sp.textContent = t; el.setAttribute("aria-label", t.slice(2)); }
+  if (el.dataset.st !== st){ el.dataset.st = st; w.hidden = !st; w.innerHTML = st === "err" ? "<b>!</b>" : st ? `<i class="ai-spin"></i>` : ""; }
+};
 function flSetSrc(el, src){ el.dataset.src = src; el.querySelectorAll("img").forEach(im => { if (im.getAttribute("src") !== src) im.src = src; }); }
 /* hold a card back until its picture can be shown whole, then deal it */
 function flHold(el){
@@ -144,13 +148,14 @@ function layoutFlow(){
   const list = entries(), sc = $("#flowScrub"); if (sc && +sc.value !== V.fi) sc.value = V.fi;
   const e = list[V.fi], cap = $("#flowCap");
   if (cap && !e) cap.innerHTML = `No artworks match “${esc(V.artQ || "")}”`;
-  if (e && e.t === "c" && $("#overTag")) $("#overTag").textContent = "✦ " + custTag(e.cid);          // the middle card's mark, over the drawn card
+  if (e && e.t === "c" && $("#overTag")) { $("#overTag").textContent = "✦ " + custTag(e.cid); }         // the middle card's mark, over the drawn card
   if (cap && e){
     const p = e.t === "c" ? slotOf(e.cid).custBase : e.p, pr = priceOf(p);
-    const what = e.t === "c" ? `<b>✦ ${lentOf(slotOf(e.cid)) ? esc(custTag(e.cid)) : `Your version${ownCusts(V).length > 1 ? " " + custNumber(e.cid) : ""}`}</b> · based on ${esc(p.set || "this printing")}`
-      : `${V.rebase ? `<b class="rebase-cap">New base:</b> ` : ""}<b>${esc(p.set || "This version")}</b>${p.artist ? ` · art by ${esc(p.artist)}` : ""}`;
+    const what = e.t === "c" ? `<b>✦ ${lentOf(slotOf(e.cid)) ? esc(custTag(e.cid)) : "Your artwork"}</b>${(draftOf(slotOf(e.cid)) || {}).ask && !draftOf(slotOf(e.cid)).mine ? ` · “${esc(aiShort(draftOf(slotOf(e.cid)).ask))}”` : ` · based on ${esc(p.set || "this printing")}`}`
+      : `${V.rebase ? `<b class="rebase-cap">Frame and text from:</b> ` : ""}<b>${esc(p.set || "This version")}</b>${p.artist ? ` · art by ${esc(p.artist)}` : ""}`;
     const yr = e.t === "p" && p.year ? ` (${p.year})` : "";
-    const ap = printPrice(p);
+    const ap = e.t === "p" ? printPrice(p) : null;
+    cap.title = e.t === "c" && (draftOf(slotOf(e.cid)) || {}).by ? `${draftOf(slotOf(e.cid)).ask} (${draftOf(slotOf(e.cid)).by})` : "";
     cap.innerHTML = `${what}${yr}${ap ? ` · <span class="art-price" title="Price of this exact artwork. The cheapest printing is what counts for the deck.">this art ${fmtMoney(ap.v, ap.sym)}</span>` : ""} · ${V.fi + 1} of ${list.length}${V.artQ && V.artQ.trim() ? ` matching “${esc(V.artQ.trim())}”` : ""}${V.morePrints ? " (loading more artworks…)" : !V.printsDone ? " (loading other artworks…)" : V.printsFailed ? " (couldn’t load other artworks right now)" : ""}`;
     // art made for this card is easy to miss behind the middle one: one tap goes to it
     if (e.t === "p" && !V.rebase && V.custs.length) cap.insertAdjacentHTML("beforeend", ` <button class="to-ours" id="toOurs" title="Goes to the art you all made for this card">✦ ${V.custs.length === 1 ? "Your art" : `Your art (${V.custs.length})`}</button>`);
@@ -159,8 +164,8 @@ function layoutFlow(){
 }
 function updateOverlay(){
   const o = $("#flOver"); if (!o || !V) return;
-  const show = !V.back && (V.rebase || centerIsCustom());
-  o.classList.toggle("stale", !!V.back);
+  const show = !V.back && (V.rebase || centerIsCustom()) && !draftWaits();
+  o.classList.toggle("stale", !!V.back); o.classList.toggle("wait", draftWaits());
   o.classList.toggle("custom", show && !!V.base && !(V.userKey && !V.user));
   o.classList.toggle("user", show && !!V.user && !V.rebase);
   o.classList.toggle("rebasing", !!V.rebase);

@@ -11,6 +11,7 @@ const aiCost = e => {
   e.hidden = !AI.key; const big = e.classList.contains("big"), n = big && AI.left != null && AS && aiPrice(AS.kind) ? Math.floor(AI.left / aiPrice(AS.kind, asGiven(AS))) : -1; e.classList.toggle("low", AI.left != null && AI.left < .5);
   const h = AI.left != null ? `<b>$${AI.left.toFixed(2)} left</b>${n >= 0 && !e.closest("#chatModal") ? ` · about ${n} picture${n === 1 ? "" : "s"}` : ""}` : AI.spent > 0 ? big ? `<b>${aiCostText()} used</b> · see what’s left` : aiCostText() : big ? "See what’s left" : "Credit"; if (e._h !== h){ e._h = h; e.innerHTML = h; }
 };
+const aiShort = t => t.length > 60 ? t.slice(0, 58).trimEnd() + "…" : t;
 const AI_NO = "The AI didn’t want to make that. Say it in another way, or leave out what it could be about (real people, brands, violence).";
 /* A picture on its way to the AI: at most 1536 px, as JPEG (which also leaves out where a photo was taken). */
 async function aiSend(src, max = 1536, q = .92){
@@ -18,9 +19,11 @@ async function aiSend(src, max = 1536, q = .92){
   cv.width = Math.max(1, Math.round(im.naturalWidth * s)); cv.height = Math.max(1, Math.round(im.naturalHeight * s)); const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, cv.width, cv.height);
   return cv.toDataURL("image/jpeg", q);
 }
+/* An example for the AI: the picture itself, or only its link when the browser may not read it. */
+const aiGive = async p => /^https:/.test(p) ? {link: p} : aiInline(await aiSend(p));
 const aiInline = data => ({inlineData: {mimeType: (data.match(/^data:([^;]+)/) || [])[1] || "image/jpeg", data: data.slice(data.indexOf(",") + 1)}});
 
-function aiForget(){ AI.key = ""; AI.spent = 0; AI.left = null; artForget(); CHATS.clear(); CH = null; ["#artScrim", "#chatScrim", "#picsScrim"].forEach(s => { $(s).hidden = true; }); aiKeep.wipe(); }
+function aiForget(){ AI.key = ""; AI.spent = 0; AI.left = null; artForget(); CHATS.clear(); CH = null; ["#chatScrim", "#picsScrim"].forEach(s => { $(s).hidden = true; }); aiKeep.wipe(); }
 
 /* ---------- Shared pieces of both windows ---------- */
 const aiKeyHTML = (lead, after = "") => `<form class="ai-key">

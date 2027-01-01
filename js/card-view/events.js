@@ -12,7 +12,7 @@ $("#detailModal").addEventListener("input", e => {
     return;
   }
   if (e.target.id === "artZoom"){ V.zoom = +e.target.value; drawArt(); }          // markCust when you let go (change): it draws the panel anew, the slider under your finger too
-  if (e.target.id === "lookA") lookSet("a", 1 - e.target.value / 100);
+  if (e.target.id === "lookA") lookSet("a", +(1 - e.target.value / 100).toFixed(2));
   if (e.target.id === "lookC") lookSet("c", e.target.value);
   if (e.target.id === "lookT") lookSet("t", e.target.value === frontOf(V.custBase || V.card).text ? null : e.target.value);
   if (e.target.id === "artName" || e.target.id === "artName2"){
@@ -38,8 +38,8 @@ $("#detailModal").addEventListener("change", e => {
 });
 $("#detailModal").addEventListener("change", e => { if (V && e.target.id === "artFile" && e.target.files[0]) useUserFile(e.target.files[0]); });
 document.addEventListener("paste", e => {
-  if (!V || !V.editable || $("#detailScrim").hidden || !$("#artScrim").hidden) return;
-  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/")); if (f){ e.preventDefault(); useUserFile(f); }
+  if (!V || !V.editable || $("#detailScrim").hidden || !$("#picsScrim").hidden) return;
+  const l = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/")); if (!l.length) return; e.preventDefault(); if (e.target.id === "asText") asPhotos(l); else useUserFile(l[0]);          // (while you write to the AI it is an example for it)
 });
 $("#detailModal").addEventListener("click", e => { if (e.target.id === "edMini") $("#detailModal .dv-scroll").scrollTo({top: 0, behavior: REDUCED.matches ? "auto" : "smooth"}); });
 $("#detailModal").addEventListener("click", async e => {
@@ -68,8 +68,9 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "dFlip"){ V.back = !V.back; renderFlow(); return; }
   if (b.id === "artUpload"){ $("#artFile").click(); return; }
   if (b.id === "toOurs"){ const l = entries(), at = l.map((x, i) => x.t === "c" ? i : -1).filter(i => i >= 0).sort((x, y) => Math.abs(x - V.fi) - Math.abs(y - V.fi))[0]; if (at != null) setFlow(at, true); return; }
-  if (b.id === "artAI"){ openArt(); return; }
-  if (b.id === "artMine"){ openPics({s: artOf(cur().id, V.card)}); return; }
+  if (b.id === "artNew"){ makeNew(); return; } if (b.id === "artAgain"){ const v = draftNow(); if (v) artAgain(AS, v); return; } if (b.id === "artDown"){ artDownload(); return; }
+  if (b.dataset.tab){ V.tab = b.dataset.tab; renderDetailParts(); return; }
+  if (b.id === "artMine"){ openPics({s: AS}); return; }
   if (b.dataset.look != null){
     const [what, val] = b.dataset.look.split(":"), s = Math.round(((V.look || {}).s || 1) * 10); if (what === "s-" || what === "s+"){ const n = (s + (what === "s+" ? 1 : -1)) / 10; lookSet("s", n === 1 ? null : n); } else if (what === "c") lookSet("c", val || null); else if (what === "t") lookSet("t", null);
     else { V.look = null; UI.fullA = null; saveUI(); drawArt(); } markCust(); renderDetailParts(); return;
@@ -77,9 +78,8 @@ $("#detailModal").addEventListener("click", async e => {
   if (b.id === "rebaseStart"){ startRebase(); return; }
   if (b.id === "rebaseDone"){ finishRebase(); return; }
   if (b.id === "custRemove"){ removeCust(); return; }
-  if (b.id === "custNew"){ newVersion(); return; }
-  if (b.dataset.mode){ V.mode = b.dataset.mode; if (V.mode === "full" && !V.look) V.look = lookStart(); V.pan = {x: 0, y: 0}; drawArt(); markCust(); renderDetailParts(); return; }
-  if (b.id === "artDrop"){ V.user = null; V.userKey = null; if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; loadBase(); } updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
+  if (b.dataset.mode){ setMode(b.dataset.mode); return; }
+
   const a = b.dataset.d; if (!a) return;
   const u = V.uid, d = cur();
   if (a === "toPool" || a === "toDeck"){ requestClose(() => moveZone(u, a === "toDeck" ? "deck" : "options"), {anim: false}); }
@@ -95,7 +95,7 @@ $("#detailModal").addEventListener("click", async e => {
     const card = built.chosen ? {...built.card, custs: [built.chosen]} : plainPrint(built.card), zone = it.zone, added = addCard(card, zone, true); if (!added) return;
     revealAfterAdd = null; toast(addedText(card, zone)); await closeDetail(true); revealCard(added);
   }
-  else if (a === "remove"){ const it = findCard(u); if (!it) return; confirmTwice([{title: `Remove ${esc(it.card.name)}?`, text: `It leaves the ${it.zone === "deck" ? "deck" : "card pool"}.`, yes: "Remove card"}], () => { closeDetail(true, {anim: false}); removeCard(u, false); }); }
+  else if (a === "remove"){ const it = findCard(u); if (!it) return; confirmTwice([{title: `Remove ${esc(it.card.name)}?`, text: `It leaves the ${it.zone === "deck" ? "deck" : "pool"}.`, yes: "Remove card"}], () => { closeDetail(true, {anim: false}); removeCard(u, false); }); }
   else if (a === "changeCmd"){ requestClose(() => openCommanderPicker(), {anim: false}); }
   else if (a === "addPartner" || a === "changePartner"){ requestClose(() => openPartnerPicker(), {anim: false}); }
   else if (a === "removePartner"){ confirmTwice([{title: "Remove the partner?", text: `${esc(d.partner.name)} leaves the command zone. Recommendations go back to ${esc(d.commander.name)} alone.`, yes: "Remove partner"}], () => { closeDetail(true, {anim: false}); d.partner = null; touch(d); render(); toast("Partner removed"); }); }

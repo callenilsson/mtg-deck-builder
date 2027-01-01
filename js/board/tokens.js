@@ -43,7 +43,7 @@ function moveToken(u){
   const d = cur(); if (guard(d)) return;
   const k = (d.tokens || []).find(x => x.uid === u); if (!k) return;
   animateBoard(() => { k.zone = tokZone(k) === "deck" ? "options" : "deck"; touch(d); renderBoard(); renderStats(); }, {moved: "tok:" + u});
-  toast(`${k.card.name} moved to the ${k.zone === "deck" ? "deck" : "card pool"}`);
+  toast(`${k.card.name} moved to the ${k.zone === "deck" ? "deck" : "pool"}`);
 }
 function removeToken(u){
   const d = cur(); if (guard(d)) return;
@@ -82,7 +82,7 @@ async function addAllTokens(zone){
     const list = await deckTokens(d, zone); if (cur() !== d || guard(d)) return;
     const have = (d.tokens || []).filter(k => zone === "options" || tokZone(k) === "deck").map(k => k.card), add = list.filter(r => !have.some(c => sameToken(c, r.card))), miss = list.missed.length ? ` Not found for ${list.missed.slice(0, 2).join(", ")}${list.missed.length > 2 ? ` and ${list.missed.length - 2} more` : ""}: search for it with Add tokens.` : "";
     if (add.length){ d.tokens = d.tokens || []; for (const r of add) d.tokens.push({uid: uid(), card: withOurArt(r.card), qty: 1, zone}); touch(d); renderBoard(); renderStats(); }
-    toast((add.length ? `${add.length} token${add.length > 1 ? "s" : ""} added` : list.length ? "All the tokens are here already" : list.missed.length ? "No tokens found." : `The cards in your ${zone === "deck" ? "deck" : "card pool"} don’t make tokens`) + (miss && add.length ? "." : "") + miss);
+    toast((add.length ? `${add.length} token${add.length > 1 ? "s" : ""} added` : list.length ? "All the tokens are here already" : list.missed.length ? "No tokens found." : `The cards in your ${zone === "deck" ? "deck" : "pool"} don’t make tokens`) + (miss && add.length ? "." : "") + miss);
   } catch (e){ toast(navigator.onLine === false ? "You’re offline. Finding tokens needs an internet connection." : e.message || "Scryfall didn’t answer. Try again in a moment."); }
   finally { wait(false); }
 }

@@ -1,5 +1,5 @@
 "use strict";
-/* Which cards show and in what order, separately for the card pool and the deck: filter, sort, locked first. */
+/* Which cards show and in what order, separately for the pool and the deck: filter, sort, locked first. */
 const ZONES = ["options", "deck"];
 // filters are for now only (not kept); the sort of each side is a screen preference
 // q: search text · ctype: creature type · role: ramp/draw/… · colors: W U B R G, C (colorless), M (multicolor; any of)
