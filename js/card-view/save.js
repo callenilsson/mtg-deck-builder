@@ -1,7 +1,7 @@
 "use strict";
 /* Close the card view; with unsaved changes, ask first (save, discard or keep editing). */
 function requestClose(after, opts = {}){
-  if (!V) return;
+  if (!V) return; pickClose(false);
   if (V.kind === "add"){
     stashCust();
     if (!V.custs.length || !V.custs.some(s => s.changed)){ closeDetail(true, opts).then(() => after && after()); return; }

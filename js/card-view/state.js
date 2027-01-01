@@ -77,8 +77,9 @@ function artMatch(p){
   return q.split(/\s+/).every(w => hay.includes(w));
 }
 function entries(){
+  if (V.pick) return V.prints.filter(artMatch).map(p => ({t: "p", p}));          // (choosing an original: versions.js)
   const list = [], placed = new Set();
-  const custsFor = id => V.custs.filter(s => s.near ? id === V.nearId : (s.at || s.custBase.id) === id);
+  const custsFor = id => V.custs.filter(s => s.near ? id === V.nearId : s.custBase.id === id);
   for (const p of V.prints){ if (artMatch(p)) list.push({t: "p", p}); for (const s of custsFor(p.id)){ list.push({t: "c", cid: s.cid}); placed.add(s.cid); } }          // (yours stand right after the one they came from: the owner's wish)
   V.custs.filter(s => !placed.has(s.cid)).forEach(s => list.unshift({t: "c", cid: s.cid}));
   return list;
@@ -89,7 +90,7 @@ function syncSel(){
   let i = list.findIndex(e => entryKey(e) === V.selKey);
   if (i < 0){ i = 0; V.selKey = list[0] ? entryKey(list[0]) : V.selKey; }
   V.fi = i;
-  const e = list[i];
+  if (V.pick) return; const e = list[i];
   if (e && e.t === "c"){
     if (V.cid !== e.cid){ loadCust(e.cid); setTimeout(() => { if (V && V.cid === e.cid){ loadBase(); loadUserArt(); updateOverlay(); } }, 0); }
   } else if (e) unloadCust();

@@ -24,7 +24,7 @@ function draftsShown(mid){ renderFlow(); V.dirty = isDirty(); if (mid || centerI
 function draftShow(v){ const k = slotOf(V.cid); if (!k || !v || v.state !== "ok") return; k.wait = null; if (k.draft !== v.id) draftPut(k, v); draftsShown(true); artSave(AS); if (AS) asUpdate(); }
 /* Every conversation of this card stands in the row as one card; what is on the card already is there as its own version. What was asked for lands on its card as soon as the first is ready. */
 function draftsSync(){
-  const s = AS; if (!s || !V || !V.editable) return; let ch = false, mid = false; const drop = V.drop || [];
+  const s = AS; if (!s || !V || !V.editable || V.pick) return; let ch = false, mid = false; const drop = V.drop || [];
   for (const k of V.custs.filter(k => k.draft && !verOf(s, k.draft))){          // its picture was thrown away: another one of the same conversation, else the card goes
     const on = V.selKey === "c:" + k.cid, next = k.chat && s.vers.filter(v => v.chat === k.chat && v.state === "ok").pop(); ch = true; if (on) mid = true; if (next){ draftPut(k, next); continue; }
     const at = V.custs.indexOf(k); if (on) unloadCust(); V.custs = V.custs.filter(x => x !== k); if (on){ const n = V.custs[at] || V.custs[at - 1]; V.selKey = n ? "c:" + n.cid : k.custBase.id; }
@@ -61,7 +61,7 @@ function goTo(cid){ const i = entries().findIndex(e => e.cid === cid); if (i >= 
 /* The card with this picture in the middle, showing it, and ready. */
 const draftFind = v => V.custs.find(k => k.draft === v.id || (v.cid && k.cid === v.cid)) || (v.chat && V.custs.find(k => !k.lent && asChatOf(AS, k) === v.chat));
 async function draftPick(v){
-  draftsSync(); const k = draftFind(v); if (!k) return false; if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); const w = V;
+  pickClose(false); draftsSync(); const k = draftFind(v); if (!k) return false; if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); const w = V;
   if (k.draft){ await loadUserArt(); await loadBase(); } return V === w && V.cid === k.cid && (!!V.user || !k.draft);
 }
 /* What was made is on the card now: the picture knows which version it is. */
@@ -69,10 +69,10 @@ function draftSaved(slot, cust, chosen){ const s = ART.get(artKey(cur().id, slot
 /* The card view opened (or the art was looked for): this card's pictures join the row. */
 function artJoinView(){ AS = V && V.editable ? artOf(cur().id, V.kind === "add" ? V.card0 : viewTarget(V)) : null; if (!AS) return; const s = AS; AS.refs = AS.refs || []; asMode = "draw"; draftsSync(); artLoad().then(() => { if (AS === s && V){ asTidy(s); asUpdate(); if (s.vers.length) picsSync(); } }); }
 /* From elsewhere to this card's art: v = the picture to show, else ready to describe a new one. */
-function openArt(v){ if (!V || !V.editable) return; if (!AS) artJoinView(); V.tab = "pic"; V.aiOpen = true; draftsSync(); const k = v && draftFind(v); if (k){ if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); } else if (!mineNow()) makeNew(); renderDetailParts(); }
+function openArt(v){ if (!V || !V.editable) return; pickClose(false); if (!AS) artJoinView(); V.tab = "pic"; V.aiOpen = true; draftsSync(); const k = v && draftFind(v); if (k){ if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); } else if (!mineNow()) makeNew(); renderDetailParts(); }
 /* "Make new artwork": a new card in the row that starts as the one in the middle, which stays as it is (like = whose picture it shows, so that needn't be kept twice). */
 function makeNew(){
-  if (!V || !V.editable) return; if (centerIsCustom()){ if (draftWaits()) return; stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k).like = v ? v.id : k.like || null; } else ensureCust(); V.tab = "pic"; renderDetailParts();
+  if (!V || !V.editable) return; pickClose(false); if (centerIsCustom()){ if (draftWaits()) return; stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k).like = v ? v.id : k.like || null; } else ensureCust(); V.tab = "pic"; renderDetailParts();
   const b = $("#detailModal .dv-box"); if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"}); else if (b) b.scrollTop = 0; if (HOVER.matches && $("#asText")) $("#asText").focus({preventScroll: true});
 }
 

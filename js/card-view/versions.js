@@ -9,7 +9,7 @@ const mineNow = () => centerIsCustom() && !lentOf(slotOf(V.cid));
    Swiping around and landing back on the same card is not a change. */
 function isDirty(){
   if (!V) return false;
-  if (V.custsRemoved) return true; const none = blankNow() || draftWaits();          // a new card nothing was done with yet, or one still being drawn: nothing to save
+  if (V.pick) return V.pick.dirty; if (V.custsRemoved) return true; const none = blankNow() || draftWaits();          // a new card nothing was done with yet, or one still being drawn: nothing to save
   if (V.selKey !== V.startKey && !none) return true;
   if (V.cid && V.custChanged && !none) return true;
   return V.custs.some(s => s.changed && s.cid !== V.cid && !isBlank(s));
@@ -34,6 +34,7 @@ const fileUrl = file => new Promise(res => { const fr = new FileReader(); fr.onl
 const useUserFile = async file => { const url = await fileUrl(file); await useUserPicture(url); if (V && V.cid && V.user && V.user.src === url) V.own = {...V.own, [V.cid]: url}; };
 /* mode: "frame", "full" or "whole" (left as it is when not given). */
 async function useUserPicture(url, mode){
+  pickClose(false);
   try {
     const im = await loadImage(url);
     ensureCust(); if (mode) V.mode = mode;
@@ -44,13 +45,43 @@ async function useUserPicture(url, mode){
     markCust(); updateOverlay(); drawArt(); renderDetailParts();
   } catch { toast("That file isn’t a picture this browser can open."); }
 }
-/* Another original under your picture: the card around it changes at once (its frame, text and language), the picture and your words stay. Its place in the row stays too (at). */
-async function setOriginal(id){
-  const p = V && V.prints.find(p => p.id === id), k = mineNow() && slotOf(V.cid); if (!p || !k || V.custBase.id === id) return; const w = V, cid = V.cid;
-  k.at = k.at || V.custBase.id; k.custBase = V.custBase = V.card = V.drawCard = p; V.box = [...frameOf(p).box];
-  if (V.legacy){ V.legacy = false; if (!V.user) toast("This customization was made before pictures were kept separately. Upload the picture again if it’s missing."); }
-  V.base = null; V.baseFor = null; if (k.ownArt && p.art) try { const im = await corsImage(p.art); if (V !== w || V.cid !== cid || V.custBase !== p) return; V.user = im; } catch {}
-  markCust(); renderFlow(); renderDetailParts(); loadBase();
+/* ---------- another original around your picture ----------
+   The row is the place to choose it, however many there are (the owner's wish): V.pick = while you choose. The row then holds only the printings, each with your picture already in it
+   (the ones near the middle, drawn one after another); swipe, drag the bar, Find art. Your version stays loaded meanwhile and only changes when you take one; then it stands right beside that printing. */
+function pickOpen(){
+  if (!V || !mineNow() || V.pick) return; stashCust(); const b = V.custBase; V.pick = {cid: V.cid, dirty: V.dirty, q: V.artQ || "", faces: new Map(V.snap ? [[b.id, V.snap]] : []), big: new Set(), no: new Set()};
+  V.artQ = ""; if ($("#artQ")) $("#artQ").value = ""; V.back = false; V.selKey = b.id; renderFlow(); renderDetailParts(); pickFaces();
+  if (!SIDE_Q.matches) $("#detailModal .dv-scroll").scrollTo({top: 0, behavior: REDUCED.matches ? "auto" : "smooth"});
+}
+function pickClose(use){
+  const k = V && V.pick; if (!k) return; stopGlide(); V.pos = null; const e = entries()[V.fi], p = use && e ? e.p : null, face = p && k.faces.get(p.id), s = slotOf(k.cid);
+  V.pick = null; V.artQ = k.q; if ($("#artQ")) $("#artQ").value = k.q; V.selKey = "c:" + k.cid;
+  if (p && s && p.id !== V.custBase.id){
+    s.custBase = V.custBase = p; V.box = [...frameOf(p).box]; s.near = false; V.base = null; V.baseFor = null; if (face) V.snap = s.snap = face;
+    if (V.legacy){ V.legacy = false; if (!V.user) toast("This customization was made before pictures were kept separately. Upload the picture again if it’s missing."); }
+    renderFlow(true); markCust(); V.dirty = isDirty();
+  } else { V.dirty = k.dirty; renderFlow(); }
+  renderDetailParts(); loadBase(); loadUserArt(); if (AS) asUpdate();
+  if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"});
+}
+/* Your picture in the printings around the middle; the one in the middle a second time, sharp. */
+let pickBusy = false;
+async function pickFaces(){
+  if (pickBusy) return; pickBusy = true;
+  try {
+    for (;;){
+      const v = V, k = v && v.pick; if (!k || !v.user) break; if (flowDrag || flowGlide){ await sleep(70); continue; }
+      const l = entries(), at = v.fi, next = [0, 1, -1, 2, -2, 3, -3, 4, -4].map(o => [l[at + o], o]).find(([e]) => e && !k.faces.has(e.p.id) && !k.no.has(e.p.id)) || (l[at] && !k.big.has(l[at].p.id) && !k.no.has(l[at].p.id) ? [l[at], 0, true] : null); if (!next) break;
+      const p = next[0].p, sharp = !!next[2];
+      try {
+        const base = await corsImage(p.large || p.img); if (V !== v || v.pick !== k) break;
+        const cv = document.createElement("canvas"); cv.width = sharp ? 976 : 488; cv.height = sharp ? 1360 : 680; V = {...v, base, custBase: p, drawCard: p, box: [...frameOf(p).box]}; try { compose(cv.getContext("2d"), false); } finally { V = v; }
+        const src = cv.toDataURL("image/jpeg", .88); k.faces.set(p.id, src); if (sharp) k.big.add(p.id); const el = $(`#flowStage .fl[data-pid="${CSS.escape(p.id)}"]`); if (el) flSetSrc(el, src);
+        if (k.faces.size > 40) for (const id of [...k.faces.keys()]){ if (k.faces.size <= 30) break; const i = l.findIndex(e => e.p.id === id); if (Math.abs(i - v.fi) > 8){ k.faces.delete(id); k.big.delete(id); } }
+      } catch { k.no.add(p.id); }
+      await sleep(0);
+    }
+  } finally { pickBusy = false; }
 }
 /* Throwing away: the version, its picture (here and in Drive) and, once saved, its place on the card. */
 function removeCust(){

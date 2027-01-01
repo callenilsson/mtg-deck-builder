@@ -6,6 +6,7 @@
    then slides out from behind the card in the middle into its place ("dealt"), one after another. */
 function flSrc(e, i){
   if (e.t === "c"){ const s = slotOf(e.cid), live = V.cid === e.cid; const o = live ? V : s, bk = blankKey(o.snap); if (bk && IMG.has(bk)) o.snap = s.snap = IMG.get(bk); return o.snap || (live ? V.custBase : s.custBase).img; }
+  if (V.pick && V.pick.faces.has(e.p.id)) return V.pick.faces.get(e.p.id);
   return V.back && e.p.back && i === V.fi ? sfPic(e.p.back.large) : e.p.img;
 }
 function flMake(e, i, src){
@@ -94,7 +95,7 @@ function renderFlow(popCustom){
   upgradeCenter();
 }
 function upgradeCenter(){
-  if (!V || V.flying || V.back) return;
+  if (!V || V.flying || V.back) return; if (V.pick){ pickFaces(); return; }
   const e = entries()[V.fi]; if (!e || e.t !== "p" || !e.p.large) return;
   const p = e.p, tok = V.token, fi = V.fi, im = new Image();
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { if (!V || V.token !== tok || V.fi !== fi) return; setFlImg($("#flowStage") && $("#flowStage").children[fi], im.src); }); };
@@ -152,13 +153,13 @@ function layoutFlow(){
   if (cap && e){
     const p = e.t === "c" ? slotOf(e.cid).custBase : e.p, pr = priceOf(p);
     const what = e.t === "c" ? `<b>✦ ${lentOf(slotOf(e.cid)) ? esc(custTag(e.cid)) : "Your artwork"}</b>${(draftOf(slotOf(e.cid)) || {}).ask && !draftOf(slotOf(e.cid)).mine ? ` · “${esc(aiShort(draftOf(slotOf(e.cid)).ask))}”` : ` · based on ${esc(p.set || "this printing")}`}`
-      : `<b>${esc(p.set || "This version")}</b>${p.artist ? ` · art by ${esc(p.artist)}` : ""}`;
+      : `${V.pick ? "Original: " : ""}<b>${esc(p.set || "This version")}</b>${p.artist ? ` · art by ${esc(p.artist)}` : ""}`;
     const yr = e.t === "p" && p.year ? ` (${p.year})` : "";
     const ap = e.t === "p" ? printPrice(p) : null;
     cap.title = e.t === "c" && (draftOf(slotOf(e.cid)) || {}).by ? `${draftOf(slotOf(e.cid)).ask} (${draftOf(slotOf(e.cid)).by})` : "";
     cap.innerHTML = `${what}${yr}${ap ? ` · <span class="art-price" title="Price of this exact artwork. The cheapest printing is what counts for the deck.">this art ${fmtMoney(ap.v, ap.sym)}</span>` : ""} · ${V.fi + 1} of ${list.length}${V.artQ && V.artQ.trim() ? ` matching “${esc(V.artQ.trim())}”` : ""}${V.morePrints ? " (loading more artworks…)" : !V.printsDone ? " (loading other artworks…)" : V.printsFailed ? " (couldn’t load other artworks right now)" : ""}`;
     // art made for this card is easy to miss behind the middle one: one tap goes to it
-    if (e.t === "p" && V.custs.length) cap.insertAdjacentHTML("beforeend", ` <button class="to-ours" id="toOurs" title="Goes to the art you all made for this card">✦ ${V.custs.length === 1 ? "Your art" : `Your art (${V.custs.length})`}</button>`);
+    if (e.t === "p" && V.custs.length && !V.pick) cap.insertAdjacentHTML("beforeend", ` <button class="to-ours" id="toOurs" title="Goes to the art you all made for this card">✦ ${V.custs.length === 1 ? "Your art" : `Your art (${V.custs.length})`}</button>`);
   }
   updateOverlay();
 }

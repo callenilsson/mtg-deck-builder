@@ -74,7 +74,7 @@ $("#detailModal").addEventListener("click", async e => {
     const [what, val] = b.dataset.look.split(":"), s = Math.round(((V.look || {}).s || 1) * 10); if (what === "s-" || what === "s+"){ const n = (s + (what === "s+" ? 1 : -1)) / 10; lookSet("s", n === 1 ? null : n); } else if (what === "c") lookSet("c", val || null); else if (what === "t") lookSet("t", null);
     else { V.look = null; UI.fullA = null; saveUI(); drawArt(); } markCust(); renderDetailParts(); return;
   }
-  if (b.dataset.from){ setOriginal(b.dataset.from); return; }
+  if (b.id === "pickOpen"){ pickOpen(); return; } if (b.id === "pickYes" || b.id === "pickNo"){ pickClose(b.id === "pickYes"); return; }
   if (b.id === "custRemove"){ removeCust(); return; }
   if (b.dataset.mode){ setMode(b.dataset.mode); return; }
 
