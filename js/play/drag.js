@@ -45,7 +45,7 @@ function plDown(e){
   if (e.target.closest("#plShade")){ plPanelClose(); return; }
   // the second tap of two means the same card, also when that card is just growing away from under your finger
   const near = plTwice(e), hit = near ? {id: plTapped.id, zone: plZoneOf(plTapped.id)} : plPick(e);
-  if (near){ clearTimeout(plGrowT); clearTimeout(plToolsT); plGrow(0); }          // so the zoom never gets in the way of a double tap
+  if (near){ clearTimeout(plGrowT); clearTimeout(plToolsT); if (hit.zone === "bf") plGrow(0); }          // so on the table the zoom never gets in the way of a double tap
   plDownT = performance.now();
   if (!hit){ plSelect(0); plPanStart(e); return; }
   const caught = plFanStop();                         // a finger on a row that still glides only stops it
@@ -161,13 +161,14 @@ function plTapOn(h){
     if (h.zone === "bf") plTap(h.id); else plPlay(h.id);
     return;
   }
-  plTapped = {id: h.id, t: now, x: h.x0, y: h.y0, big: plGrown === h.id};
+  plTapped = {id: h.id, t: now, x: h.x0, y: h.y0, big: plGrown === h.id || h.zone !== "bf"};
   if (plSel === h.id && plHov === h.id){ plHov = 0; return; }          // the mouse already showed it: now it stays until you click again or go to another card
   if (plSel === h.id){ plHovNo = h.id; plSelect(0); return; }
   plSelect(h.id);
 }
 const plPlay = id => { if (id < 0){ plTokPlay(id); return; } plSelect(0); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
-/* Picked: a gold edge at once; as soon as it can't be a double tap any more it grows until you can read it, and its buttons follow. The same on the table, in the hand, in the command zone, for tokens and in an open graveyard.
+/* Picked: a gold edge at once, and it grows until you can read it; its buttons follow. The same on the table, in the hand, in the command zone, for tokens and in an open graveyard.
+   Only on the table it waits until it can't be a double tap any more: there a double tap turns the card, and it would grow for nothing. Everywhere else it grows at once (the owner's wish: no waiting), as a double tap plays it from there anyway.
    tools false: only the edge. */
 let plToolsT = 0, plGrowT = 0, plDownT = -1e4;
 const PL_TWICE = 240;      // counted from the first press: by then the second press of a double tap has come
@@ -175,7 +176,7 @@ function plSelect(id, tools = true){
   clearTimeout(plToolsT); clearTimeout(plGrowT);
   const later = () => {
     if (!id || !tools){ plGrow(0); return; } if (plGrown !== id) plGrow(0);
-    const go = () => { if (!PL || plSel !== id || !plC(id)) return; if (!plC(id).down) plGrow(id); plToolsT = setTimeout(plToolsShow, 150); }, wait = PL_TWICE - (performance.now() - plDownT); wait > 0 ? plGrowT = setTimeout(go, wait) : go();
+    const go = () => { if (!PL || plSel !== id || !plC(id)) return; if (!plC(id).down) plGrow(id); plToolsT = setTimeout(plToolsShow, Math.max(150, left())); }, left = () => PL_TWICE - (performance.now() - plDownT), wait = plZoneOf(id) === "bf" ? left() : 0; wait > 0 ? plGrowT = setTimeout(go, wait) : go();
   };
   if (id === plSel){ later(); return; }
   if (id) plDieSelect(0);

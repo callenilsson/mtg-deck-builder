@@ -44,10 +44,12 @@ function plTokClose(){ if (!PLT) return; if (plSel < 0 || plInFan(plSel)) plSele
 const plTokToggle = () => PLT && PLT.z === "tk" ? plTokClose() : plTokOpen();
 /* The deck's tokens arrived from Scryfall while they lie there. */
 function plTokFresh(){ if (PLT && PLT.z === "tk" && plTokKinds().length !== PLT.ids.length && !(PD && PD.moved)){ const s = plSel < 0 && plC(plSel); plTokOpen(s && s.card); } }
-/* Like the hand; with many kinds they keep a readable distance and the row slides sideways instead. */
+/* The arc the hand lies on, for a place x on the screen: a long row that slides follows the same one. */
+function plArcAt(x){ const g = PG, h = g.hand, t = plClamp(-1.3, (x - h.x - h.w / 2) / ((h.w - g.hw) / 2), 1.3); return {x, y: h.y + h.h - g.hw * 44 / 63 - g.hw * .06 - 6 + t * t * g.hw * .05, r: t * 5}; }
+/* Like the hand; with many kinds they keep a readable distance and the row slides sideways instead, along the same arc (the owner's wish: the same on every screen). */
 function plTokPos(n){
   const g = PG, h = g.hand, step = g.hw * .62; if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
-  PLT.over = g.hw + (n - 1) * step + 24 - h.w; PLT.x = plClamp(0, PLT.x, PLT.over); return Array.from({length: n}, (_, i) => ({x: h.x + 12 + g.hw / 2 + i * step - PLT.x, y: h.y + h.h - g.hw * 44 / 63 - g.hw * .06 - 6, r: 0}));
+  PLT.over = g.hw + (n - 1) * step + 24 - h.w; PLT.x = plClamp(0, PLT.x, PLT.over); return Array.from({length: n}, (_, i) => plArcAt(h.x + 12 + g.hw / 2 + i * step - PLT.x));
 }
 /* Sliding a long row. It follows the finger, and glides on when you let go: slower and slower, like any list on a phone. Only the row itself moves, nothing else is drawn. */
 let plGlide = null;       // {v: px per ms, t, raf, fan}
@@ -58,10 +60,10 @@ function plFanShift(x, now){
 }
 function plFanPlace(){
   const l = PLT.ids, at = plTokPos(l.length);
-  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, t = {...was, x: at[i].x, y: at[i].y}; if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); }
-    el._t = t; if (plFanSeen(was) || plFanSeen(t)) el.style.transform = plAtXY(t); });
+  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, t = id === plGrown ? {...was, x: at[i].x} : {...was, ...at[i]}; if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); }
+    el._t = t; if (plFanSeen(was) || plFanSeen(t)) el.style.transform = plAtXY(t) + (Math.abs(t.r - el._ir) > .01 ? ` rotate(${(t.r - el._ir).toFixed(2)}deg)` : ""); });          // (one change per card: it leans as a whole until the row stands still)
 }
-const plFanRest = () => { if (plShiftRaf){ cancelAnimationFrame(plShiftRaf); plShiftRaf = 0; if (PLT && PL) plFanPlace(); } if (PLT) for (const id of PLT.ids) PLE.get(id)?.classList.remove("still"); };
+const plFanRest = () => { if (plShiftRaf){ cancelAnimationFrame(plShiftRaf); plShiftRaf = 0; if (PLT && PL) plFanPlace(); } if (!PLT) return; let put = false; const l = PLT.ids.map(id => PLE.get(id)).filter(Boolean); for (const el of l) if (el._t && el._t.r !== el._ir && el.classList.contains("still")){ plPut(el, el._t); put = true; } if (put) $("#plStage").offsetWidth; for (const el of l) el.classList.remove("still"); };
 /* Stops it; true when it was still going fast enough to see. */
 function plFanStop(){ const g = plGlide; if (!g) return false; cancelAnimationFrame(g.raf); plGlide = null; plFanRest(); return Math.abs(g.v) > .06; }
 function plFanFling(v){
