@@ -1,8 +1,8 @@
 "use strict";
 /* The Stats window: what the deck is made of and how it plays, in one place. On the left (on phones: first) a tile for every question with its answer, on the right its page.
    It opens at once; the app plays the games meanwhile and the numbers settle while you look. The questions themselves are in pages.js. */
-let SM = null, SM_RUN = 0; const ST_N = 5000, ST_NS = [500, 5000, 20000, 100000];
-const stN0 = () => ST_NS.includes(+UI.simN) ? +UI.simN : ST_N, stOpen = () => !$("#statsScrim").hidden, stWide = () => $("#statsModal").classList.contains("two");
+let SM = null, SM_RUN = 0; const ST_N = 5000, ST_MAX = 200000;
+const stN0 = () => +UI.simN >= 1 ? Math.min(ST_MAX, Math.round(+UI.simN)) : ST_N, stNum = n => n.toLocaleString("en-US"), stOpen = () => !$("#statsScrim").hidden, stWide = () => $("#statsModal").classList.contains("two");
 function openStats(q){
   const d = cur(); if (!d || !d.cards.some(c => c.zone === "deck")){ toast("Add cards to the deck first"); return; }
   if (!SM || SM.id !== d.id) SM = {id: d.id, page: null, turn: {}, open: null, find: null};
@@ -27,7 +27,7 @@ async function stLands(){
   const s = SM, run = SM_RUN; if (!s || !s.r || s.lands || s.page !== "lands" || !stOpen()) return;
   const L = s.f.L, d = cur(), list = [], w = s.lands = {list, sel: L, best: 0};
   for (const n of stLandList(L).sort((a, b) => Math.abs(a - L) - Math.abs(b - L))){
-    const x = n === L ? s.r : await simRun(d, 3000, () => run === SM_RUN && stOpen(), n - L); if (!x || run !== SM_RUN){ if (s.lands === w) s.lands = null; return; }
+    const x = n === L && s.r.games >= 2000 ? s.r : await simRun(d, 3000, () => run === SM_RUN && stOpen(), n - L); if (!x || run !== SM_RUN){ if (s.lands === w) s.lands = null; return; }
     list.push({L: n, few: x.stuck / x.games, many: x.flood / x.games, ok: 1 - (x.stuck + x.flood) / x.games}); stDraw();
   }
   const fit = stParabola(list.map(x => [x.L, x.ok])), me = list.find(x => x.L === L); if (fit) for (const x of list){ const was = 1 - x.ok || 1, ok = Math.max(0, Math.min(1, x === me ? x.ok : fit(x.L) + me.ok - fit(L))); x.few *= (1 - ok) / was; x.many *= (1 - ok) / was; x.ok = ok; }
@@ -58,10 +58,10 @@ function stTile(q){
 }
 function stDraw(fresh){
   if (!SM || !SM.f || !stOpen()) return; stFit(); const m = $("#statsModal"), qs = stQs(); if (!SM.page && stWide()) SM.page = qs[0].k; if (SM.page && !qs.some(q => q.k === SM.page)) SM.page = qs[0].k;
-  const q = qs.find(x => x.k === SM.page), r = stRes(), f = SM.f, next = q && qs[qs.indexOf(q) + 1], n = stN0(), off = n < 2000 ? 4 : n < 10000 ? 1 : 0;
+  const q = qs.find(x => x.k === SM.page), r = stRes(), f = SM.f, next = q && qs[qs.indexOf(q) + 1], n = stN0(), had = r ? r.games : 0, off = Math.round(98 / Math.sqrt(Math.max(1, had))), long = SM.busy && n > 20000;
   m.classList.toggle("paged", !!q); $("#stBack").hidden = !q || stWide();
-  stPut($("#stList"), `${f.all < 98 ? `<p class="st-early">Your deck has <b>${f.all} of 100</b> cards. This is how it plays right now.</p>` : ""}<div class="st-tiles">${qs.map(stTile).join("")}</div>
-    <div class="st-games"><div><b>Games the app plays</b>${infoBtn("sim")}</div><div class="seg" role="group" aria-label="How many games">${ST_NS.map(x => `<button class="${x === n ? "on" : ""}" data-stn="${x}" aria-pressed="${x === n}">${x.toLocaleString("en-US")}</button>`).join("")}</div><p>${off ? `More games, steadier numbers. Now they can be off by about ${off === 1 ? "1" : off} of 100.` : "So many games that the numbers hardly change any more."}</p></div>`, fresh);
+  stPut($("#stList"), `<form class="st-sim" id="stSim"><span class="in"><input id="stNum" inputmode="numeric" autocomplete="off" maxlength="9" value="${stNum(n)}" aria-label="How many games to simulate"><span>games</span></span><button class="btn on" type="submit">${long ? "Stop" : "Simulate"}</button>
+      <p>${SM.busy ? `Playing game <b>${stNum(had)}</b> of ${stNum(n)}` : `<b>${stNum(had)}</b> ${had === 1 ? "game" : "games"} played: ${had < 100 ? "mostly luck" : off > 0 ? `give or take ${off} of 100` : "very exact"}`} ${infoBtn("sim")}</p></form>${f.all < 98 ? `<p class="st-early">Your deck has <b>${f.all} of 100</b> cards. This is how it plays right now.</p>` : ""}<div class="st-tiles">${qs.map(stTile).join("")}</div>`, fresh);
   if (q){ const again = fresh || $("#stPage")._q !== q.k; $("#stPage")._q = q.k; stPut($("#stPage"), `<h3>${q.ask}</h3>${q.sim && !r ? `<p class="st-say">Playing the first games…</p>${stDots([])}` : q.page(f, r)}${next ? `<button class="st-next" data-stq="${next.k}"><span>Next<b>${next.ask}</b></span>${I.chevR || '<svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'}</button>` : ""}`, again); if (again) $("#stRight").scrollTop = 0; }
 }
 function stBar(){ const b = $("#stBar"); if (b && SM){ b.style.transform = `scaleX(${SM.busy ? Math.max(.02, SM.p) : 1})`; b.classList.toggle("on", !!SM.busy); } }
@@ -75,7 +75,6 @@ $("#statsBtn").onclick = () => openStats();
 $("#statsModal").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const x = b.dataset;
   if ("close" in x) closeStats(); else if (b.id === "stBack") stGo(null); else if (x.stq) stGo(x.stq);
-  else if (x.stn){ UI.simN = +x.stn; saveUI(); stPlay(); stDraw(); }
   else if (x.stturn){ const [k, t] = x.stturn.split(":"); SM.turn[k] = +t; stDraw(); }
   else if (x.stland){ if (SM.lands){ SM.lands.sel = +x.stland; stDraw(); } }
   else if ("strole" in x){ SM.find.role = x.strole; delete SM.turn.find; stDraw(); }
@@ -85,4 +84,11 @@ $("#statsModal").addEventListener("click", e => {
   else if ("sthand" in x){ SM.hand = null; stDraw(); } else if ("stgame" in x){ SM.game = null; stDraw(); }
   else if (x.stopen) openDetail(x.stopen === "commander" ? {kind: "commander"} : {kind: "item", uid: x.stopen}, null);
 });
+/* Simulate: as many games as you typed. A long one can be stopped: what was played so far stays. */
+$("#statsModal").addEventListener("submit", e => {
+  e.preventDefault(); const inp = $("#stNum"), n = Math.min(ST_MAX, parseInt(inp.value.replace(/\D+/g, ""), 10) || 0); inp.blur();
+  if (SM.busy && stN0() > 20000){ SM_RUN++; SM.busy = false; if (SM.live && SM.live.games) SM.r = SM.live; SM.live = null; stBar(); stDraw(); stLands(); return; }
+  if (n) UI.simN = n; saveUI(); inp.value = stNum(stN0()); SM.r = null; stPlay(); stDraw();
+});
+$("#statsModal").addEventListener("focusin", e => { if (e.target.id === "stNum") e.target.select(); });
 $("#statsModal").addEventListener("change", e => { if (e.target.id === "stAdd" && e.target.value){ if (!SM.find.cards.includes(e.target.value)) SM.find.cards.push(e.target.value); stDraw(); } });

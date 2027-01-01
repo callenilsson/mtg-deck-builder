@@ -104,7 +104,7 @@ const ST_Q = [
   {k: "game", name: "Watch a game", ask: "What does a game look like?",
     tile: f => { const g = SM.game || (SM.game = simGame(f.D, 0, true)), l = g.log.flatMap(x => x.cast).slice(0, 4); return {n: "", t: "see how the app plays your deck", thumbs: l}; },
     page: f => { const g = SM.game || (SM.game = simGame(f.D, 0, true)), th = c => stCard(c, f.D.cmd.some(x => x.card === c) ? "commander" : (f.D.cards.find(x => x.card === c) || {}).uid);
-      return `<p class="st-say">This is one of the ${(+UI.simN || ST_N).toLocaleString()} games. Every turn the app plays a land, then ramp, your commander, and the most expensive card it can pay for.</p>
+      return `<p class="st-say">This is one of the ${stNum(stN0())} games. Every turn the app plays a land, then ramp, your commander, and the most expensive card it can pay for.</p>
       <div class="st-line"><span class="st-v">${g.mull ? `Took ${stThe(g.mull, "new hand", "new hands")} first` : "Kept its first hand"}</span><button class="pill-btn" data-stgame>Another game</button></div>
       <div class="st-turns">${g.log.slice(0, 8).map(x => `<div class="st-t"><span>${x.t}</span><div>${x.land ? th(x.land) : `<small class="no">no land</small>`}${x.cast.map(th).join("")}</div><small>${x.spent} of ${x.mana}<br>mana</small></div>`).join("")}</div>
       <div class="st-do info"><i>i</i><p><b>What this can tell you:</b> lands, colors, ramp and when you get your cards. Those don’t depend on the others.<br><b>What it can’t:</b> who wins. Nobody attacks or removes anything here, and most card texts are skipped. For that, use <b>Play</b>.</p></div>`; }}

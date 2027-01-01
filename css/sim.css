@@ -20,9 +20,11 @@
 .st-tile .thumbs{grid-row:2/5;order:2;display:flex;align-items:flex-end;margin-top:4px}.st-tile .thumbs img{width:25%;max-width:44px;border-radius:3px;aspect-ratio:63/88;object-fit:cover}.st-tile:has(.thumbs){grid-template-rows:18px 31px minmax(0,1fr)}.st-tile:has(.thumbs) .t{grid-row:2}.st-tile .thumbs{grid-row:3;align-self:end}.st-tile .thumbs img+img{margin-left:-4%}
 .st-seg{display:flex;gap:2px;height:8px;align-self:end;border-radius:5px;overflow:hidden}.st-seg i{flex:0 1 0;min-width:0;transition:flex-grow .25s}
 .st-tile .st-bars.tiny{align-self:end}
-/* the number of games */
-.st-games{margin-top:14px;padding-top:13px;border-top:1px solid var(--line-soft);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.st-games>div:first-child{display:flex;align-items:center;gap:7px;font-size:13px}.st-games b{font-weight:600}.st-games p{margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
-.st-games .seg{height:auto;max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}.st-games .seg button{flex:1 1 0;min-width:0;padding:7px 2px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}.st-games .seg .on{background:var(--gold-soft);color:var(--gold);font-weight:600}
+/* how many games, and Simulate */
+.st-sim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 9px;margin:0 0 12px;padding:11px 12px;border-radius:13px;border:1px solid var(--line-soft);background:var(--surface-2)}
+.st-sim .in{flex:1 1 128px;min-width:0;display:flex;align-items:center;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.st-sim .in:focus-within{border-color:var(--gold-line)}.st-sim .in span{font-size:13px;color:var(--muted)}
+.st-sim input{flex:1 1 0;width:0;min-width:0;padding:0 6px 0 0;border:0;outline:0;background:none;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.st-sim .btn{flex:0 1 auto;min-width:104px;height:40px;justify-content:center;font-weight:600}.st-sim p{flex:1 0 100%;margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}.st-sim p b{color:var(--fg);font-variant-numeric:tabular-nums}.st-sim .info-q{margin-left:2px;vertical-align:1px}
 /* a page */
 #stPage h3{margin:0 0 6px;font-family:var(--display);font-size:21px;line-height:1.25;font-weight:600}
 #stPage h4{margin:24px 0 9px;font-size:13.5px;font-weight:600;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}#stPage h4 small{font-size:12px;font-weight:400;color:var(--muted)}
