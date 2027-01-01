@@ -120,21 +120,23 @@ const ONE = ["n1", "n2"], TIGHT = ["t1", "t2", "t3"];
 const over = el => el.scrollWidth > el.clientWidth + 1;
 function fitPanelTools(){
   const sides = [...document.querySelectorAll(".panel")].map(panel => ({panel, row: panel.querySelector(".ph-row"), tools: panel.querySelector(".ph-tools")})).filter(x => x.row && x.tools && x.panel.offsetWidth); let two = false;
-  const was = sides.map(x => x.panel.className + x.tools.className), tops = sides.map(x => { const sc = x.panel.querySelector(".panel-scroll"); return [sc, sc.scrollTop]; });
-  for (const {panel, row, tools} of sides){
-    panel.classList.remove("two", "n3", ...ONE); tools.classList.remove(...TIGHT);
-    for (const c of ONE){ if (!over(row)) break; panel.classList.add(c); }
-    if (over(row)) two = true;
-  }
+  const fits = x => !x.panel.classList.contains("two") && !ONE.some(c => x.panel.classList.contains(c)) && !over(x.row); if (sides.every(fits)) return;          // everything has room already: nothing to try
+  const look = x => (x.panel.className + " " + x.tools.className).split(/\s+/).sort().join(), was = sides.map(look), tops = sides.map(x => { const sc = x.panel.querySelector(".panel-scroll"); return [sc, sc.scrollTop]; });
+  // both sides at once, step by step: every look after a change makes the browser lay the page out again
+  const tight = (l, cls, full, on) => { for (const c of cls){ l = l.filter(full); if (!l.length) return; l.forEach(x => on(x).classList.add(c)); } };
+  for (const {panel, tools} of sides){ panel.classList.remove("two", "n3", ...ONE); tools.classList.remove(...TIGHT); }
+  tight(sides, ONE, x => over(x.row), x => x.panel); two = sides.some(x => over(x.row));
   // both headings are always equally tall: when one side needs a second row, the other gets it too
-  if (two) for (const {panel, tools} of sides){
-    panel.classList.remove(...ONE); panel.classList.add("two");
-    const h = panel.querySelector(".ph-row > h2"), meta = panel.querySelector(".ph-meta"), add = panel.querySelector(".ph-add"), room = panel.querySelector(".ph-row").clientWidth; if (h.scrollWidth + add.offsetWidth + 10 > room) panel.classList.add("n3");
-    if (h.scrollWidth + meta.scrollWidth + add.offsetWidth + 34 > panel.querySelector(".ph-row").clientWidth) panel.classList.add("n2");          // no room beside the title: it would make a third row
-    for (const c of TIGHT){ if (!over(tools)) break; tools.classList.add(c); }
+  if (two){
+    for (const {panel} of sides){ panel.classList.remove(...ONE); panel.classList.add("two"); }
+    for (const x of sides){ const q = s => x.panel.querySelector(s); x.h = q(".ph-row > h2"); x.meta = q(".ph-meta"); x.add = q(".ph-add"); }
+    const n3 = sides.filter(x => x.h.scrollWidth + x.add.offsetWidth + 10 > x.row.clientWidth); n3.forEach(x => x.panel.classList.add("n3"));
+    const n2 = sides.filter(x => x.h.scrollWidth + x.meta.scrollWidth + x.add.offsetWidth + 34 > x.row.clientWidth); n2.forEach(x => x.panel.classList.add("n2"));          // no room beside the title: it would make a third row
+    tight(sides, TIGHT, x => over(x.tools), x => x.tools);
   }
+  for (const {panel} of sides) panel.classList.toggle("tall", two);
   // trying it out makes the lists shorter for a moment, and at their end that would move them
-  if (sides.every((x, i) => x.panel.className + x.tools.className === was[i])) for (const [sc, y] of tops) if (Math.abs(sc.scrollTop - y) > .5) sc.scrollTop = y;
+  if (sides.every((x, i) => look(x) === was[i])) for (const [sc, y] of tops) if (Math.abs(sc.scrollTop - y) > .5) sc.scrollTop = y;
 }
 let fitRaf = 0;
 const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitPanelTools(); }); };

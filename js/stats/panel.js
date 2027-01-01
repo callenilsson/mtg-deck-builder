@@ -24,7 +24,7 @@ function typesHTML(deck){
     ${more ? `<small class="viz-more">+ ${more} more type${more > 1 ? "s" : ""}</small>` : ""}</div>`;
 }
 function renderStats(){
-  const d = cur(); if (!d || !d.commander){ $("#stats").innerHTML = ""; return; }
+  const d = cur(); if (!d || !d.commander){ setParts($("#stats"), []); return; }
   const deck = d.cards.filter(c => c.zone === "deck");
   const key = suggestKey(d), sg = SUGG[key] && !SUGG[key].loading ? SUGG[key] : null;
   if (!SUGG[key]) loadSuggestion(d, key);
@@ -69,13 +69,12 @@ function renderStats(){
   const limitBtns = (sum === 100 ? "" : `<span class="sumline bad">${sumTxt}</span>`)
     + (sg && !same ? `<button class="pill-btn" id="useSugg" title="Set your limits to the suggested numbers">Use suggested numbers</button>` : "")
     + (needBasics > 0 ? `<button class="pill-btn" id="addBasics" title="Add basic lands, split by the colors your spells need">+ ${needBasics} basic land${needBasics > 1 ? "s" : ""}</button>` : "");
-  $("#stats").innerHTML = `<div class="viz first"><div class="viz-h"><span class="eyebrow">Card types ${infoBtn("types")}</span></div>${infoText("types", sg)}
+  setParts($("#stats"), [`<div class="viz first"><div class="viz-h"><span class="eyebrow">Card types ${infoBtn("types")}</span></div>${infoText("types", sg)}
     <table class="stbl"><thead><tr><th></th><th class="l sname">Type</th><th title="Cards in your deck">Deck</th><th title="Locked final picks">${I.lock.replace('class="i"', 'class="i" style="width:11px;height:11px"')}</th><th title="Your limit">Limit</th><th title="What decks like yours have on average, from EDHREC${sg ? `. ${esc(sg.short)}${sg.why ? `. ${esc(sg.why)}` : ""}` : ""}">Suggested<small>by EDHREC</small></th></tr></thead><tbody>${cmdRow}${rows}${totRows}</tbody></table>
-    ${limitBtns ? `<div class="stats-foot">${limitBtns}</div>` : ""}</div>
-    <div class="viz"><div class="viz-h"><span class="eyebrow">Colors & power ${infoBtn("power")}</span></div>${infoText("power")}<div class="stats-foot"><div class="colors">${colors}</div>${gcBtn}</div></div>
-    ${spellsQ ? curveHTML(deck, avgMV) : ""}
-    ${deck.length ? openingHTML(d, deck) : ""}
-    ${deck.length ? rolesHTML(deck) + colorBalanceHTML(d, deck) + typesHTML(deck) : ""}`;
+    ${limitBtns ? `<div class="stats-foot">${limitBtns}</div>` : ""}</div>`,
+    `<div class="viz"><div class="viz-h"><span class="eyebrow">Colors & power ${infoBtn("power")}</span></div>${infoText("power")}<div class="stats-foot"><div class="colors">${colors}</div>${gcBtn}</div></div>`,
+    spellsQ ? curveHTML(deck, avgMV) : "",
+    ...(deck.length ? [openingHTML(d, deck), rolesHTML(deck), colorBalanceHTML(d, deck), typesHTML(deck)] : [])]);
   foldableSections($("#stats"));
 }
 $("#stats").addEventListener("click", e => {

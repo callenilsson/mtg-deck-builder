@@ -1,5 +1,5 @@
 "use strict";
-/* Card tiles and type boxes (HTML). */
+/* Card tiles and type boxes (HTML). The same card must give the same text as long as it looks the same: only tiles whose text changed are drawn again. */
 /* srcset: normal (488px) for small cards, large (672px) when shown big or on sharp screens */
 function tilePx(){ return Math.round(parseFloat($("#board").style.getPropertyValue("--tile")) || 180); }
 function srcsetAttr(c){
@@ -30,7 +30,7 @@ function qtyHTML(c){
 function tileHTML(c, over, d){
   const inDeck = c.zone === "deck";
   const lock = inDeck ? `<button data-act="lock" class="${c.locked ? "on" : ""}" title="${c.locked ? "Unlock" : "Lock as a final pick"}">${c.locked ? I.lock : I.unlock}</button>` : "";
-  return `<div class="cw${LANDING.has(c.uid) ? " landing" : ""}${over ? " over" : ""}${c.locked ? " locked" : ""}${isPricey(c.card) ? " pricey" : ""}" data-uid="${c.uid}">
+  return `<div class="cw${over ? " over" : ""}${c.locked ? " locked" : ""}${isPricey(c.card) ? " pricey" : ""}" data-uid="${c.uid}">
     <div class="ct" data-img="${esc(largeOf(c.card))}" title="${esc(c.card.name)}">
       <span class="ct-name">${esc(c.card.name)}</span>
       ${c.card.custom ? `<span class="custom-tag" title="Custom art or name">${I.brush}</span>` : ""}
@@ -47,7 +47,8 @@ function tileHTML(c, over, d){
       <button class="del" data-act="remove" title="Delete card" ${c.locked ? "disabled" : ""}>${I.trash}</button>
     </div></div>`;
 }
-function boxHTML(d, zone, t){
+/* One type box, as parts: drawBoxes (board.js) puts them on the page and leaves alone what is there already. null = nothing to show. */
+function boxParts(d, zone, t){
   const all = zoneItems(d, zone, t);
   const lim = d.limits[t] ?? 0;
   const overSet = new Set();
@@ -55,21 +56,20 @@ function boxHTML(d, zone, t){
   if (zone === "deck"){ let run = 0; for (const c of [...all].sort((a, b) => !!b.locked - !!a.locked)){ run += qOf(c); if (run > lim) overSet.add(c.uid); } }
   const fl = filtering(zone);
   const shown = fl ? all.filter(c => matchesFilter(c, zone)) : all;
-  if (fl && !shown.length) return "";
+  if (fl && !shown.length) return null;
   const lk = sumQ(all.filter(c => c.locked)), total = sumQ(all), shownN = sumQ(shown);
   let count;
   if (zone === "deck"){
     const cls = total > lim ? "over" : (total === lim && lim > 0 ? "met" : "");
     count = `<span class="box-count ${cls}">${fl ? `${shownN} shown · ` : ""}${total}<span class="of"> of </span>${lim}</span>`;
   } else count = `<span class="box-count">${fl ? `${shownN} of ` : ""}${total}</span>`;
-  let tiles = "", seenUnlocked = false;
+  const tiles = []; let seenUnlocked = false;
   for (const c of shown){
-    if (lk && !c.locked && !seenUnlocked){ seenUnlocked = true; if (shown.some(k => k.locked)) tiles += `<div class="lock-sep" aria-hidden="true"></div>`; }
-    tiles += tileHTML(c, overSet.has(c.uid), d);
+    if (lk && !c.locked && !seenUnlocked){ seenUnlocked = true; if (shown.some(k => k.locked)) tiles.push(["sep", `<div class="lock-sep" aria-hidden="true"></div>`]); }
+    tiles.push([c.uid, tileHTML(c, overSet.has(c.uid), d)]);
   }
   const folded = !!(UI.collapsed || {})[zone + ":" + t];
-  return `<div class="box${folded ? " collapsed" : ""}" data-type="${t}" data-zone="${zone}">
-    <div class="box-head" data-fold="${zone}:${t}" title="${folded ? "Show" : "Hide"} ${PLURAL[t].toLowerCase()}"><button class="box-grip" title="Drag to reorder types" aria-label="Reorder ${t}">${I.grip}</button>
-      <i class="ms ${MS[t]}"></i><h3>${PLURAL[t]}</h3><span class="box-right">${lk ? `<span class="box-lk" title="${lk} locked">${I.lock}${lk}</span>` : ""}${count}<span class="box-fold" aria-hidden="true">${I.down}</span></span></div>
-    <div class="grid">${tiles}<button class="add-tile" data-add="${t}" data-side="${zone}"><span class="card-plus-ico">+</span>Add ${PLURAL[t].toLowerCase()}</button></div></div>`;
+  tiles.push(["add", `<button class="add-tile" data-add="${t}" data-side="${zone}"><span class="card-plus-ico">+</span>Add ${PLURAL[t].toLowerCase()}</button>`]);
+  return {type: t, zone, cls: `box${folded ? " collapsed" : ""}`, tiles, head: `<div class="box-head" data-fold="${zone}:${t}" title="${folded ? "Show" : "Hide"} ${PLURAL[t].toLowerCase()}"><button class="box-grip" title="Drag to reorder types" aria-label="Reorder ${t}">${I.grip}</button>
+      <i class="ms ${MS[t]}"></i><h3>${PLURAL[t]}</h3><span class="box-right">${lk ? `<span class="box-lk" title="${lk} locked">${I.lock}${lk}</span>` : ""}${count}<span class="box-fold" aria-hidden="true">${I.down}</span></span></div>`};
 }

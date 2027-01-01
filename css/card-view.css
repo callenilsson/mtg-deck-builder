@@ -6,30 +6,31 @@
 .detail .flow-foot{background:#0b0c12;border-bottom:1px solid var(--line)!important;padding:8px 14px!important}
 .dv-box{background:none}
 .detail{position:relative}
-.dv-close{position:absolute;top:10px;right:10px;z-index:300;background:rgba(11,12,18,.75);border:1px solid var(--line);backdrop-filter:blur(4px)}
+.dv-close{position:absolute;top:10px;right:10px;z-index:300;background:rgba(11,12,18,.75);border:1px solid var(--line)}
 .dv-close:hover{background:var(--surface-2)}
 .dv-box .modal-head{flex-wrap:wrap;border-top:0}
 .dv-x{position:absolute;right:4px;top:4px;z-index:300;background:rgba(10,10,14,.6);color:var(--fg)}
 .detail .flow-foot{border:0;padding:6px 8px 4px;color:var(--muted)}
 #detailScrim{background:rgba(5,6,10,.84)}
 .dv-scroll{overflow-y:auto;min-height:0;flex:1}
-.flow{--flw:250px;position:relative;height:calc(var(--flw) * 1.397 * 1.2 + 34px);perspective:1100px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#20243a,#0b0c12 72%);--old-bg:radial-gradient(ellipse at 50% 28%,#20243a,#0b0c12 72%);outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.flow{--flw:250px;position:relative;height:calc(var(--flw) * 1.397 * 1.2 + 34px);overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#20243a,#0b0c12 72%);--old-bg:radial-gradient(ellipse at 50% 28%,#20243a,#0b0c12 72%);outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .flow:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
-.flow-stage{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+/* each card is turned by itself and z-index says which one lies on top: no shared 3D space (preserve-3d), where the graphics chip would cut every card along every other one */
+.flow-stage{position:absolute;inset:0;perspective:1100px;pointer-events:none}
 /* while a finger or a glide moves the cards, they follow it directly */
 .flow.live .fl{transition:none!important}
 .flow.live .fl-over{opacity:0;transition:none}
 .fl-over{transition:opacity .15s}
 .flow{touch-action:pan-y}
-.fl{position:absolute;left:50%;top:var(--flt,22px);width:var(--flw);aspect-ratio:63/88;border:0;padding:0;background:none;transition:transform .3s cubic-bezier(.2,.8,.2,1);cursor:pointer;will-change:transform}
+.fl{position:absolute;left:50%;top:var(--flt,22px);width:var(--flw);aspect-ratio:63/88;border:0;padding:0;background:none;transition:transform .3s cubic-bezier(.2,.8,.2,1),z-index 0s .04s;cursor:pointer;will-change:transform}          /* (.04s: when two cards that trade places are halfway) */
 .fl .face{width:100%;height:100%;object-fit:cover;border-radius:4.6%/3.3%;display:block;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.6);opacity:0;transition:opacity .35s ease}
 .fl .face.ld{opacity:1}
 .flow-scrub[hidden]{display:block!important;visibility:hidden}
 .fl .refl{transition:opacity .35s ease}
 .fl .refl:not(.ld){opacity:0!important}
-/* our own mirrored reflection: always there, in every browser */
-.fl .refl,.fly .refl{position:absolute;left:0;top:calc(100% + 4px);width:100%;height:100%;object-fit:cover;border-radius:4.6%/3.3%;transform:scaleY(-1);pointer-events:none;opacity:.22;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 76%,#000);mask-image:linear-gradient(to bottom,transparent 76%,#000)}
+/* our own mirrored reflection: always there, in every browser. Only the strip you see of it (the card's bottom 24%): a whole second card would double what has to be drawn and moved */
+.fl .refl,.fly .refl{position:absolute;left:0;top:calc(100% + 4px);width:100%;height:24%;object-fit:cover;object-position:50% 100%;border-radius:0 0 4.6% 4.6%/0 0 13.75% 13.75%;transform:scaleY(-1);pointer-events:none;opacity:.22;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000);mask-image:linear-gradient(to bottom,transparent,#000)}
 :is(.fl,.fl-over) .yours{position:absolute;max-width:96%;overflow:hidden;text-overflow:ellipsis;left:50%;top:-20px;transform:translateX(-50%);padding:2px 9px;border-radius:999px;background:linear-gradient(90deg,#c9963a,var(--gold));color:#1b1407;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}
 .fl-over.rebasing canvas{outline:2px dashed var(--gold);outline-offset:4px}
 .rebase-cap{color:var(--gold)}

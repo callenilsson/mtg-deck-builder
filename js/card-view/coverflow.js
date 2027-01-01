@@ -136,7 +136,7 @@ function placeCards(measure){
     const x = a <= 1 ? sg * first * a : sg * (first + (a - 1) * gap);
     el._t = {X: x - cw / 2, Z: -140 * k, R: -sg * 62 * k};
     el.style.transform = `translate3d(${(x - cw / 2).toFixed(2)}px,0,${(-140 * k).toFixed(1)}px) rotateY(${(-sg * 62 * k).toFixed(2)}deg)`;
-    const z = String(Math.round(1000 - a * 100)); if (el.style.zIndex !== z) el.style.zIndex = z;
+    const z = String(1000 - Math.abs(i - V.fi)); if (el.style.zIndex !== z) el.style.zIndex = z;          // (only changes when another card comes to the middle)
     const c = i === V.fi; if (el.classList.contains("center") !== c) el.classList.toggle("center", c);
   }
 }

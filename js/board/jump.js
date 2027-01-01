@@ -3,10 +3,10 @@
 function renderJump(){
   for (const [zone, nav] of [["options", "#optJump"], ["deck", "#deckJump"]]){
     const boxes = [...document.querySelectorAll(`.panel[data-zone="${zone}"] .box`)];
-    $(nav).innerHTML = boxes.map(b => {
+    setHTML($(nav), boxes.map(b => {
       const t = b.dataset.type, n = b.querySelectorAll(".cw").length;
       return n ? `<button data-jump="${t}" class="${b.classList.contains("collapsed") ? "folded" : ""}" title="Go to ${PLURAL[t]}${b.classList.contains("collapsed") ? " (folded)" : ""}">${PLURAL[t]}</button>` : "";
-    }).join(""); const many = $(nav).childElementCount > 1; $(nav).hidden = !many; $(nav).closest(".panel").classList.toggle("nojump", !many);          // one type: nowhere to jump to
+    }).join("")); const many = $(nav).childElementCount > 1; $(nav).hidden = !many; $(nav).closest(".panel").classList.toggle("nojump", !many);          // one type: nowhere to jump to
   }
   markJump();
 }

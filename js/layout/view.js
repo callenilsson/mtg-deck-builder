@@ -65,11 +65,11 @@ const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview=
 $("#viewSeg").innerHTML = segHTML();
 function renderDock(d){
   const {n} = deckTotals(d);
-  $("#dock").innerHTML = `${decksBtnHTML("dk-decks")}<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
+  const fresh = setHTML($("#dock"), `${decksBtnHTML("dk-decks")}<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
       <img src="${esc(artPic(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
     <div class="seg" role="group" aria-label="Show">${segHTML()}</div>
-    <div class="dk-end"><div class="dk-acts">${["play", "sim", "stats", "print", "ai"].map(quickAct).join("")}</div><button class="rail-sync" data-syncpop hidden></button></div>`;
-  markDock(); fitDock();
+    <div class="dk-end"><div class="dk-acts">${["play", "sim", "stats", "print", "ai"].map(quickAct).join("")}</div><button class="rail-sync" data-syncpop hidden></button></div>`);
+  markDock(); if (fresh) fitDock();
 }
 function markDock(){
   const dock = $("#dock"), d = cur(), v = viewNow();
@@ -90,4 +90,4 @@ function fitDock(){
   if (z < want * .68){ dock.classList.remove(...DOCK_TIGHT); dock.classList.add("two"); zoom(want); pack(["ks", "k2"]); grow(); }
   document.documentElement.style.setProperty("--dockH", Math.round(dock.getBoundingClientRect().height) + "px");   // messages at the bottom sit above it
 }
-new ResizeObserver(() => requestAnimationFrame(fitDock)).observe($("#dock"));
+new ResizeObserver(() => requestAnimationFrame(fitDock)).observe($("#dock")); document.fonts?.addEventListener?.("loadingdone", fitDock);

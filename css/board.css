@@ -4,7 +4,7 @@
 .panel-scroll{overflow-anchor:none;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 60px;overscroll-behavior:contain}
 .panel{--ph-row:42px;--ph-tools:0px;--ph-jump:30px}
 .panel.nojump{--ph-jump:0px}
-.panel.two{--ph-tools:38px}
+.panel.tall{--ph-tools:38px}          /* (= .two, set once fitPanelTools has decided: every card inherits it, so trying it out would style the whole side again) */
 .panel-head{position:sticky;top:0;z-index:6;margin:0 calc(-14px / var(--uiz,1));padding:0 14px;display:flex;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line-soft)}
 .ph-row{height:var(--ph-row);display:flex;align-items:center;gap:10px;min-width:0}
 .panel-head h2{margin:0;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}

@@ -10,7 +10,9 @@
 @media (hover:hover){.edge:hover i{background:var(--gold)}.edge:hover::after{background:var(--gold);box-shadow:0 0 0 .5px var(--gold)}}
 @media (pointer:coarse){.edge::before{inset:0 -7px}}
 /* how wide the commander panel is on the screen (--pane), at most --paneMax: the same as paneCap in panels.js */
-body{--paneMax:max(65vw,min(560px,100vw - 150px));--pane:min(var(--topW,360px)*var(--uiz),var(--paneMax))}
+/* only these two use them: not passed on to everything inside (nor is --sp, the divider's place), or every card would be styled again with each step of a drag */
+@property --topW{syntax:"*";inherits:false}@property --drawW{syntax:"*";inherits:false}@property --drawM{syntax:"*";inherits:false}@property --pane{syntax:"*";inherits:false}@property --paneMax{syntax:"*";inherits:false}@property --sp{syntax:"*";inherits:false}
+#top,#topGrip{--paneMax:max(65vw,min(560px,100vw - 150px));--pane:min(var(--topW,360px)*var(--uiz),var(--paneMax))}
 #top:not(.mini){width:calc(var(--pane) / var(--uiz))}
 #topGrip{position:absolute;grid-column:1/-1;grid-row:1/3;top:0;bottom:var(--dockH,0px);left:calc(var(--pane) - 6px);z-index:42}
 #top.mini + #topGrip{display:none}

@@ -18,6 +18,10 @@ function snapshot(){
   });
   return m;
 }
+/* A tile glides to its place. One glide at a time per tile; stopGlides takes them off, so its real place can be measured.
+   (Everywhere: first measure all tiles, then start all glides. One by one, the browser would lay the whole page out again for each.) */
+function glideTile(el, frames, opts){ const a = el._sa = el.animate(frames, opts); a.onfinish = () => { if (el._sa === a) el._sa = null; }; }
+function stopGlides(els){ for (const el of els) if (el._sa){ el._sa.cancel(); el._sa = null; } }
 /* A short gold glow around a card where it landed, so you can see it arrived. */
 function landPulse(el){
   const ct = el && el.querySelector(".ct"); if (!ct || REDUCED.matches) return;
@@ -77,26 +81,26 @@ function animateBoard(fn, opts = {}){
   const el = u && tileOf(u), zone = el && el.closest(".panel").dataset.zone;
   if (el && zoneHidden(zone)) flyAway(zone, from);        // that side is hidden: the card flies to its button
   else if (el && from && from.src && (zone !== from.zone || landingSpot(u)?.fade)) flyTo(u, flyImg(from.src, from.r.left, from.r.top, from.r.width), from.r, MOVE_MS + 160, 22, landPulse);
-  const vh = innerHeight; let n = 0;
-  document.querySelectorAll(TILE_SEL).forEach(el => {
-    if (n > 140) return;
+  const vh = innerHeight, tiles = [...document.querySelectorAll(TILE_SEL)], todo = []; stopGlides(tiles);
+  for (const el of tiles){
+    if (todo.length > 140) break;
     const r = el.getBoundingClientRect(), u = tileKey(el), b = before.get(u);
-    if (!r.width || r.bottom < -40 || r.top > vh + 40 || LANDING.has(u)) return;
+    if (!r.width || r.bottom < -40 || r.top > vh + 40 || LANDING.has(u)) continue;
     if (b){
-      const dx = b.r.left - r.left, dy = b.r.top - r.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      n++;
-      if (b.zone !== el.closest(".panel").dataset.zone && b.src){
-        // many cards at once across the divider: copies fly above both sides (so neither clips them) and land in the new spots
-        const cr = el.querySelector(".ct").getBoundingClientRect(), fly = flyImg(b.src, cr.left, cr.top, cr.width), sx = b.r.width / r.width;
-        liftTile(u, fly);
-        const a = fly.animate([{transform: `translate(${b.r.left - cr.left}px,${b.r.top - cr.top}px) scale(${sx})`, boxShadow: "0 0 0 rgba(0,0,0,0)"},
-                               {transform: `translate(${(b.r.left - cr.left) / 2}px,${(b.r.top - cr.top) / 2 - 18}px) scale(${(sx + 1) / 2 * 1.06})`, boxShadow: "0 18px 40px rgba(0,0,0,.55)", offset: .5},
-                               {transform: "none", boxShadow: "0 0 0 rgba(0,0,0,0)"}], {duration: MOVE_MS + 120, easing: "cubic-bezier(.3,.7,.2,1)"});
-        a.onfinish = () => { if (LANDING.get(u) === fly) landTile(u); };
-      } else el.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: MOVE_MS, easing: MOVE_EASE});
-    } else if (opts.added && opts.added.includes(u)){
-      n++; el.animate([{opacity: 0, transform: "scale(.9) translateY(8px)"}, {opacity: 1, transform: "none"}], {duration: 260, easing: EASE});
-    }
-  });
+      const dx = b.r.left - r.left, dy = b.r.top - r.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      todo.push({el, u, b, r, dx, dy, cr: b.src && b.zone !== el.closest(".panel").dataset.zone && el.querySelector(".ct").getBoundingClientRect()});
+    } else if (opts.added && opts.added.includes(u)) todo.push({el});
+  }
+  for (const {el, u, b, r, dx, dy, cr} of todo){
+    if (cr){
+      // many cards at once across the divider: copies fly above both sides (so neither clips them) and land in the new spots
+      const fly = flyImg(b.src, cr.left, cr.top, cr.width), sx = b.r.width / r.width;
+      liftTile(u, fly);
+      const a = fly.animate([{transform: `translate(${b.r.left - cr.left}px,${b.r.top - cr.top}px) scale(${sx})`, boxShadow: "0 0 0 rgba(0,0,0,0)"},
+                             {transform: `translate(${(b.r.left - cr.left) / 2}px,${(b.r.top - cr.top) / 2 - 18}px) scale(${(sx + 1) / 2 * 1.06})`, boxShadow: "0 18px 40px rgba(0,0,0,.55)", offset: .5},
+                             {transform: "none", boxShadow: "0 0 0 rgba(0,0,0,0)"}], {duration: MOVE_MS + 120, easing: "cubic-bezier(.3,.7,.2,1)"});
+      a.onfinish = () => { if (LANDING.get(u) === fly) landTile(u); };
+    } else if (b) glideTile(el, [{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: MOVE_MS, easing: MOVE_EASE});
+    else glideTile(el, [{opacity: 0, transform: "scale(.9) translateY(8px)"}, {opacity: 1, transform: "none"}], {duration: 260, easing: EASE});
+  }
 }

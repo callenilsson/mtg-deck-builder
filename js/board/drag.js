@@ -178,9 +178,10 @@ function liveMove(grid, mutate){
   mutate();
   if (places){ keepPlace(from, places[0]); if (landingSpot(drag.uid)?.fade) keepPlace(to, places[1]); }
   if (REDUCED.matches) return;
-  for (const [e, r] of rects){
-    const n = e.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top;
-    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) e.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: MOVE_MS, easing: MOVE_EASE});
+  stopGlides(els); const now = els.map(e => e.getBoundingClientRect());
+  for (const [i, e] of els.entries()){
+    const r = rects.get(e), dx = r.left - now[i].left, dy = r.top - now[i].top;
+    if (Math.abs(dx) > .5 || Math.abs(dy) > .5) glideTile(e, [{transform: `translate(${dx}px,${dy}px)`}, {transform: "none"}], {duration: MOVE_MS, easing: MOVE_EASE});
   }
 }
 /* After a drop the lifted card glides into its new spot and settles (the board has re-rendered by then). */

@@ -22,7 +22,7 @@ function renderHeader(){
   let cm = slot(d.commander, "commander", d.partner ? "Commander" : "Commander");
   if (d.partner) cm += slot(d.partner, "partner", "Partner");
   else if (partnerQuery(d.commander)) cm += `<button class="cmd-slot partner empty" data-cmd="addPartner" title="This commander can have a partner"><span><span class="card-plus-ico">+</span>Partner</span></button>`;
-  $("#cmds").innerHTML = cm;
+  setHTML($("#cmds"), cm);
   // combine row: always shows the empty slot, so it's clear there's room for more
   const foc = d.cards.filter(c => c.focus);
   $("#combo").innerHTML = `<div class="combo-lbl" title="Add cards suggests cards that work with your commander${foc.length ? " and with these cards" : ". Press the two circles under any card to build around it too"}"><small>${foc.length ? "Add cards also suggests cards for these" : `Press ${I.focus} under a card`}</small>${infoText("build")}</div>
@@ -46,14 +46,14 @@ function renderRail(d){
     const k = sumQ(deck.filter(c => c.bucket === t)), lim = d.limits[t] ?? 0;
     return `<span class="r-chip ${k > lim ? "over" : k === lim && lim ? "met" : ""}" title="${PLURAL[t]}: ${k} of ${lim}"><i class="ms ${MS[t]}"></i>${k}/${lim}</span>`;
   }).join("");
-  $("#rail").innerHTML = `<button class="icon-btn r-open panel-btn" id="railOpen" title="Show commander and stats">${I.panelR}</button>
+  setHTML($("#rail"), `<button class="icon-btn r-open panel-btn" id="railOpen" title="Show commander and stats">${I.panelR}</button>
     <button class="r-thumb" data-cmd="commander" title="${esc(d.commander.name)}"><img src="${esc(imgOf(d.commander))}" alt=""></button>
     <div class="r-tot ${n === 100 ? "full" : n > 100 ? "over" : ""}" title="Cards in deck"><b>${n}</b><span>/100</span></div>
     ${decksBtnHTML()}<button class="rail-sync" data-syncpop hidden></button>
     <div class="r-meta" title="Locked final picks">${I.lock}${locked}</div>
     <div class="r-meta" title="Deck value">${fmtMoney(value.tot, value.sym)}</div>
     <div class="r-types">${chips}</div>
-    <div class="r-acts">${QUICK_ACTS.map(a => quickAct(a[0])).join("")}</div>`;
+    <div class="r-acts">${QUICK_ACTS.map(a => quickAct(a[0])).join("")}</div>`);
   $("#foldTop").innerHTML = I.panelL;
   renderDock(d);
   renderSyncUI();

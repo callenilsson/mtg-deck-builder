@@ -42,7 +42,7 @@ body.dock #top.mini{display:none}
 body.drawer #top:not(.mini){position:absolute;grid-column:1/-1;inset:0 auto calc(var(--dockH,0px) / var(--uiz,1)) 0;height:auto;overflow-x:hidden;max-height:none;z-index:40;box-shadow:18px 0 50px rgba(0,0,0,.6);animation:drawerIn .22s cubic-bezier(.2,.8,.2,1)}
 body.drawer #top:not(.mini):not([hidden]) ~ #topScrim{display:block;position:absolute;grid-column:1/-1;grid-row:1;inset:0;z-index:39;background:rgba(5,6,10,.62);animation:fade .2s ease-out}
 /* it has a width of its own there, up to a strip of the cards; the edge moves with it */
-body.drawer{--paneMax:calc(100vw - var(--drawM,48px));--pane:min(var(--drawW,360px)*var(--uiz),var(--paneMax))}
+body.drawer :is(#top,#topGrip){--paneMax:calc(100vw - var(--drawM,48px));--pane:min(var(--drawW,360px)*var(--uiz),var(--paneMax))}
 body.drawer #topGrip{animation:edgeIn .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes edgeIn{from{transform:translateX(calc(var(--pane) * -1))}}
 @keyframes drawerIn{from{transform:translateX(-100%)}}
