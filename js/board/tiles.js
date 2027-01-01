@@ -9,7 +9,7 @@ function srcsetAttr(c){
 function lateHTML(c, d){
   if (c.zone !== "deck" || !CAST || !CAST.ready) return "";
   const ot = castOnTime(d, c.card, CAST); if (!ot || ot.p >= .5) return "";
-  return `<div class="st-row late" title="Only ${Math.round(ot.p * 100)}% chance to have the mana, in its colors, to cast it by turn ${ot.turn}. See Color balance in the commander panel.">⚠ ${Math.round(ot.p * 100)}% on time</div>`;
+  return `<div class="st-row late" title="Only ${Math.round(ot.p * 100)}% chance to have the mana, in its colors, to cast it by turn ${ot.turn}. See Each card in Stats.">⚠ ${Math.round(ot.p * 100)}% on time</div>`;
 }
 function tileStatsHTML(c, d){
   const pricey = isPricey(c.card), late = lateHTML(c, d);

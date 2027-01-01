@@ -59,8 +59,8 @@ function simGame(D, dl = 0, log){
       if (!c) break; cast(c, left);
     }
     g.lands.push(landN); g.mana.push(mana); g.spent.push(spent); g.hand.push(hand.length); g.base.push(base); if (row){ row.mana = mana; row.spent = spent; row.drew = drawn && drawn.card; row.hand = hand.length; g.log.push(row); }
-    // too few: not four lands on turn 5. Too many: seven or more of the cards drawn by then are lands (those your cards fetch don't count)
-    if (t === 5){ g.stuck = landN < 4 ? 1 : 0; g.flood = !g.stuck && drew >= 7 ? 1 : 0; }
+    // too little: not four mana on turn 4, with everything that makes mana. Too many: seven or more of the cards drawn by then are lands (those your cards fetch don't count)
+    if (t === 4) g.stuck = mana < 4 ? 1 : 0; if (t === 5){ g.flood = !g.stuck && drew >= 7 ? 1 : 0; }
   }
   return g;
 }
@@ -68,13 +68,13 @@ function simGame(D, dl = 0, log){
    seen / can: for every game and every card, the turn you had it / could pay for it (99 = not in time). */
 async function simRun(d, games, tell, dl = 0){
   const D = simDeck(d), U = D.cards.length, zero = (n = SIM_T) => Array(n).fill(0), r = {D, games: 0, seen: new Uint8Array(games * U).fill(99), can: new Uint8Array(games * U).fill(99), keep: 0, mull: 0, lands: zero(), mana: zero(), base: zero(), spent: zero(), hand: zero(),
-    cmd: zero(SIM_T + 1), wrong: 0, wrongBy: {1: 0, 2: 0, 4: 0, 8: 0, 16: 0}, stuck: 0, flood: 0, got: new Uint32Array(U), wait: new Float64Array(U)};
+    cmd: zero(SIM_T + 1), wrong: 0, wrongBy: {1: 0, 2: 0, 4: 0, 8: 0, 16: 0}, stuck: 0, flood: 0};
   let next = performance.now() + 14;
   for (let n = 0; n < games; n++){
     const g = simGame(D, dl); r.games++; if (!g.mull) r.keep++; r.mull += g.mull;
     for (let t = 0; t < SIM_T; t++) for (const k of ["lands", "mana", "base", "spent", "hand"]) r[k][t] += g[k][t];
     r.cmd[g.cmd]++; if (g.wrongBy) r.wrong++; for (const b in r.wrongBy) if (g.wrong & b) r.wrongBy[b]++; if (g.stuck) r.stuck++; else if (g.flood) r.flood++;
-    for (const [i, t] of g.seen) if (i >= 0){ const c = D.cards[i].land ? t : g.can.get(i); r.seen[n * U + i] = t; if (c !== undefined) r.can[n * U + i] = c; if (t <= 6){ r.got[i]++; r.wait[i] += (c === undefined ? SIM_T : c) - Math.max(1, t); } }
+    for (const [i, t] of g.seen) if (i >= 0){ const c = D.cards[i].land ? t : g.can.get(i); r.seen[n * U + i] = t; if (c !== undefined) r.can[n * U + i] = c; }
     if (performance.now() > next){ if (tell && tell((n + 1) / games, r) === false) return null; await new Promise(res => setTimeout(res, 0)); next = performance.now() + 14; }
   }
   if (tell && tell(1, r) === false) return null; return r;

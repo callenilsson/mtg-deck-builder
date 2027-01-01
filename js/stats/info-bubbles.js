@@ -16,7 +16,7 @@ const INFO = {
   sim: () => `<p>The app plays your deck by itself, thousands of times, and counts what happens. It always plays the same simple way, so you can compare your deck before and after a change.</p>
     <ul><li><b>Every turn</b> a land, then ramp, your commander as soon as it can be paid, then the most expensive card that still fits</li>
     <li><b>First hand</b> kept with 2 to 4 lands; the first new hand is free, as in Commander</li>
-    <li><b>Too few lands</b> fewer than 4 on turn 5</li><li><b>Too many lands</b> 7 or more of the cards drawn by turn 5</li></ul>
+    <li><b>Too little mana</b> fewer than 4 on turn 4, with your mana rocks, mana creatures and land search</li><li><b>Too many lands</b> 7 or more of the cards drawn by turn 5</li></ul>
     <p class="tip">Nobody else is at the table and most card texts are skipped. Trust it for lands, colors, ramp and when you get your cards; it can’t say who wins.</p>`,
   pricey: () => `<p>Marks cards that cost a lot, as a hint they may be too strong for a casual table.</p>
     <ul><li><b>Price</b> the card's cheapest printing (Cardmarket €, TCGplayer $), not the artwork you picked</li>

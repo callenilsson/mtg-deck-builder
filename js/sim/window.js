@@ -24,7 +24,7 @@ async function stPlay(){
 }
 /* More and fewer lands, only while that page is open. The curve through the results takes the chance out of them. */
 async function stLands(){
-  const s = SM, run = SM_RUN; if (!s || !s.r || s.lands || s.page !== "lands" || !stOpen()) return;
+  const s = SM, run = SM_RUN; if (!s || !s.r || s.lands || s.page !== "mana" || !stOpen()) return;
   const L = s.f.L, d = cur(), list = [], w = s.lands = {list, sel: L, best: 0};
   for (const n of stLandList(L).sort((a, b) => Math.abs(a - L) - Math.abs(b - L))){
     const x = n === L && s.r.games >= 2000 ? s.r : await simRun(d, 3000, () => run === SM_RUN && stOpen(), n - L); if (!x || run !== SM_RUN){ if (s.lands === w) s.lands = null; return; }
@@ -52,7 +52,7 @@ function stMorph(a, b){
 function stPut(el, html, fresh){ if (fresh || !el.firstChild){ el._html = html; el.innerHTML = html; return; } if (el._html === html) return; el._html = html; const t = document.createElement("div"); t.innerHTML = html; const A = [...el.childNodes], B = [...t.childNodes]; B.forEach((n, i) => A[i] ? stMorph(A[i], n) : el.appendChild(n)); A.slice(B.length).forEach(n => n.remove()); }
 const stQs = () => ST_Q.filter(q => !(q.off && q.off(SM.f))), stRes = () => SM.r || (SM.live && SM.live.games ? SM.live : null);
 function stTile(q){
-  const r = stRes(), on = SM.page === q.k, t = q.sim && !r ? {n: "…", t: "&nbsp;", pic: stMini(Array(8).fill({v: 1}))} : q.tile(SM.f, r);
+  const r = stRes(), on = SM.page === q.k, t = q.sim && !q.quick && !r ? {n: "…", t: "&nbsp;", pic: stMini(Array(8).fill({v: 1}))} : q.tile(SM.f, r);
   return `<button class="st-tile ${on ? "on" : ""}" data-stq="${q.k}" aria-pressed="${on}" aria-label="${esc(q.ask)}"><span class="hd"><span>${q.name}</span>${t.ok === undefined ? "" : `<i class="${t.ok ? "ok" : "no"}" title="${t.ok ? "Good" : "Could be better"}">${t.ok ? "✓" : "!"}</i>`}</span>
     ${t.thumbs ? `<span class="thumbs">${t.thumbs.map(c => `<img src="${esc(imgOf(c))}" alt="">`).join("")}</span>` : `<span class="big">${t.pre ? `<small>${t.pre}</small>` : ""}<b>${t.n}</b>${t.of ? `<small>${t.of}</small>` : ""}</span>`}<span class="t">${t.t}</span>${t.pic || ""}</button>`;
 }
@@ -60,9 +60,10 @@ function stDraw(fresh){
   if (!SM || !SM.f || !stOpen()) return; stFit(); const m = $("#statsModal"), qs = stQs(); if (!SM.page && stWide()) SM.page = qs[0].k; if (SM.page && !qs.some(q => q.k === SM.page)) SM.page = qs[0].k;
   const q = qs.find(x => x.k === SM.page), r = stRes(), f = SM.f, n = stN0(), had = r ? r.games : 0, off = Math.round(98 / Math.sqrt(Math.max(1, had))), long = SM.busy && n > 20000;
   m.classList.toggle("paged", !!q); $("#stBack").hidden = !q || stWide();
-  stPut($("#stList"), `<form class="st-sim" id="stSim"><span class="in"><input id="stNum" inputmode="numeric" autocomplete="off" maxlength="9" value="${stNum(n)}" aria-label="How many games to simulate"><span>games</span></span><button class="btn on" type="submit">${long ? "Stop" : "Simulate"}</button>
-      <p>${SM.busy ? `Playing game <b>${stNum(had)}</b> of ${stNum(n)}` : `<b>${stNum(had)}</b> ${had === 1 ? "game" : "games"} played: ${had < 100 ? "mostly luck" : off > 0 ? `give or take ${off} of 100` : "very exact"}`} ${infoBtn("sim")}</p></form>${f.all < 98 ? `<p class="st-early">Your deck has <b>${f.all} of 100</b> cards. This is how it plays right now.</p>` : ""}<div class="st-tiles">${qs.map(stTile).join("")}</div>`, fresh);
-  if (q){ const again = fresh || $("#stPage")._q !== q.k; $("#stPage")._q = q.k; stPut($("#stPage"), `<h3>${q.ask}</h3>${q.sim && !r ? `<p class="st-say">Playing the first games…</p>${stDots([])}` : q.page(f, r)}`, again); if (again) $("#stRight").scrollTop = 0; }
+  stPut($("#stList"), `${f.all < 98 ? `<p class="st-early">Your deck has <b>${f.all} of 100</b> cards. This is how it plays right now.</p>` : ""}<h3 class="st-h">Stats<small>counted from your cards</small></h3><div class="st-tiles">${qs.filter(x => !x.sim).map(stTile).join("")}</div>
+    <h3 class="st-h">Simulations<small>the app plays your deck</small></h3><form class="st-sim" id="stSim"><span class="in"><input id="stNum" inputmode="numeric" autocomplete="off" maxlength="9" value="${stNum(n)}" aria-label="How many games to simulate"><span>games</span></span><button class="btn on" type="submit">${long ? "Stop" : "Simulate"}</button>
+      <p>${SM.busy ? `Playing game <b>${stNum(had)}</b> of ${stNum(n)}` : `<b>${stNum(had)}</b> ${had === 1 ? "game" : "games"} played: ${had < 100 ? "mostly luck" : off > 0 ? `give or take ${off} of 100` : "very exact"}`} ${infoBtn("sim")}</p></form><div class="st-tiles">${qs.filter(x => x.sim).map(stTile).join("")}</div>`, fresh);
+  if (q){ const again = fresh || $("#stPage")._q !== q.k; $("#stPage")._q = q.k; stPut($("#stPage"), `<p class="st-kind">${q.sim ? `Simulation<span>${stNum(had)} ${had === 1 ? "game" : "games"}</span>` : "Stats<span>counted from your cards</span>"}</p><h3>${q.ask}</h3>${q.sim && !q.quick && !r ? `<p class="st-say">Playing the first games…</p>${stDots([])}` : q.page(f, r)}${q.not ? stRule(q.not(f)) : ""}`, again); if (again) $("#stRight").scrollTop = 0; }
 }
 function stBar(){ const b = $("#stBar"); if (b && SM){ b.style.transform = `scaleX(${SM.busy ? Math.max(.02, SM.p) : 1})`; b.classList.toggle("on", !!SM.busy); } }
 /* Side by side when there is room for both, at every interface size. */
@@ -81,7 +82,7 @@ $("#statsModal").addEventListener("click", e => {
   else if (x.stany){ SM.find.any = x.stany === "1"; stDraw(); }
   else if (x.stun){ SM.find.cards = SM.find.cards.filter(u => u !== x.stun); stDraw(); }
   else if (x.strow){ SM.open = SM.open === x.strow ? null : x.strow; stDraw(); }
-  else if ("sthand" in x){ SM.hand = null; stDraw(); } else if ("stgame" in x){ SM.game = null; stDraw(); }
+  else if (x.stcost){ SM.cost = SM.cost === +x.stcost ? null : +x.stcost; stDraw(); } else if ("stall" in x){ SM.all = !SM.all; stDraw(); } else if ("sthand" in x){ SM.hand = null; stDraw(); } else if ("stgame" in x){ SM.game = null; stDraw(); }
   else if (x.stopen) openDetail(x.stopen === "commander" ? {kind: "commander"} : {kind: "item", uid: x.stopen}, null);
 });
 /* Simulate: as many games as you typed. A long one can be stopped: what was played so far stays. */
