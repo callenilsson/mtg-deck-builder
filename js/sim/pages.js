@@ -112,8 +112,8 @@ const ST_Q = [
 /* More or fewer lands: three parts for each number, yours is marked. Fills in by itself (window.js stLands). */
 function stLandsHTML(f, r, w){
   const Ls = stLandList(f.L); if (!w || !w.list.length) return `<div class="st-bars full lands wait">${Ls.map(n => `<div class="st-b ${n === f.L ? "mine" : ""}"><span class="n"></span><i style="height:100%"></i><span class="l">${n}</span></div>`).join("")}</div><p class="st-note">&nbsp;<br>&nbsp;</p>`;
-  const sel = w.sel || f.L, at = n => w.list.find(x => x.L === n), x = at(sel) || at(f.L), best = w.best, mine = at(f.L), gain = best && at(best) && mine ? at(best).ok - mine.ok : 0;
+  const sel = w.sel || f.L, at = n => w.list.find(x => x.L === n), x = at(sel) || at(f.L), best = w.best, mine = at(f.L), [nOk, nFew, nMany] = stCounts([["", x.ok], ["", x.few], ["", x.many]]), gain = best && at(best) && mine ? at(best).ok - mine.ok : 0;
   return `${stBars(Ls.map(n => { const y = at(n); return {v: 1, in: y ? [[y.ok, "good"], [y.few, "warn"], [y.many, "many"]] : [], n: y ? stN(y.ok) : "", l: n, c: `${n === sel ? "on" : ""} ${n === f.L ? "mine" : ""}`, d: `data-stland="${n}" aria-label="${n} lands"`}; }), "full lands")}
-    <p class="st-note"><b>${sel} lands${sel === f.L ? " (yours)" : ""}:</b> ${stN(x.ok)} just right, ${stN(x.few)} too few, ${stN(x.many)} too many.<br>${!best ? "…" : gain < .03 ? `<span class="ok">✓ Your number of lands is right for this deck.</span>` : `About <b>${best} lands</b> would work better: ${stN(gain)} more good games of 100.`}</p>`;
+    <p class="st-note"><b>${sel} lands${sel === f.L ? " (yours)" : ""}:</b> ${nOk} just right, ${nFew} too few, ${nMany} too many.<br>${!best ? "…" : gain < .03 ? `<span class="ok">✓ Your number of lands is right for this deck.</span>` : `About <b>${best} lands</b> would work better: ${stN(gain)} more good games of 100.`}</p>`;
 }
 const stLandList = L => L >= 30 && L <= 44 ? [-6, -4, -2, 0, 2, 4, 6].map(x => L + x) : [...new Set([L, 32, 34, 36, 38, 40, 42])].sort((a, b) => a - b);

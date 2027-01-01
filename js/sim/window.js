@@ -58,11 +58,11 @@ function stTile(q){
 }
 function stDraw(fresh){
   if (!SM || !SM.f || !stOpen()) return; stFit(); const m = $("#statsModal"), qs = stQs(); if (!SM.page && stWide()) SM.page = qs[0].k; if (SM.page && !qs.some(q => q.k === SM.page)) SM.page = qs[0].k;
-  const q = qs.find(x => x.k === SM.page), r = stRes(), f = SM.f, next = q && qs[qs.indexOf(q) + 1], n = stN0(), had = r ? r.games : 0, off = Math.round(98 / Math.sqrt(Math.max(1, had))), long = SM.busy && n > 20000;
+  const q = qs.find(x => x.k === SM.page), r = stRes(), f = SM.f, n = stN0(), had = r ? r.games : 0, off = Math.round(98 / Math.sqrt(Math.max(1, had))), long = SM.busy && n > 20000;
   m.classList.toggle("paged", !!q); $("#stBack").hidden = !q || stWide();
   stPut($("#stList"), `<form class="st-sim" id="stSim"><span class="in"><input id="stNum" inputmode="numeric" autocomplete="off" maxlength="9" value="${stNum(n)}" aria-label="How many games to simulate"><span>games</span></span><button class="btn on" type="submit">${long ? "Stop" : "Simulate"}</button>
       <p>${SM.busy ? `Playing game <b>${stNum(had)}</b> of ${stNum(n)}` : `<b>${stNum(had)}</b> ${had === 1 ? "game" : "games"} played: ${had < 100 ? "mostly luck" : off > 0 ? `give or take ${off} of 100` : "very exact"}`} ${infoBtn("sim")}</p></form>${f.all < 98 ? `<p class="st-early">Your deck has <b>${f.all} of 100</b> cards. This is how it plays right now.</p>` : ""}<div class="st-tiles">${qs.map(stTile).join("")}</div>`, fresh);
-  if (q){ const again = fresh || $("#stPage")._q !== q.k; $("#stPage")._q = q.k; stPut($("#stPage"), `<h3>${q.ask}</h3>${q.sim && !r ? `<p class="st-say">Playing the first games…</p>${stDots([])}` : q.page(f, r)}${next ? `<button class="st-next" data-stq="${next.k}"><span>Next<b>${next.ask}</b></span>${I.chevR || '<svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'}</button>` : ""}`, again); if (again) $("#stRight").scrollTop = 0; }
+  if (q){ const again = fresh || $("#stPage")._q !== q.k; $("#stPage")._q = q.k; stPut($("#stPage"), `<h3>${q.ask}</h3>${q.sim && !r ? `<p class="st-say">Playing the first games…</p>${stDots([])}` : q.page(f, r)}`, again); if (again) $("#stRight").scrollTop = 0; }
 }
 function stBar(){ const b = $("#stBar"); if (b && SM){ b.style.transform = `scaleX(${SM.busy ? Math.max(.02, SM.p) : 1})`; b.classList.toggle("on", !!SM.busy); } }
 /* Side by side when there is room for both, at every interface size. */
