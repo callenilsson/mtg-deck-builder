@@ -59,12 +59,12 @@ const asPut = (el, html, sig = html) => { if (!el || el._sig === sig) return fal
 function asBox(){
   const e = $("#dvAI"); if (!e || !V) return; const on = V.editable && !V.rebase && mineNow() && V.tab !== "text"; e.hidden = !on; if (!on) return;
   const txt = $("#asText") ? $("#asText").value : AS && AS.typed || "";
-  if (asPut(e, AI.key ? `<h3>${I.sparkle}<span>Let AI paint it</span><button class="ai-cost" title="Your credit at OpenRouter" hidden></button></h3>
+  if (asPut(e, AI.key ? `<h3>${I.sparkle}<span>Let AI paint it</span></h3>
       <div class="ai-log" id="asLog" aria-live="polite" hidden></div><textarea id="asText" rows="2" aria-label="What should the picture be like?"></textarea>
       <div class="ai-refs as-refs" id="asRefs"></div>
       <div class="as-ex" id="asUses"><span>Show it examples</span><div><button class="btn sm" data-as="add" title="Printed artworks and pictures you all made: tap as many as you like">${I.decks}Artworks</button><button class="btn sm" data-as="up" title="Photos or drawings from this device, several at once">${I.upload}Upload</button><button class="btn sm" data-as="link" title="A picture somewhere on the internet">${AS_LINK}Link</button></div></div>
       <form class="as-link" id="asLinkF" hidden><input id="asLink" type="url" inputmode="url" autocomplete="off" placeholder="Paste a link to a picture" aria-label="Link to a picture"><button class="btn sm">Add</button></form>
-      <div class="ai-btns"><button class="as-opt" data-as="opt" id="asOpt" aria-expanded="false" title="Which AI paints, and how many pictures at once"></button><span class="gap"></span><button class="btn" data-as="talk" title="Only talk about it, nothing is drawn"></button><button class="btn primary" data-as="draw" title="Make the picture (Ctrl + Enter)"></button></div><div class="as-pop" id="asPop" hidden></div>
+      <div class="ai-btns"><div class="as-row"><button class="as-opt" data-as="opt" id="asOpt" aria-expanded="false" title="Which AI paints, and how many pictures at once"></button><button class="ai-cost" title="Your credit at OpenRouter" hidden></button></div><button class="btn" data-as="talk" title="Only talk about it, nothing is drawn"></button><button class="btn primary" data-as="draw" title="Make the picture (Ctrl + Enter)"></button></div><div class="as-pop" id="asPop" hidden></div>
       <input type="file" id="asFile" accept="image/*" multiple hidden>`
     : `<h3>${I.sparkle}<span>Let AI paint it</span></h3>${V.aiOpen ? aiKeyHTML("Say what you want to see and it appears on this card, also from your own photos. You pay only for what you make.") : `<p>Say what you want to see and it appears on this card.</p><button class="btn" data-as="connect">Connect an AI</button>`}`, AI.key ? "key" : "no" + !!V.aiOpen)){
     if ($("#asText")){ $("#asText").value = txt; aiGrow($("#asText")); } }

@@ -6,9 +6,9 @@
 const AI = {key: "", image: "", text: "", spent: 0, left: null};
 const aiErr = (msg, more = {}) => Object.assign(new Error(msg), more);
 const aiCostText = () => AI.spent < .01 ? "Under $0.01" : `About $${AI.spent.toFixed(2)}`;
-/* What is left, in both windows right under the buttons that spend it (class big: with how many pictures that is); what was used when it isn't known. A tap opens your credit. */
+/* What is left, always beside the buttons that spend it (class big: with how many pictures that is); what was used when it isn't known. A tap opens your credit. */
 const aiCost = e => {
-  e.hidden = !AI.key; const big = e.classList.contains("big"), n = big && AI.left != null && AS && aiPrice(AS.kind) ? Math.floor(AI.left / aiPrice(AS.kind, asGiven(AS))) : -1; e.classList.toggle("low", AI.left != null && AI.left < .5);
+  e.hidden = !AI.key; const big = e.classList.contains("big"), n = big && AI.left != null && AS && aiPrice(AS.kind) ? Math.floor(AI.left / aiPrice(AS.kind, asGiven(AS))) : -1; e.classList.toggle("low", AI.left != null && (AI.left < .5 || !!(V && AS && e.closest("#dvAI")) && AI.left < asCount * aiPrice(V.mode, asGiven(AS))));          // (on the card also: not enough for what Draw would cost now)
   const h = AI.left != null ? `<b>$${AI.left.toFixed(2)} left</b>${n >= 0 && !e.closest("#chatModal") ? ` · about ${n} picture${n === 1 ? "" : "s"}` : ""}` : AI.spent > 0 ? big ? `<b>${aiCostText()} used</b> · see what’s left` : aiCostText() : big ? "See what’s left" : "Credit"; if (e._h !== h){ e._h = h; e.innerHTML = h; }
 };
 const aiShort = t => t.length > 60 ? t.slice(0, 58).trimEnd() + "…" : t;
