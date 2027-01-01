@@ -103,7 +103,7 @@ const custTag = cid => { const x = lentOf(slotOf(cid)); const k = slotOf(cid), v
 function openDetail(o, srcEl){
   if (o.kind === "item" && !findCard(o.uid)) return;
   if (o.kind === "token" && !(cur().tokens || []).some(k => k.uid === o.uid)) return;
-  V = initView(o); V.srcEl = srcEl; syncSel(); V.startKey = V.selKey;
+  const was = V; V = initView(o); if (was) emptySpot(was, false); V.srcEl = srcEl; syncSel(); V.startKey = V.selKey;
   prev.hidden = true; showScrim("#detailScrim"); renderDetail();
   animateOpen(srcEl);
   loadUserArt(); loadBase(); loadPrints(); artJoinView();

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>MTG Deck Builder</title>
+<style>html{color-scheme:dark;background:#12141d;color:#ece6d8;font:16px/1.5 system-ui,sans-serif}body{min-height:90vh;margin:0;display:grid;place-items:center}p{max-width:320px;padding:24px;text-align:center}</style></head>
+<body><p id="t">One moment…</p>
+<script>
+/* Where OpenRouter sends the small login window back to. It hands the code to the app, which is still open behind it, and closes itself. The code is worth nothing without the riddle's answer, which only the app has (js/ai/openrouter.js). */
+(function(){
+  var q = new URLSearchParams(location.search), code = q.get("code"), state = q.get("state"), t = document.getElementById("t"), own = null, done = false, ch = null;
+  history.replaceState(null, "", location.pathname);
+  try { own = sessionStorage.getItem("mtg-ai-go"); } catch (e){}
+  // the phone opened it in the app's own place: the app starts again and goes on from there
+  if (own){ location.replace("./" + (code ? "?" + new URLSearchParams(state ? {code: code, state: state} : {code: code}) : "")); return; }
+  var end = function(){ if (done) return; done = true; t.textContent = code ? "Connected. You can close this window." : "You can close this window."; window.close(); };
+  var heard = function(e){ if (e.data && e.data.mtgGot && (e.origin === location.origin || e.target === ch)) end(); };
+  var say = function(){ var m = {mtgLogin: 1, code: code, state: state}; if (ch) ch.postMessage(m); try { if (window.opener) window.opener.postMessage(m, location.origin); } catch (e){} };
+  try { ch = new BroadcastChannel("mtg-ai-login"); ch.onmessage = heard; } catch (e){} addEventListener("message", heard);
+  say(); var n = 0, again = setInterval(function(){ if (done || ++n > 6) { clearInterval(again); if (!done) t.textContent = "Please go back to the app and choose “Log in on this page instead” there."; return; } say(); }, 400);
+})();
+</script></body></html>

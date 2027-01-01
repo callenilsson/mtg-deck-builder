@@ -3,7 +3,7 @@
    all pictures drawn for it stand in the chat, a tap puts one on the card. Such a card ("draft": slot.draft = its picture) belongs to the card's art (ART, pictures.js) and is only stored with the card in the deck once you use or change it.
    It looks and works like any AI chat (the owner's wish): one field with the pictures the AI gets on top, then the text, then what it does (asMode), which AI, and send.
    "draw" makes pictures, in the background (pictures.js), so you can go on right away; "talk" only talks (a cent at most), and "Draw this" under its answer paints what was agreed on. */
-let AS = null, asCount = 1, asTalking = null, asGoing = false, asMode = "draw";
+let AS = null, asTalking = null, asGoing = false, asMode = "draw";
 /* ---------- the drafts in the row ---------- */
 const draftOf = slot => slot && slot.draft && AS ? verOf(AS, slot.draft) || null : null, draftNow = () => V && V.cid ? draftOf(slotOf(V.cid)) : null;
 const draftWaits = () => { const v = draftNow(); return !!v && v.state !== "ok"; };
@@ -72,8 +72,12 @@ function artJoinView(){ AS = V && V.editable ? artOf(cur().id, V.kind === "add" 
 function openArt(v){ if (!V || !V.editable) return; pickClose(false); if (!AS) artJoinView(); V.tab = "pic"; draftsSync(); const k = v && draftFind(v); if (k){ if (V.cid !== k.cid) goTo(k.cid); if (k.draft !== v.id && k.cid !== v.cid) draftShow(v); } else if (!mineNow()) makeNew(); renderDetailParts(); }
 /* "Make new artwork": a new card in the row that starts as the one in the middle, which stays as it is (like = whose picture it shows, so that needn't be kept twice). */
 function makeNew(){
-  if (!V || !V.editable) return; pickClose(false); if (centerIsCustom()){ if (draftWaits()) return; stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k).like = v ? v.id : k.like || null; } else ensureCust(); V.tab = "pic"; renderDetailParts();
-  const b = $("#detailModal .dv-box"); if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"}); else if (b) b.scrollTop = 0; if (HOVER.matches && $("#asText")) $("#asText").focus({preventScroll: true});
+  if (!V || !V.editable || flipP) return; pickClose(false); if (draftWaits() || (mineNow() && blankNow())) return; const box = $(SIDE_Q.matches ? "#detailModal .dv-box" : "#detailModal .dv-scroll"), w = V;
+  // the slider in sight first: there you see it happen
+  if (!SIDE_Q.matches && box.scrollTop > 4) box.scrollTop = 0;
+  if (centerIsCustom()){ stashCust(); const k = slotOf(V.cid), v = AS && (draftOf(k) || AS.vers.find(x => x.cid === k.cid)); newCustFrom(null, k, "flip").like = v ? v.id : k.like || null; } else ensureCust("flip"); V.tab = "pic"; renderDetailParts();
+  let held = false; const hold = () => { held = true; }; addEventListener("pointerdown", hold, {once: true, capture: true});          // (you are doing something else already: then the view stays where it is)
+  Promise.resolve(flipP).then(() => sleep(REDUCED.matches ? 0 : 160)).then(() => { removeEventListener("pointerdown", hold, true); if (V !== w || held) return; if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"}); else if (HOVER.matches && $("#asText")) $("#asText").focus({preventScroll: true}); });
 }
 
 /* ---------- one conversation per artwork ----------
@@ -104,27 +108,24 @@ function asBox(){
       <div class="ai-log" id="asLog" aria-live="polite"></div>
       <form class="as-link" id="asLinkF" hidden><input id="asLink" type="url" inputmode="url" autocomplete="off" placeholder="Paste a link to a picture" aria-label="Link to a picture"><button class="btn sm">Add</button></form>
       <div class="as-comp"><div class="ai-refs as-refs" id="asRefs"></div><textarea id="asText" rows="2" aria-label="Your message"></textarea>
-        <div class="as-row"><button class="as-opt md" data-as="mode" id="asMd" aria-haspopup="true" aria-expanded="false" title="Draw a picture, or only talk about it"></button><button class="as-opt" data-as="opt" id="asOpt" aria-haspopup="true" aria-expanded="false" title="Which AI paints, and how many pictures at once"></button><button class="btn primary ch-send" id="asSend"></button></div>
+        <div class="as-row"><button class="as-opt md" data-as="mode" id="asMd" aria-haspopup="true" aria-expanded="false" title="Draw a picture, or only talk about it"></button><button class="as-opt" data-as="opt" id="asOpt" aria-haspopup="true" aria-expanded="false" title="Which AI paints"></button><button class="btn primary ch-send" id="asSend"></button></div>
         <div class="as-pop list" id="asMdPop" hidden>${[["draw", I.brush, "Draw", "Paints new artwork for this card"], ["talk", AS_SAY, "Chat", "Ideas and advice, nothing is painted"]].map(([m, i, t, x]) => `<button data-md="${m}">${i}<span><b>${t}</b><small>${x}</small></span></button>`).join("")}</div>
-        <div class="as-pop" id="asPop" hidden></div>
+        <div class="as-pop list ai" id="asPop" hidden></div>
         <div class="as-pop list up" id="asUses" hidden><p>Show the AI a picture to go by</p><button data-as="add">${I.decks}<span>Artworks<small>From any Magic card, or what you all made</small></span></button><button data-as="up">${I.upload}<span>Upload<small>From this device, several at once</small></span></button><button data-as="link">${AS_LINK}<span>Link<small>A picture somewhere on the internet</small></span></button></div></div>
       <div class="as-foot"><span class="as-hint"></span><span class="as-price" id="asPrice"></span><button class="ai-cost" title="Your credit at OpenRouter" hidden></button></div>
       <input type="file" id="asFile" accept="image/*" multiple hidden>`
-    : aiKeyHTML("Say what you want to see and it appears on this card, also from your own photos.", "", "Paint with AI"), AI.key ? "key" : "no" + orFailed)){
+    : aiKeyHTML("Say what you want to see and it appears on this card, also from your own photos.", "", "Paint with AI"), AI.key ? "key" : "no" + orFailed + !!orWait)){
     if ($("#asText")){ $("#asText").value = txt; aiGrow($("#asText")); } }
 }
 const AS_LINK = `<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1"/></svg>`, AS_SAY = `<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>`;
-/* The small menu: which AI paints, and how many different pictures at once. */
-function asModels(){
-  const b = $("#asOpt"), p = $("#asPop"); if (!b) return; asPut(b, `<span>${esc(orName(AI.image))}</span>${asCount > 1 ? `<b>× ${asCount}</b>` : ""}${I.down}`);
-  asPut(p, `<label>Which AI paints<select id="asModel" class="as-model">${orOptions()}</select></label><div><span>Pictures at once</span><div class="seg">${[1, 2, 4, 8].map(n => `<button data-n="${n}" class="${n === asCount ? "on" : ""}">${n}</button>`).join("")}</div></div>${AS && aiPrice(V.mode) ? `<p class="ai-small">About $${(asCount * aiPrice(V.mode, asGiven(AS))).toFixed(2)} for ${asCount === 1 ? "one picture" : `${asCount} pictures`}, going by your last one</p>` : ""}`);
-}
+/* Which AI paints: its name, and a tap opens the list. */
+function asModels(){ const b = $("#asOpt"); if (!b) return; asPut(b, `<span>${esc(orName(AI.image))}</span>${I.down}`); asPut($("#asPop"), orOptions(V.mode, AS ? asGiven(AS) : 1)); }
 /* One small menu open at a time: what it does, which AI, or what to show it. */
 const AS_POPS = {asMdPop: "#asMd", asPop: "#asOpt", asUses: "#asPlus"};
-function asMenu(id){ for (const [k, b] of Object.entries(AS_POPS)){ const p = $("#" + k); if (!p) continue; p.hidden = k !== id || !p.hidden; $(b)?.setAttribute("aria-expanded", !p.hidden); } if (id === "asPop") asModels(); const p = id && $("#" + id); if (p && !p.hidden) p.scrollIntoView({block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth"}); }
+function asMenu(id){ for (const [k, b] of Object.entries(AS_POPS)){ const p = $("#" + k); if (!p) continue; p.hidden = k !== id || !p.hidden; $(b)?.setAttribute("aria-expanded", !p.hidden); } if (id === "asPop"){ asModels(); const on = $("#asPop .on"); if (on) $("#asPop").scrollTop = on.offsetTop - 60; } const p = id && $("#" + id); if (p && !p.hidden) p.scrollIntoView({block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth"}); }
 /* Redraws only what changed (each part remembers what it shows). */
 function asUpdate(){
-  if (!AS || !V) return; draftsSync(); asChat(AS); asBox(); const s = AS, log = $("#asLog"), talk = asMode === "talk", cost = aiPrice(V.mode) ? "~$" + (asCount * aiPrice(V.mode, asGiven(s))).toFixed(2) : ""; if (!log || $("#dvAI").hidden) return;
+  if (!AS || !V) return; draftsSync(); asChat(AS); asBox(); const s = AS, log = $("#asLog"), talk = asMode === "talk", cost = aiPrice(V.mode) ? "~$" + aiPrice(V.mode, asGiven(s)).toFixed(2) : ""; if (!log || $("#dvAI").hidden) return;
   const last = s.msgs[s.msgs.length - 1], here = slotOf(V.cid) || {}, on = here.draft || (s.vers.find(v => v.cid === here.cid) || {}).id;
   const pics = l => l.length ? `<div class="msg pics${l.length > 1 ? "" : " one"}">${l.map(v => `<button class="as-t${v.kind === "frame" ? "" : " tall"}${v.id === on ? " on" : ""}" data-sel="${v.id}" title="${v.state === "ok" ? "Put this one on the card" : ""}"><span class="as-th">${v.state === "ok" ? `<img data-pic="${v.id}" alt="">` : v.state === "err" ? "<b>!</b>" : `<i class="ai-spin"></i>`}</span></button>`).join("")}</div>${l.filter((v, i) => v.state === "err" && l.findIndex(x => x.err === v.err) === i).map(v => `<div class="msg err"><span>${esc(v.err)}</span><button class="btn sm" data-again="${v.id}">Try again</button></div>`).join("")}` : "", vers = m => (m.v || []).map(id => verOf(s, id)).filter(Boolean);
   const bub = m => m.r === "pic" ? pics(vers(m)) : m.r === "me" ? `<div class="msg me">${(m.refs || []).length ? `<span class="ai-refs">${m.refs.map(r => refImg(s, r)).join("")}</span>` : ""}${esc(m.t)}</div>${pics(vers(m))}`
@@ -132,7 +133,7 @@ function asUpdate(){
   const hi = `<div class="msg ai">Tell me what you want to see and I’ll paint it on this card. Not sure yet? <button data-md="talk">Chat with me</button> about ideas first.</div>`;
   aiFollow(log, () => { if (asPut(log, s.msgs.length ? (artTalk(s).cut ? `<p class="ai-small">This chat is long: the AI only gets the latest part.</p>` : "") + s.msgs.map(bub).join("") : hi)) picFill(log); }); asGets(s); $("#dvAI .as-new").hidden = !s.msgs.some(m => m.t);
   const t = $("#asText"), blank = !V.user && !V.userKey; t.placeholder = talk ? "Ask for ideas, or talk about the picture" : s.refs.length > 1 ? "Say what to take from each, like “the pose of 1, the colors of 2”" : s.refs.length ? "Say what to take from picture 1, like its pose or colors" : s.scratch || blank ? "Describe the picture, like “a squirrel queen on a velvet throne”" : "What should change in this picture?"; aiGrow(t);
-  const b = $("#asSend"), stop = talk && asTalking && asTalking.chat === s.chat; b.dataset.as = talk ? "talk" : "draw"; b.title = stop ? "Stop" : talk ? "Send" : asCount > 1 ? `Draw ${asCount} pictures` : "Draw"; b.setAttribute("aria-label", b.title); asPut(b, stop ? `<i class="ai-stop"></i>` : I.send);
+  const b = $("#asSend"), stop = talk && asTalking && asTalking.chat === s.chat; b.dataset.as = talk ? "talk" : "draw"; b.title = stop ? "Stop" : talk ? "Send" : "Draw"; b.setAttribute("aria-label", b.title); asPut(b, stop ? `<i class="ai-stop"></i>` : I.send);
   asPut($("#asMd"), `${talk ? AS_SAY : I.brush}<span>${talk ? "Chat" : "Draw"}</span>${I.down}`); document.querySelectorAll("#asMdPop button").forEach(x => x.classList.toggle("on", x.dataset.md === asMode)); $("#asOpt").hidden = talk;
   document.querySelectorAll("#dvAI .ai-cost").forEach(aiCost); asModels(); asPut($("#asPrice"), talk ? "" : cost); const busy = s.vers.filter(v => v.chat === s.chat && (v.state === "wait" || v.state === "draw")).length; asPut($("#dvAI .as-hint"), busy ? `<b>Drawing${busy > 1 ? ` ${busy}` : ""}…</b> <button data-as="stop">Stop</button>` : HOVER.matches ? `Enter to ${talk ? "send" : "draw"}` : "");
 }
@@ -156,7 +157,7 @@ async function asDraw(){
   asGoing = true; let from; try { from = await asFrom(s); } finally { asGoing = false; } if (AS !== s || V !== w) return;
   const said = t.value.trim(), kind = V.mode, base = plainPrint(V.custBase || V.card), {ratio, size} = artShape(kind, s.card, V.box), talked = s.msgs.length && s.msgs[s.msgs.length - 1].r === "ai", ask = said || (talked ? "Draw what we just agreed on." : artAsk(s, from, s.refs));
   const slot = slotOf(V.cid), v0 = draftOf(slot) || s.vers.find(k => k.cid === slot.cid && k.state === "ok"); if (v0){ asOwnChat(s, slot, v0); if (!s.msgs.some(m => (m.v || []).includes(v0.id))) s.msgs.push({r: "pic", v: [v0.id]}); }          // (the one you started from stands in the chat too, to go back to)
-  const made = artDraw(s, ask, {from, kind, ratio, size, refs: s.refs, n: asCount, talk: artTalk(s).text, nm: V.name.trim(), pt: String(V.pt || "").trim()}); made.forEach(v => { if (V.name || V.pt) v.txt = {name: V.name, pt: String(V.pt || "")}; if (kind === "full") v.look = V.look; if (base.id !== s.card.id) v.base = base; });
+  const made = artDraw(s, ask, {from, kind, ratio, size, refs: s.refs, n: 1, talk: artTalk(s).text, nm: V.name.trim(), pt: String(V.pt || "").trim()}); made.forEach(v => { if (V.name || V.pt) v.txt = {name: V.name, pt: String(V.pt || "")}; if (kind === "full") v.look = V.look; if (base.id !== s.card.id) v.base = base; });
   s.msgs.push({r: "me", t: said || (talked ? "Draw that" : ask), refs: [...s.refs], v: made.map(v => v.id)}); t.value = s.typed = ""; asMode = "draw"; slot.wait = made.map(v => v.id);
   renderFlow(); V.dirty = isDirty(); renderDetailParts(); artSave(s); const log = $("#asLog"); if (log) log.scrollTop = log.scrollHeight;
 }
@@ -192,7 +193,7 @@ async function asLinkAdd(url){
 /* ---------- buttons ---------- */
 $("#detailModal").addEventListener("click", async e => {
   const b = e.target.closest("#dvAI button"), s = AS; if (!b || !s || !V) return; const a = b.dataset.as;
-  if (b.dataset.n){ asCount = +b.dataset.n; asUpdate(); return; }
+  if (b.dataset.model){ orPick(UI.aiPic = b.dataset.model); saveUI(); asMenu(); asUpdate(); return; }
   if (b.dataset.md){ asMode = b.dataset.md; asMenu(); asUpdate(); if (HOVER.matches || !b.closest(".as-pop")) $("#asText").focus({preventScroll: true}); return; }
   if (b.dataset.sel){ draftShow(verOf(s, b.dataset.sel)); return; }
   if (b.dataset.again){ const v = verOf(s, b.dataset.again), same = s.vers.filter(x => x.chat === v.chat && x.state === "err" && x.err === v.err); same.forEach(x => artAgain(s, x)); slotOf(V.cid).wait = same.map(x => x.id); renderFlow(); return; }
@@ -206,7 +207,7 @@ $("#detailModal").addEventListener("submit", async e => {
   e.preventDefault(); if (e.target.id === "asLinkF"){ const i = $("#asLink"), b = e.target.querySelector("button"); b.disabled = true; const ok = await asLinkAdd(i.value); b.disabled = false; if (ok){ i.value = ""; e.target.hidden = true; } return; }
   if (e.target.closest("#dvAI")) aiKeySubmit(e.target, () => { asBox(); asUpdate(); if (HOVER.matches && $("#asText")) $("#asText").focus(); });
 });
-$("#detailModal").addEventListener("change", e => { if (e.target.id === "asFile"){ asPhotos(e.target.files); e.target.value = ""; } else if (e.target.id === "asModel"){ orPick(UI.aiPic = e.target.value); saveUI(); asUpdate(); asMenu(); } });
+$("#detailModal").addEventListener("change", e => { if (e.target.id === "asFile"){ asPhotos(e.target.files); e.target.value = ""; } });
 $("#detailModal").addEventListener("input", e => { if (e.target.id === "asText"){ aiGrow(e.target); if (AS) AS.typed = e.target.value; } });
 $("#detailModal").addEventListener("keydown", e => { if (e.target.id === "asText" && e.key === "Enter" && !e.shiftKey && !e.isComposing && (HOVER.matches || e.ctrlKey || e.metaKey)){ e.preventDefault(); if (e.target.value.trim() && !(asTalking && asTalking.chat === AS.chat)) asMode === "talk" ? asTalk() : asDraw(); } });          // (like the deck chat; Shift + Enter = a new line)
 /* The small menus close with a tap anywhere else. */

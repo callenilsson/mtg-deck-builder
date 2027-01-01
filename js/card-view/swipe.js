@@ -14,86 +14,87 @@ function setFlow(i, settle){
   const apply = () => { if (!V) return; renderDetailParts(); upgradeCenter(); if (centerIsCustom()){ loadBase(); loadUserArt(); } };
   if (settle) flowT = setTimeout(apply, 120); else apply();
 }
-let flowDrag = null, flowWheel = 0, flowMoved = false;
+/* What a finger, a mouse, a trackpad and the arrow keys do in a slider: the same code for each of them (F: see CARD_ROW in coverflow.js). Only one is touched at a time. */
+let flowDrag = null, flowWheel = 0, flowMoved = false, flowGlide = 0, flowGo = null;
 /* one card per ~half a card width of finger or mouse movement; a quick flick glides on a little */
-function flowStep(){ const w = parseFloat(getComputedStyle($("#flow")).getPropertyValue("--flw")) || 240; return Math.max(60, Math.min(120, w * .45)); }
-let flowGlide = 0;
-function stopGlide(){ if (flowGlide){ cancelAnimationFrame(flowGlide); flowGlide = 0; } }
-function setPos(p){
-  if (!V) return;
-  V.pos = p;
-  const n = V.n || entries().length, i = Math.max(0, Math.min(n - 1, Math.round(p)));
-  if (i !== V.fi) setFlow(i, true); else placeCards(false);
+function flowStep(F){ const w = parseFloat(getComputedStyle($(F.flow)).getPropertyValue("--flw")) || 240; return Math.max(60, Math.min(120, w * .45)); }
+function stopGlide(){ if (flowGlide){ cancelAnimationFrame(flowGlide); flowGlide = 0; } flowGo = null; }
+function setPos(F, p){
+  if (!F.on()) return;
+  F.pos = p;
+  const i = Math.max(0, Math.min(F.count() - 1, Math.round(p)));
+  if (i !== F.fi) F.go(i, true); else placeRow(F, false);
 }
 /* glide to a whole card, easing out (a little longer for longer trips) */
-function glideTo(target, v0 = 0){
-  stopGlide(); if (!V) return;
-  const from = V.pos != null ? V.pos : V.fi, dist = target - from; V.n = entries().length;
-  if (Math.abs(dist) < .002){ endGlide(target); return; }
-  const dur = Math.min(650, 260 + Math.abs(dist) * 70), t0 = performance.now();
-  $("#flow").classList.add("live");
+function glideTo(F, to){
+  stopGlide(); if (!F.on()) return;
+  const from = rowPos(F), dist = to - from; if (Math.abs(dist) < .002){ endGlide(F, to); return; }
+  const g = flowGo = {F, from, to}, dur = Math.min(650, 260 + Math.abs(dist) * 70), t0 = performance.now();
+  $(F.flow).classList.add("live");
   const step = now => {
-    if (!V){ flowGlide = 0; return; }
+    if (!F.on()){ stopGlide(); return; }
     const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3);   // ease-out cubic: quick start, soft landing
-    setPos(from + dist * e);
-    if (u < 1) flowGlide = requestAnimationFrame(step); else endGlide(target);
+    setPos(F, g.from + (g.to - g.from) * e); if (flowGo !== g) return;
+    if (u < 1) flowGlide = requestAnimationFrame(step); else endGlide(F, g.to);
   };
   flowGlide = requestAnimationFrame(step);
 }
-function endGlide(target){
-  flowGlide = 0; if (!V) return;
-  V.pos = null; $("#flow").classList.remove("live");
-  setFlow(target, true); layoutFlow();
+function endGlide(F, to){
+  flowGlide = 0; flowGo = null; if (!F.on()) return;
+  F.pos = null; $(F.flow).classList.remove("live");
+  F.go(Math.max(0, Math.min(F.count() - 1, to)), true); F.layout();
 }
-$("#detailModal").addEventListener("pointerdown", e => {
-  const f = e.target.closest("#flow"); if (!f || !V || e.target.closest(".name-over,.name-pen") || onArt(e)) return;
-  const start = V.pos != null ? V.pos : V.fi; stopGlide(); V.n = entries().length;
-  flowDrag = {id: e.pointerId, x: e.clientX, y: e.clientY, start, step: flowStep(), pts: [[performance.now(), e.clientX]]}; flowMoved = false;
-  if (V.pos != null) flowMoved = true;                   // caught a gliding flow: hold it right there
-});
 window.addEventListener("pointermove", e => {
-  if (!flowDrag || !V || e.pointerId !== flowDrag.id) return;
-  const dx = e.clientX - flowDrag.x;
-  if (!flowMoved && Math.abs(dx) > 8){ flowMoved = true; flowDrag.x += Math.sign(dx) * 8; $("#flow").classList.add("live"); }
-  flowDrag.pts.push([performance.now(), e.clientX]); if (flowDrag.pts.length > 6) flowDrag.pts.shift();
+  const fd = flowDrag; if (!fd || !fd.F.on() || e.pointerId !== fd.id) return;
+  const dx = e.clientX - fd.x;
+  if (!flowMoved && Math.abs(dx) > 8){ flowMoved = true; fd.x += Math.sign(dx) * 8; $(fd.F.flow).classList.add("live"); }
+  fd.pts.push([performance.now(), e.clientX]); if (fd.pts.length > 6) fd.pts.shift();
   if (!flowMoved) return;
-  flowDrag.cx = e.clientX;
-  if (flowDrag.raf) return;                               // at most one update per screen frame
-  flowDrag.raf = requestAnimationFrame(() => { const fd = flowDrag; if (!fd || !V) return; fd.raf = 0; dragTo(fd); });
+  fd.cx = e.clientX;
+  if (fd.raf) return;                               // at most one update per screen frame
+  fd.raf = requestAnimationFrame(() => { if (flowDrag !== fd || !fd.F.on()) return; fd.raf = 0; dragTo(fd); });
 });
 function dragTo(fd){
-  const n = V.n || entries().length;
+  const n = fd.F.count();
   let p = fd.start - (fd.cx - fd.x) / fd.step;
   // past the first or last artwork it stretches like a rubber band
   if (p < 0) p = -(1 - 1 / (1 - p * .9)) * .55; else if (p > n - 1){ const over = p - (n - 1); p = n - 1 + (1 - 1 / (1 + over * .9)) * .55; }
-  setPos(p);
+  setPos(fd.F, p);
 }
-window.addEventListener("pointerup", () => {
-  const fd = flowDrag; flowDrag = null;
-  if (!fd || !V) return;
+window.addEventListener("pointerup", e => {
+  const fd = flowDrag; if (fd && e.pointerId !== fd.id) return; flowDrag = null;
+  if (!fd || !fd.F.on()) return; const F = fd.F;
   if (fd.raf){ cancelAnimationFrame(fd.raf); fd.raf = 0; if (flowMoved && fd.cx != null) dragTo(fd); }
-  if (!flowMoved){ if (V.pos != null) glideTo(Math.round(V.pos)); return; }
+  if (!flowMoved){ if (F.pos != null) glideTo(F, Math.round(F.pos)); return; }
   const now = performance.now(), recent = fd.pts.filter(([t]) => now - t < 120);
   const pts = recent.length >= 2 ? recent : fd.pts.slice(-2);
   const [t0, x0] = pts[0], [t1, x1] = pts[pts.length - 1], v = pts.length >= 2 ? (x1 - x0) / Math.max(8, t1 - t0) : 0;   // px per ms
-  const n = entries().length, p = V.pos != null ? V.pos : V.fi;
   // keep going with the finger's speed, then settle on the nearest artwork
   const throwCards = -v * 260 / fd.step;
-  glideTo(Math.max(0, Math.min(n - 1, Math.round(p + Math.max(-12, Math.min(12, throwCards))))));
+  glideTo(F, Math.max(0, Math.min(F.count() - 1, Math.round(rowPos(F) + Math.max(-12, Math.min(12, throwCards))))));
 });
-window.addEventListener("pointercancel", () => { if (flowDrag && V && V.pos != null) glideTo(Math.round(V.pos)); flowDrag = null; });
-$("#detailModal").addEventListener("wheel", e => {
-  if (!e.target.closest("#flow") || !V || entries().length < 2) return;
-  if (onArt(e)) return;     // the wheel zooms your picture there
-  // sideways wheel / trackpad swipe (or shift + wheel) flips artworks; normal wheel scrolls the view
-  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.shiftKey) return;
-  e.preventDefault();
-  flowWheel += e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
-  while (Math.abs(flowWheel) >= 60){ setFlow(V.fi + Math.sign(flowWheel), true); flowWheel -= 60 * Math.sign(flowWheel); }
-}, {passive: false});
-$("#detailModal").addEventListener("keydown", e => {
-  if (e.target.id !== "flow" || !V) return;
-  if (e.key === "ArrowLeft"){ e.preventDefault(); setFlow(V.fi - 1); }
-  if (e.key === "ArrowRight"){ e.preventDefault(); setFlow(V.fi + 1); }
-});
+window.addEventListener("pointercancel", e => { const fd = flowDrag; if (fd && e.pointerId !== fd.id) return; flowDrag = null; if (fd && fd.F.on() && fd.F.pos != null) glideTo(fd.F, Math.round(fd.F.pos)); });
+/* Makes the slider F in the window `win` work. */
+function swipeRow(win, F){
+  const here = e => F.on() && e.target.closest(F.flow);
+  win.addEventListener("pointerdown", e => {
+    if (!here(e) || F.skip(e) || (flowDrag && flowDrag.F === F && e.pointerType === "touch" && !e.isPrimary)) return;
+    const start = rowPos(F), gliding = F.pos != null; stopGlide();
+    flowDrag = {F, id: e.pointerId, x: e.clientX, y: e.clientY, start, step: flowStep(F), pts: [[performance.now(), e.clientX]]}; flowMoved = gliding;          // (caught a gliding flow: hold it right there)
+  });
+  win.addEventListener("wheel", e => {
+    if (!here(e) || F.count() < 2 || F.skip(e)) return;     // (over your picture the wheel zooms it)
+    // sideways wheel / trackpad swipe (or shift + wheel) flips artworks; normal wheel scrolls the view
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.shiftKey) return;
+    e.preventDefault();
+    flowWheel += e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    while (Math.abs(flowWheel) >= 60){ F.go(F.fi + Math.sign(flowWheel), true); flowWheel -= 60 * Math.sign(flowWheel); }
+  }, {passive: false});
+  win.addEventListener("keydown", e => {
+    if (!F.on() || !$(F.flow) || e.target !== $(F.flow)) return;
+    if (e.key === "ArrowLeft"){ e.preventDefault(); F.go(F.fi - 1); }
+    if (e.key === "ArrowRight"){ e.preventDefault(); F.go(F.fi + 1); }
+  });
+}
+swipeRow($("#detailModal"), CARD_ROW);
 window.addEventListener("resize", () => { if (V) layoutFlow(); });

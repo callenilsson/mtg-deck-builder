@@ -20,12 +20,15 @@ function requestClose(after, opts = {}){
 }
 async function closeDetail(discard, opts = {}){
   const v = V;
-  if (v && v.flyAnim) v.flyAnim.cancel();
+  if (v && v.flyAnim) v.flyAnim.cancel(); if (v && v.fly) v.fly.remove();
   const f = opts.anim === false ? null : closeFly(v);
   stopGlide(); V = null; AS = null; flowDrag = null; artDrag = null; clearTimeout(flowT); clearTimeout(snapT);
   fadeOutDetail(v, opts.instant);
-  if (v && !discard && v.editable && v.dirty) await commitView(v);
+  // the card always gets back to its place, also when saving takes long (a slow connection) or fails: it lands, and the new art follows when it's ready
+  const saved = v && !discard && v.editable && v.dirty ? commitView(v).catch(() => { toast("Your change couldn’t be saved. Try again."); }) : null;
+  if (saved) await Promise.race([saved, sleep(900)]);
   if (f) landFly(f, v); else emptySpot(v, false);
+  spotsCheck(); if (saved) await saved;
 }
 /* Save without leaving the card view: store it, then carry on from the saved state. */
 /* What you change while it saves isn't in that save: the card stays "unsaved", and a second save waits for the first. */
@@ -87,7 +90,7 @@ async function buildViewCard(v){
     const ch = (viewTarget(v) || {}).cheap || CHEAP_MEM[baseOf.name];
     return {card: {...plainPrint(baseOf), ...(ch && usesCheapest(baseOf) ? {cheap: ch} : {}), ...(chosen ? {custom: {key: chosen.key, name: chosen.name || null, cid: chosen.cid, ...(chosen.pt ? {pt: chosen.pt} : {})}} : {}), ...(custs.length ? {custs} : {})}, custs, chosen};
   } catch { toast("Couldn’t build your custom card (an image didn’t load). Try again."); return null; }
-  finally { V = keepV; }
+  finally { if (V === v) V = keepV; }
 }
 async function commitView(v){
   if (roDeck(cur())) return;
@@ -108,5 +111,21 @@ async function commitView(v){
     touch(d); renderAll(); refreshPrices(d);
     if (AS && v.drop) for (const id of v.drop.splice(0)){ const a = verOf(AS, id); if (a) artDrop(AS, a); }
     if (V === keepV) renderFlow(); toast(card.custom ? "Saved. Your artwork is on the card" : "Saved. The official card is used");
-  } finally { V = keepV; }
+  } finally { if (V === v) V = keepV; }
+}
+/* ---------- leaving the page for a moment (the login at OpenRouter) ----------
+   What you haven't saved yet is set aside on this device (encrypted, for half an hour) and is there again when you're back: nobody has to save first (the owner's wish). */
+const VIEW_KEEP = "view|now", VIEW_MORE = ["cid", "draft", "chat", "like", "near", "changed", "of", "by", "ownArt", "modeOnly", "wait"];
+const viewSpot = () => V.kind === "add" ? {kind: "add", card: V.card0, rec: V.rec} : {kind: V.kind, ...(V.uid ? {uid: V.uid} : {})};
+async function viewKeep(){
+  pickClose(false); stashCust(); const src = im => im && /^(data|https):/.test(im.src) ? im.src : null;
+  const custs = V.custs.filter(s => !s.lent).map(s => ({...Object.fromEntries([...SLOT_FIELDS.filter(f => f !== "user"), ...VIEW_MORE].filter(f => s[f] !== undefined).map(f => [f, s[f]])), pic: src(s.user)})), name = V.card.name;
+  await aiKeep.set(VIEW_KEEP, {name, selKey: V.selKey, tab: V.tab || "pic", custs, own: V.own || null, drop: V.drop || null, gone: !!V.custsRemoved}, 30 * 6e4); const k = await aiKeep.get(VIEW_KEEP); return !!k && k.custs.length === custs.length;
+}
+/* Into the card view that was just opened again. */
+async function viewBack(){
+  const k = await aiKeep.get(VIEW_KEEP), v = V; if (!k) return false; aiKeep.del([VIEW_KEEP]); if (!v || v.card.name !== k.name || !v.editable) return false;
+  const custs = await Promise.all(k.custs.map(async ({pic, ...s}) => { let user = null; if (pic) try { user = await (pic.startsWith("data:") ? loadImage(pic) : corsImage(pic)); } catch {} return {...s, user}; })); if (V !== v) return false;
+  V.custs = [...custs, ...V.custs.filter(s => s.lent)]; for (const s of custs) if (!s.near && !V.prints.some(p => p.id === s.custBase.id)) V.prints.push(s.custBase);
+  V.cid = null; V.hasCust = false; Object.assign(V, {own: k.own, drop: k.drop, custsRemoved: k.gone, tab: k.tab, selKey: k.selKey}); renderFlow(); V.dirty = isDirty(); renderDetailParts(); loadBase(); loadUserArt(); if (AS) asUpdate(); return true;
 }

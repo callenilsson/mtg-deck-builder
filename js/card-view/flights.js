@@ -43,7 +43,7 @@ function animateOpen(srcEl){
   setFlImg(target, src);
   const face = target.querySelector(".face"), decoded = face.decode ? face.decode().catch(() => {}) : Promise.resolve();
   const fly = makeFly(src, r0, true);
-  V.flying = true;
+  V.flying = true; V.fly = fly;
   const show = on => { const c = $("#flowStage .fl.center"), o = $("#flOver"); [c, o].forEach(x => { if (x) x.style.visibility = on ? "" : "hidden"; }); };
   show(false); emptySpot(V, true);                       // the card's place stays empty until it flies back
   const land = () => decoded.then(() => {
@@ -106,6 +106,15 @@ function emptySpot(v, on){
   if (!v) return;
   hideSpot(spotSel(v), on);
   if (v.srcEl && v.srcEl.isConnected) v.srcEl.style.visibility = on ? "hidden" : "";
+}
+/* No card may ever stay away: a moment after the window closed, whatever is still empty for a card that isn't open comes back. */
+let spotsT = 0;
+const spotsCheck = () => { clearTimeout(spotsT); spotsT = setTimeout(spotsBack, 1600); };
+function spotsBack(){
+  if (!$("#play").hidden) return; const open = V && spotSel(V);
+  for (const sel of [...HIDDEN_SPOTS]) if (sel !== open) hideSpot(sel, false);
+  document.querySelectorAll("#board .ct,#cmds [data-cmd]").forEach(e => { if (e.style.visibility === "hidden" && !(V && V.srcEl === e)) e.style.visibility = ""; });
+  for (const [u, n] of [...LANDING]) if (!n.isConnected) landTile(u);
 }
 /* Short glide of a flying card from where it is now to a rectangle (it scales around its centre). */
 function glideFly(fly, to, ms = 140){

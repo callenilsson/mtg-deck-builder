@@ -47,14 +47,8 @@ $("#detailModal").addEventListener("click", async e => {
   if (e.target.id === "nameClear" || e.target.closest("#nameClear")){ V.name = ""; ["#artName", "#artName2"].forEach(s => { if ($(s)) $(s).value = ""; }); updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
   if (e.target.id === "ptClear" || e.target.closest("#ptClear")){ V.pt = ""; ["#artPT", "#artPT2"].forEach(s => { if ($(s)) $(s).value = ""; }); updateOverlay(); drawArt(); markCust(); renderDetailParts(); return; }
   if (e.target.closest("#flow") && !e.target.closest(".name-over") && !onArt(e)){
-    // 3D-tilted cards don't hit-test reliably, so find the front-most card under the pointer by its on-screen box
     if (flowMoved || performance.now() - artEnd < 120) return;
-    let best = null;
-    document.querySelectorAll("#flowStage .fl").forEach(el => {
-      if (el.style.visibility === "hidden" || el.style.display === "none" || el.classList.contains("hold") || el.classList.contains("gone")) return;
-      const r = el.querySelector("img.face").getBoundingClientRect(), i = +el.dataset.fi;
-      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && (best == null || Math.abs(i - V.fi) < Math.abs(best - V.fi))) best = i;
-    });
+    const best = rowAt(CARD_ROW, e);
     if (best != null) setFlow(best);
     else requestClose();          // empty space around the artworks closes the view, like the dark background
     return;

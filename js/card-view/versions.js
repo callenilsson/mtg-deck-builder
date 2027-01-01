@@ -15,19 +15,19 @@ function isDirty(){
   return V.custs.some(s => s.changed && s.cid !== V.cid && !isBlank(s));
 }
 /* Editing an official printing starts a new version of it, shown as its own card next to it. */
-function newCustFrom(base, copy){
+function newCustFrom(base, copy, how = true){
   const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true, lent: null, draft: null, chat: null, near: false, of: copy.of || null}
                  : {cid: uid(), name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
   const near = copy ? 0 : V.custs.findIndex(x => !x.near && x.custBase.id === base.id), at = copy ? V.custs.findIndex(x => x.cid === copy.cid) + 1 : near < 0 ? V.custs.length : near;          // right beside the one it came from
   V.custs.splice(at, 0, s);
   V.selKey = "c:" + s.cid;
-  renderFlow(true); renderDetailParts(); markCust(); loadBase(); loadUserArt();
+  renderFlow(how); renderDetailParts(); markCust(); loadBase(); loadUserArt();
   return s;
 }
-function ensureCust(){
+function ensureCust(how){
   if (centerIsCustom()) return;
   const e = entries()[V.fi];
-  newCustFrom(e && e.t === "p" ? e.p : V.card);
+  newCustFrom(e && e.t === "p" ? e.p : V.card, null, how);
 }
 const fileUrl = file => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
 /* From a file, pasted or dropped. Once the card is saved, the picture itself goes to your folder in Drive too (ownPics). */
@@ -59,7 +59,7 @@ function pickClose(use){
   if (p && s && p.id !== V.custBase.id){
     s.custBase = V.custBase = p; V.box = [...frameOf(p).box]; s.near = false; V.base = null; V.baseFor = null; if (face) V.snap = s.snap = face;
     if (V.legacy){ V.legacy = false; if (!V.user) toast("This customization was made before pictures were kept separately. Upload the picture again if it’s missing."); }
-    renderFlow(true); markCust(); V.dirty = isDirty();
+    renderFlow("flip"); markCust(); V.dirty = isDirty();
   } else { V.dirty = k.dirty; renderFlow(); }
   renderDetailParts(); loadBase(); loadUserArt(); if (AS) asUpdate();
   if (!SIDE_Q.matches && $("#dvSide")) $("#dvSide").scrollIntoView({block: "start", behavior: REDUCED.matches ? "auto" : "smooth"});

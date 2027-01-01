@@ -39,7 +39,7 @@ $("#board").addEventListener("click", e => {
     else if (a === "remove") removeCard(u);
     return;
   }
-  const ct = e.target.closest(".ct"); if (!ct) return;
+  const ct = e.target.closest(".ct"); if (!ct){ if (!V) spotsBack(); return; }          // (an empty place that should have a card: it comes back)
   openDetail({kind: "item", uid: u}, ct);
   if (V) V.dbl = {uid: u, t: performance.now()};
 });

@@ -8,7 +8,7 @@ const aiErr = (msg, more = {}) => Object.assign(new Error(msg), more);
 const aiCostText = () => AI.spent < .01 ? "Under $0.01" : `About $${AI.spent.toFixed(2)}`;
 /* What is left, always beside the buttons that spend it (class big: with how many pictures that is); what was used when it isn't known. A tap opens your credit. */
 const aiCost = e => {
-  e.hidden = !AI.key; const big = e.classList.contains("big"), n = big && AI.left != null && AS && aiPrice(AS.kind) ? Math.floor(AI.left / aiPrice(AS.kind, asGiven(AS))) : -1; e.classList.toggle("low", AI.left != null && (AI.left < .5 || !!(V && AS && e.closest("#dvAI")) && AI.left < asCount * aiPrice(V.mode, asGiven(AS))));          // (on the card also: not enough for what Draw would cost now)
+  e.hidden = !AI.key; const big = e.classList.contains("big"), n = big && AI.left != null && AS && aiPrice(AS.kind) ? Math.floor(AI.left / aiPrice(AS.kind, asGiven(AS))) : -1; e.classList.toggle("low", AI.left != null && (AI.left < .5 || !!(V && AS && e.closest("#dvAI")) && AI.left < aiPrice(V.mode, asGiven(AS))));          // (on the card also: not enough for what Draw would cost now)
   const h = AI.left != null ? `<b>$${AI.left.toFixed(2)} left</b>${n >= 0 && !e.closest("#chatModal") ? ` · about ${n} picture${n === 1 ? "" : "s"}` : ""}` : AI.spent > 0 ? big ? `<b>${aiCostText()} used</b> · see what’s left` : aiCostText() : big ? "See what’s left" : "Credit"; if (e._h !== h){ e._h = h; e.innerHTML = h; }
 };
 const aiShort = t => t.length > 60 ? t.slice(0, 58).trimEnd() + "…" : t;
@@ -26,15 +26,16 @@ const aiInline = data => ({inlineData: {mimeType: (data.match(/^data:([^;]+)/) |
 function aiForget(){ AI.key = ""; AI.spent = 0; AI.left = null; artForget(); CHATS.clear(); CH = null; ["#chatScrim", "#picsScrim"].forEach(s => { $(s).hidden = true; }); aiKeep.wipe(); }
 
 /* ---------- Shared pieces of both windows ---------- */
-const aiKeyHTML = (lead, after = "", title = "Connect to start") => `<form class="ai-key">
+const aiKeyHTML = (lead, after = "", title = "Connect to start") => { orReady(); return `<form class="ai-key">
   <h3>${I.sparkle}${title}</h3><p>${lead}</p>
-  <button type="button" class="btn primary ai-or" data-orgo>Connect with OpenRouter</button>
+  <button type="button" class="btn primary ai-or" data-orgo>${orWait ? "Open the login again" : "Connect with OpenRouter"}</button>
+  ${orWait ? `<p class="ai-small">The login is open in its own window; this page goes on by itself once you’re done. Nothing there? <button type="button" class="ai-here" data-orgo="here">Log in on this page instead</button></p>` : ""}
   <p class="ai-key-err" role="alert" hidden></p>
   ${orFailed ? `<div class="ai-back"><p class="ai-small">If the login doesn’t work: make a key on <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">OpenRouter’s own page ↗</a> and paste it here.</p>
     <input class="ai-user" type="text" name="username" autocomplete="username" value="OpenRouter key" tabindex="-1" aria-hidden="true" readonly>
     <div class="ai-key-row"><input type="password" name="password" autocomplete="current-password" placeholder="Paste your key" aria-label="Your OpenRouter key" autocapitalize="off" spellcheck="false"><button class="btn">Connect</button></div></div>` : ""}
-  <p class="ai-small">One account for many AIs. You log in on its page, come right back, and pay only for what you use. The app forgets the login when it closes.</p>
-  ${after}</form>`;
+  <p class="ai-small">One account for many AIs. You log in on its page and pay only for what you use. The app forgets the login when it closes.</p>
+  ${after}</form>`; };
 /* The form is the same everywhere; `then` runs once the key works. */
 async function aiKeySubmit(form, then){
   if (!form.querySelector("[type=password]")) return;

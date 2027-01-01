@@ -18,11 +18,11 @@ function renderDetail(){
         <div class="fl-over" id="flOver"><canvas id="artCanvas" width="1344" height="1872"></canvas><i class="art-hit" id="artHit"></i><span class="yours" id="overTag" aria-hidden="true"></span>
           ${V.editable ? `<input class="name-over" id="artName" style="width:${nameFieldWidth(c)}%" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(c.name.split(" // ")[0])}" value="${esc(V.name)}" title="Click to rename this card" aria-label="Name on the card"><button class="name-pen" id="namePen" title="Rename this card">${I.pencil}</button>${c.pt ? ptOverHTML(c) : ""}` : ""}</div>
       </div>
-      <div class="flow-foot"><div class="flow-cap" id="flowCap"></div>${c.back ? `<button class="btn sm" id="dFlip">${I.flip}Flip</button>` : ""}<input type="range" class="flow-scrub" id="flowScrub" min="0" max="0" value="0" aria-label="Jump to artwork" hidden></div>
+      <div class="flow-foot"><div class="flow-cap" id="flowCap"></div>${c.back ? `<button class="btn sm" id="dFlip">${I.flip}Flip</button>` : ""}<input type="range" class="flow-scrub" id="flowScrub" min="0" max="0" value="0" aria-label="Jump to artwork" hidden>${V.editable ? `<div class="flow-tools" id="flowTools"></div>` : ""}</div>
       <div class="dv-box">
         <div class="modal-head"><h2>${esc(c.name)}</h2><div class="dv-info" id="dvInfo"></div>
           <label class="art-find" title="Show only artworks whose set name, set code, artist or year match">${I.search}<span class="af-lbl">Find art</span><input id="artQ" type="search" placeholder="set, artist or year" autocomplete="off" value="${esc(V.artQ || "")}"></label></div>
-        <div class="dv-body"><div class="dv-make" id="dvMake"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section></div><div class="dv-bar" id="dvBar"></div>
+        <div class="dv-body"><div class="dv-make" id="dvMake"></div><div class="dv-side" id="dvSide"></div><section class="ai-box" id="dvAI" aria-label="Paint with AI" hidden></section><div class="ed-off" id="dvOff" hidden></div></div><div class="dv-bar" id="dvBar"></div>
       </div>
     </div>`;
   renderFlow(); renderDetailParts(); drawArt();
@@ -74,12 +74,31 @@ function renderDetailParts(){
     }
   }
   setHTML($("#dvMake"), makeHTML()); $("#dvMake").hidden = !$("#dvMake").childElementCount;
-  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${V.editable ? editHTML() : ""}`; $("#dvBar").innerHTML = V.editable ? barHTML() : ""; $("#dvBar").hidden = !V.editable; $("#detailModal").classList.toggle("mine", V.editable && mineNow()); $("#detailModal").classList.toggle("pick", !!V.pick); drawMini(); asUpdate(); if (!AS) asBox();
+  $("#dvSide").innerHTML = `<div class="dv-acts">${acts}</div>${V.editable ? editHTML() : ""}`; $("#dvBar").innerHTML = V.editable ? barHTML() : ""; $("#dvBar").hidden = !V.editable; $("#detailModal").classList.toggle("mine", V.editable && mineNow()); $("#detailModal").classList.toggle("pick", !!V.pick); drawMini(); asUpdate(); if (!AS) asBox(); drawOff(); if ($("#flowTools")) setHTML($("#flowTools"), toolsHTML());
 }
 /* What you can change on your own artwork, in two parts: its picture (and the AI under it: studio.js) and the text. A printing or somebody else's stays as it is: only the bar at the bottom then. */
 const ED_SWAP = `<svg class="i" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>`;
 const MODES = [["frame", "Art window", "The picture fills the art window. The card’s own frame and text stay."], ["full", "Full art", "The picture covers the whole card, and the app writes the text on it. You can change that under Text."], ["whole", "Whole card", "The picture is a whole card already, with its own frame and text."]];
-const edTools = ready => `<div class="ed-tools">${ready ? `<button class="icon-btn" id="artDown" title="Download the card as a picture" aria-label="Download">${I.save}</button>` : ""}<button class="icon-btn" id="custRemove" title="Throw this artwork away" aria-label="Throw away">${I.trash}</button></div>`;
+/* Download and throw away belong to the whole artwork, so they stand right under it, beside the bar you slide with (their place is kept free under a printing: nothing moves when you swipe). */
+function toolsHTML(){
+  if (!mineNow() || V.pick || ((draftNow() || {}).state || "ok") !== "ok") return "";
+  return `${blankNow() ? "" : `<button class="icon-btn" id="artDown" title="Download the card as a picture" aria-label="Download">${I.save}</button>`}<button class="icon-btn" id="custRemove" title="Throw this artwork away" aria-label="Throw away">${I.trash}</button>`;
+}
+/* Under a printing stands the same as under your own artwork, only grey (the owner's wish: you see at once what you can do, and that Make new artwork comes first).
+   It is only a picture of the real thing: nothing in it can be pressed or read out, a tap on it points to the button. */
+function drawOff(){
+  const e = $("#dvOff"), on = V.editable && !mineNow() && !V.pick; const was = !e.hidden; e.hidden = !on;
+  if (!on){ if (was && mineNow()){ const m = $("#detailModal"); m.classList.add("wake"); setTimeout(() => m.classList.remove("wake"), 480); } return; }
+  const c = V.card, seg = (cls, l) => `<div class="${cls} seg">${l.map((x, i) => `<button class="${i ? "" : "on"}">${x}</button>`).join("")}</div>`;
+  setHTML(e, `<div inert aria-hidden="true"><div class="dv-edit"><div class="ed-head"><img class="ed-mini" src="${esc(c.img)}" alt=""><div class="ed-side">${seg("ed-tabs", ["Picture", "Text"])}</div></div>
+      ${seg("ed-kinds", MODES.map(([m, l]) => `<i class="kd kd-${m}"></i>${l}`))}<p class="ed-say">${MODES[0][2]}</p>
+      <div class="ed-btns ed-src"><button class="btn sm">${I.upload}Upload a picture</button><button class="btn sm">${I.decks}My pictures</button></div></div>
+    <div class="ai-box"><h3>${I.sparkle}<span>Paint with AI</span></h3><div class="as-comp"><p>Describe the picture, like “a squirrel queen on a velvet throne”</p><div class="as-row"><span class="as-opt md">${I.brush}<span>Draw</span></span><span class="btn ch-send">${I.send}</span></div></div></div></div>`);
+}
+$("#detailModal").addEventListener("click", e => {
+  if (!V || !e.target.closest("#dvOff")) return; const b = $("#artNew"); if (!b) return; b.scrollIntoView({block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth"});
+  b.animate([{transform: "none", boxShadow: "0 0 0 0 rgba(217,171,79,.9)"}, {transform: "scale(1.03)", offset: .3}, {transform: "none", boxShadow: "0 0 0 12px rgba(217,171,79,0)"}], {duration: 620, easing: "ease-out"});
+});
 /* The way to your own artwork: at the top beside the card, the same button at the same place on every card of the row (the owner's wish: nobody should overlook it, and nothing jumps when you swipe). */
 function makeHTML(){
   if (!V.editable || V.pick) return ""; const off = mineNow() && (blankNow() || draftWaits());
@@ -92,7 +111,7 @@ function editHTML(){
   if (v && v.state !== "ok") return `<div class="dv-edit"><p class="ed-say${v.state === "err" ? " bad" : ""}">${v.state === "err" ? esc(v.err) : `Being painted: “${esc(aiShort(v.ask))}”. You can close this and go on with your deck meanwhile.`}</p><div class="ed-btns">${v.state === "err" ? `<button class="btn sm" id="artAgain">Try again</button>` : ""}<button class="btn sm" id="custRemove">${v.state === "err" ? "Remove" : "Stop"}</button></div></div>`;
   const tab = V.tab === "text" ? "text" : "pic", full = V.mode === "full", pic = V.user || V.userKey || (slotOf(V.cid) || {}).draft;
   return `<div class="dv-edit ${V.dirty ? "dirty" : ""}">
-    <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div class="ed-tabs seg" role="tablist">${[["pic", "Picture"], ["text", "Text"]].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>${edTools(!blankNow())}</div></div>
+    <div class="ed-head"><canvas id="edMini" class="ed-mini" width="378" height="528" title="To the big card"></canvas><div class="ed-side"><div class="ed-tabs seg" role="tablist">${[["pic", "Picture"], ["text", "Text"]].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div></div></div>
     ${tab === "pic" ? `<div class="ed-kinds seg" role="group" aria-label="What the picture covers">${MODES.map(([m, l, t]) => `<button data-mode="${m}" class="${V.mode === m ? "on" : ""}" title="${t}"><i class="kd kd-${m}"></i>${l}</button>`).join("")}</div>
       <p class="ed-say">${MODES.find(m => m[0] === V.mode)[2]}${V.mode === "whole" && !pic ? " Upload one, or let the AI make it (it can misspell)." : ""}</p>
       <div class="ed-btns ed-src"><button class="btn sm" id="artUpload" title="A photo, a drawing, any picture. You can also drop a file on the card, or paste one with Ctrl + V.">${I.upload}Upload a picture</button><button class="btn sm" id="artMine" title="Pictures you made or uploaded before, also for other cards">${I.decks}My pictures</button></div>

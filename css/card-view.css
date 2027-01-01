@@ -100,7 +100,7 @@
 .dv-edit{container-type:inline-size;container-name:ed}
 /* the head: a small picture of the card that follows along, with name and stats beside it (phones: there the big card scrolls away) */
 .ed-head{position:sticky;top:-1px;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px;margin:-14px -16px 0;padding:14px 16px 12px;border-radius:14px 14px 0 0;background:#1b1a22;border-bottom:1px solid var(--line-soft)}
-.ed-side{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:9px}.ed-tools{display:flex;gap:4px;flex:1 1 100%;margin-left:-6px}.ed-tools .icon-btn{width:36px;height:36px;margin:0}
+.ed-side{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:9px}
 .ed-mini{flex:none;width:104px;aspect-ratio:63/88;border-radius:4.6%/3.3%;background:var(--surface-3);box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
 .ed-head .ed-row{gap:4px 10px}.ed-head .ed-row>.ed-lbl{flex:1 0 100%}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 100%}
 @container ed (max-width:230px){.ed-mini{width:58px}}
@@ -166,7 +166,7 @@
   #detailModal .dv-box .modal-head{padding-right:56px}
   #detailModal .dv-box .art-find{order:3;width:100%;margin-left:0}
   /* the big card is right there: no small one */
-  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}.ed-tools{flex:none;margin-left:auto}
+  .ed-head{position:static;padding-bottom:0;border-bottom:0;background:none}.ed-mini{display:none}
   .ed-head .ed-row{gap:8px 10px}.ed-head .ed-row>.ed-lbl{flex:0 0 auto}.ed-head .ed-row>:not(.ed-lbl){flex:1 1 170px}
 }
 @media (min-width:821px) and (min-height:501px){#detailScrim>#detailModal{height:min(calc(100% - min(4vh,32px)),1000px)}}
@@ -176,3 +176,12 @@
 .ed-make{width:100%;height:42px;justify-content:center;font-size:14.5px;font-weight:600;border-color:var(--gold-line)}.ed-make .i{color:var(--gold)}.ed-make:disabled{opacity:.45}.dv-make[hidden]{display:none}
 /* the facts about the card: right under its name, on every card of the row (the owner's wish: also with your own artwork) */
 .dv-box .modal-head{flex-wrap:wrap}.modal-head .dv-info{flex:1 1 100%;flex-flow:row wrap;align-items:center;gap:7px 14px}.modal-head .dv-info .dv-links{gap:12px}
+/* a new artwork flips out of the one it was made from (flipOut, coverflow.js) */
+.hatch{visibility:hidden!important}.flow-stage.parting .fl{transition-duration:.62s}
+/* under the artwork: download and throw away */
+.flow-tools{flex:none;display:flex;justify-content:flex-end;gap:2px;width:74px;height:34px;margin:-4px -4px -4px 0}.flow-tools .icon-btn{width:36px;height:34px;margin:0}
+/* a printing: what you could do with your own artwork, grey */
+.ed-off{display:grid;gap:14px;cursor:default}.ed-off[hidden]{display:none}.ed-off>div{display:grid;gap:14px;opacity:.38;filter:grayscale(.85);pointer-events:none;min-width:0}.ed-off .dv-edit,.ed-off .ai-box{box-shadow:none;border-color:var(--line)}.ed-off .ed-head{position:static}.ed-off .ed-mini{object-fit:cover}
+.ed-off .as-comp p{margin:0;padding:10px 12px 4px;min-height:54px;color:var(--muted);font-size:15px;line-height:1.45}.ed-off .ch-send{margin-left:auto}
+#dvSide:not(:has(.dv-edit,.dv-acts:not(:empty),.ed-say)){display:none}
+#detailModal.wake :is(#dvSide .dv-edit,#dvAI){animation:edWake .46s ease-out}@keyframes edWake{from{opacity:.38}}

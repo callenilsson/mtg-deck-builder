@@ -35,7 +35,7 @@
   .modal-top{padding:10px 12px 0}
   .modal-body{padding:10px 12px 14px}
   .modal .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-  .dv-body{grid-template-columns:1fr;padding:14px;gap:18px}
+  .dv-body{grid-template-columns:minmax(0,1fr);padding:14px;gap:18px}
   .dv-stat{grid-template-columns:78px 1fr 56px}
   .searchrow .search{flex-basis:100%}
   /* the buttons (add, how many) come right under the artworks, before the card's text */
