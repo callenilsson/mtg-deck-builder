@@ -1,28 +1,5 @@
 "use strict";
-/* The stats area: card types table, mana curve, creature types, and the stats window on phones. */
-function curveHTML(deck, avg){
-  const b = Array(8).fill(0);
-  for (const c of deck) if (c.bucket !== "Land") b[Math.min(7, Math.floor(c.card.cmc || 0))] += qOf(c);
-  const max = Math.max(1, ...b);
-  return `<div class="viz"><div class="viz-h"><span class="eyebrow">Mana curve ${infoBtn("curve")}</span><small>spells by mana value</small></div>${infoText("curve")}<div class="curve" title="Mana curve: how many spells cost 0, 1, 2 … 7+ mana. Average ${avg.toFixed(2)} (lands not counted). A lower, left-leaning curve means a faster deck.">
-    <div class="cv-bars">${b.map((n, i) => `<div class="cv-col"><span class="cv-n">${n || ""}</span><i style="height:${Math.round(n / max * 100)}%"></i><span class="cv-l">${i === 7 ? "7+" : i}</span></div>`).join("")}</div>
-    <div class="cv-avg"><b>${avg.toFixed(1)}</b><small>average</small></div></div></div>`;
-}
-function typesHTML(deck){
-  const cnt = new Map(); let ch = 0;
-  for (const c of deck){
-    if (!/Creature/.test(String(c.card.type).split("//")[0])) continue;
-    if (/\bchangeling\b/i.test(c.card.text || "")){ ch += qOf(c); continue; }
-    for (const s of subtypes(c.card)) cnt.set(s, (cnt.get(s) || 0) + qOf(c));
-  }
-  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
-  if (!top.length || top[0][1] + ch < 8) return "";
-  const show = top.slice(0, 3), max = show[0][1] + ch, more = top.length - show.length;
-  return `<div class="viz"><div class="viz-h"><span class="eyebrow">Creature types ${infoBtn("ctypes")}</span>${ch ? `<small title="Changelings are every creature type, so they count for each">✦ incl. ${ch} changeling${ch > 1 ? "s" : ""}</small>` : ""}</div>
-    ${infoText("ctypes")}${show.map(([s, n]) => `<button class="vrow ctype ${F.deck.ctype === s ? "on" : ""}" data-ctype="${esc(s)}" title="${n + ch} ${esc(s)}${ch ? ` (with ${ch} changeling${ch > 1 ? "s" : ""})` : ""}. Click to show only these.">
-      <span class="vl">${esc(s)}</span><span class="vbar"><i style="width:${(n + ch) / max * 100}%"></i></span><span class="vn"><b>${n + ch}</b></span></button>`).join("")}
-    ${more ? `<small class="viz-more">+ ${more} more type${more > 1 ? "s" : ""}</small>` : ""}</div>`;
-}
+/* The commander panel's own numbers: the card types table, colors and Game Changers. Everything else about the deck is in Stats (js/sim). */
 function renderStats(){
   const d = cur(); if (!d || !d.commander){ setParts($("#stats"), []); return; }
   const deck = d.cards.filter(c => c.zone === "deck");
@@ -57,8 +34,6 @@ function renderStats(){
   const basicsHave = sumQ(deck.filter(c => c.card.basic));
   const needBasics = sg && sg.basic ? Math.max(0, Math.min(sg.basic, (d.limits.Land ?? 0) - sumQ(deck.filter(c => c.bucket === "Land" && !c.card.basic))) - basicsHave) : 0;
   if (!GC) loadGameChangers();
-  const spellsQ = deck.filter(c => c.bucket !== "Land").reduce((a, c) => a + qOf(c), 0);
-  const avgMV = spellsQ ? deck.filter(c => c.bucket !== "Land").reduce((a, c) => a + (c.card.cmc || 0) * qOf(c), 0) / spellsQ : 0;
   // the commander counts too, tokens never do
   const nc = cmdrs(d).length, lands = deck.filter(c => c.bucket === "Land"), all = sumQ(deck) + nc, lk = sumQ(deck.filter(c => c.locked)), lkL = sumQ(lands.filter(c => c.locked)), sug = sg ? d.typeOrder.reduce((a, t) => a + (sg.counts[t] || 0), 0) + nc : null, lim0 = sum - (+d.limits.Land || 0);
   const cmdRow = `<tr title="Your commander is one of the 100 cards"><td class="ic"><i class="ms ms-commander"></i></td><td class="sname">${nc > 1 ? "Commanders" : "Commander"}</td><td class="num">${nc}</td><td></td><td class="num fix">${nc}</td>${edhCell(nc)}</tr>`;
@@ -72,16 +47,11 @@ function renderStats(){
   setParts($("#stats"), [`<div class="viz first"><div class="viz-h"><span class="eyebrow">Card types ${infoBtn("types")}</span></div>${infoText("types", sg)}
     <table class="stbl"><thead><tr><th></th><th class="l sname">Type</th><th title="Cards in your deck">Deck</th><th title="Locked final picks">${I.lock.replace('class="i"', 'class="i" style="width:11px;height:11px"')}</th><th title="Your limit">Limit</th><th title="What decks like yours have on average, from EDHREC${sg ? `. ${esc(sg.short)}${sg.why ? `. ${esc(sg.why)}` : ""}` : ""}">Suggested<small>by EDHREC</small></th></tr></thead><tbody>${cmdRow}${rows}${totRows}</tbody></table>
     ${limitBtns ? `<div class="stats-foot">${limitBtns}</div>` : ""}</div>`,
-    `<div class="viz"><div class="viz-h"><span class="eyebrow">Colors & power ${infoBtn("power")}</span></div>${infoText("power")}<div class="stats-foot"><div class="colors">${colors}</div>${gcBtn}</div></div>`,
-    spellsQ ? curveHTML(deck, avgMV) : "",
-    ...(deck.length ? [openingHTML(d, deck), rolesHTML(deck), colorBalanceHTML(d, deck), typesHTML(deck)] : [])]);
-  foldableSections($("#stats"));
+    `<div class="viz"><div class="viz-h"><span class="eyebrow">Colors & power ${infoBtn("power")}</span></div>${infoText("power")}<div class="stats-foot"><div class="colors">${colors}</div>${gcBtn}</div></div>`
+  ]);
+  foldableSections($("#stats")); stFresh();
 }
 $("#stats").addEventListener("click", e => {
-  if (e.target.closest("#cbAll")){ CB_ALL = !CB_ALL; renderStats(); return; }
-  const op = e.target.closest(".cb-item[data-open]"); if (op){ openDetail({kind: "item", uid: op.dataset.open}, null); return; }
-  const ro = e.target.closest("[data-role]"); if (ro){ const on = toggleStatFilter("role", ro.dataset.role); if (on) toast(`Showing ${ROLES.find(x => x.k === on).label.toLowerCase()} cards. Click again to show all.`); return; }
-  const ct = e.target.closest("[data-ctype]"); if (ct){ toggleStatFilter("ctype", ct.dataset.ctype); return; }
   if (e.target.closest("#gcBtn")){ const d = cur(); const g = [...cmdrs(d), ...d.cards.filter(c => c.zone === "deck").map(c => c.card)].filter(isGC).map(c => c.name); toast(g.length ? `Game Changers: ${g.join(", ")}` : "No Game Changers in this deck"); return; }
   if (e.target.closest("#useSugg")){
     if (guard()) return;
@@ -98,16 +68,7 @@ $("#stats").addEventListener("change", e => {
   const d = cur(); d.limits[inp.dataset.lim] = Math.max(0, Math.min(99, parseInt(inp.value, 10) || 0));
   touch(d); renderBoard(); renderStats();
 });
-let statsSpot = null;
-function openStats(){
-  const st = $("#stats"); if (!st) return;
-  if (!statsSpot){ statsSpot = document.createComment("stats"); st.before(statsSpot); }
-  $("#statsHost").appendChild(st); showScrim("#statsScrim");
-}
-function closeStats(){ const st = $("#stats"); if (statsSpot && st && st.parentElement !== statsSpot.parentElement) statsSpot.after(st); $("#statsScrim").hidden = true; hideInfo(); }
-$("#statsBtn").onclick = openStats;
-$("#statsModal").addEventListener("click", e => { if (e.target.closest("[data-close]")) closeStats(); else if (e.target.closest("[data-open]")) closeStats(); });
-/* Every section of the commander panel (Card types, Colors & power, Mana curve, …) folds up on a tap of
+/* Every section of the commander panel (Card types, Colors & power, …) folds up on a tap of
    its title. Which ones are folded is a screen preference. */
 const vizKey = v => v.dataset.viz || (v.querySelector(".eyebrow")?.firstChild?.textContent || "").trim().toLowerCase().replace(/[^a-z]+/g, "-");
 function foldableSections(root){

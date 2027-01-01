@@ -12,7 +12,7 @@ body.dock #top.mini{display:none}
 .dk-n b{font-family:var(--display);font-size:17px}
 .dk-n i{font-style:normal;color:var(--faint);font-size:11px}
 .dk-n.full b{color:var(--ok)}.dk-n.over b{color:var(--danger)}
-.seg{flex:1 0 auto;max-width:380px;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
+.seg{flex:1 0 auto;max-width:420px;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
 .seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
 /* in the bar: the picture above the word, like every other button there */
 #dock .seg{height:46px}#dock .seg button{flex-direction:column;gap:3px;font-size:11px;line-height:1}.seg button svg.i{width:19px;height:19px}

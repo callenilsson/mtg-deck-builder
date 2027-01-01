@@ -1,6 +1,5 @@
 "use strict";
 /* The "?" buttons: explanation bubbles for every stat. */
-/* Mana curve of the spells in the deck (lands not counted): how many cost 0, 1, 2 … 7 or more. */
 /* A small "?" beside each stats title: tap to read how that part works (works on phones, unlike hover text). */
 const INFO_OPEN = new Set();
 const INFO = {
@@ -14,31 +13,11 @@ const INFO = {
   power: () => `<ul><li><b>Colored numbers</b> how many cards have each color</li>
     <li><b>◆ Game Changers</b> cards on the official list of the strongest Commander cards. Even one makes a deck play at a higher power level.</li></ul>
     <p class="tip">Click Game Changers to see which cards.</p>`,
-  curve: () => `<p>Your spells grouped by how much mana they cost (lands not counted).</p>
-    <ul><li><b>Bars</b> how many spells cost 0, 1, 2 … 7+ mana</li>
-    <li><b>Big number</b> the average cost</li></ul>
-    <p class="tip">Most Commander decks average about 3. Lower means a faster deck.</p>`,
-  roles: () => `<p>What your cards do, read from their rules text (an estimate).</p>
-    <ul><li><b>Ramp</b> makes extra mana or gets lands out: mana rocks, mana creatures, land search, Treasure</li>
-    <li><b>Card draw</b> draws you more cards</li>
-    <li><b>Removal</b> gets rid of one thing: destroy, exile, damage, fight, bounce, counter</li>
-    <li><b>Board wipes</b> get rid of everything at once</li></ul>
-    <p class="tip"><b>The /10, /8 and /2 are goals</b>, not counts: a common Commander rule of thumb (about 10 ramp, 10 card draw, 8 removal and 2 board wipes, like the well-known Command Zone template). A bar turns green when you reach its goal. The last column is your chance to have at least one by turn 3. Click a row to see those cards.</p>`,
-  balance: () => `<p>For every spell: how likely you are to have the colored mana it needs by the turn you'd want to cast it.</p>
-    <ul><li><b>Sources</b> lands, mana rocks and mana creatures that make this color (a dual land counts for both colors)</li>
-    <li><b>On time</b> by the turn equal to its mana value: a {3}{B}{B} card needs 2 black sources by turn 5</li>
-    <li><b>The math</b> your opening 7 plus one draw per turn, from 99 cards, on the play without a mulligan</li></ul>
-    <p class="tip">The usual goal is 9 of 10 games (90%). Hover a color to see each card's chance.</p>`,
-  opening: () => `<p>What your first turns will look like, from your land count. Exact odds, no guessing.</p>
-    <ul><li><b>Chart</b> the chance of 0, 1, 2 … 7 lands in your first 7 cards; green bars are keepable hands (2–4 lands)</li>
-    <li><b>Turns 1–6</b> the chance you've been able to play a land every turn so far</li>
-    <li><b>Commander</b> the chance to have enough mana, in its colors, to cast it on its turn (approximate)</li></ul>
-    <p class="tip">From 99 cards, no mulligan, with a card drawn every turn. <b>Simulate</b> also counts your ramp and card draw.</p>`,
-  sim: () => `<p>The app plays your deck 5,000 times by itself and writes down what happens.</p>
-    <ul><li><b>Every game</b> draw, play a land, then mana rocks and land search, your commander as soon as it can be paid with the right colors, then the most expensive card that still fits</li>
-    <li><b>First hand</b> kept with 2 to 4 lands; the first mulligan is free, as in Commander</li>
-    <li><b>Card draw</b> counts when a card simply says how many cards you draw</li></ul>
-    <p class="tip">You're alone at the table: nobody attacks, removes or counters anything, and most card texts are ignored. Use it to compare versions of your deck, not to predict a real game. Numbers move a little every time.</p>`,
+  sim: () => `<p>The app plays your deck by itself, thousands of times, and counts what happens. It always plays the same simple way, so you can compare your deck before and after a change.</p>
+    <ul><li><b>Every turn</b> a land, then ramp, your commander as soon as it can be paid, then the most expensive card that still fits</li>
+    <li><b>First hand</b> kept with 2 to 4 lands; the first new hand is free, as in Commander</li>
+    <li><b>Too few lands</b> fewer than 4 on turn 5</li><li><b>Too many lands</b> 7 or more of the cards drawn by turn 5</li></ul>
+    <p class="tip">Nobody else is at the table and most card texts are skipped. Trust it for lands, colors, ramp and when you get your cards; it can’t say who wins.</p>`,
   pricey: () => `<p>Marks cards that cost a lot, as a hint they may be too strong for a casual table.</p>
     <ul><li><b>Price</b> the card's cheapest printing (Cardmarket €, TCGplayer $), not the artwork you picked</li>
     <li><b>Marked</b> purple outline and price tag, here and in Add cards</li>
@@ -48,9 +27,6 @@ const INFO = {
     <ul><li><b>Add a card</b> press the two circles under it</li>
     <li><b>Add cards</b> then also suggests cards that EDHREC players run together with it</li>
     <li><b>Remove</b> with its ×, here or in Add cards</li></ul>`,
-  ctypes: () => `<p>Your most common creature types. Only shown when 8 or more creatures share a type.</p>
-    <ul><li><b>Changelings</b> are every type, so they count for each</li></ul>
-    <p class="tip">Click a type to see those cards.</p>`
 };
 function infoBtn(k){ return `<button class="info-q" data-info="${k}" aria-label="How is this worked out?">?</button>`; }
 function infoText(){ return ""; }

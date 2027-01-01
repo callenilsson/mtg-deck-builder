@@ -52,8 +52,6 @@
   #total .tot-sub{grid-area:sub;justify-self:end;margin:0}
   #total .pricey-row{grid-area:pr;justify-self:stretch;margin-top:8px}
   #total .pricey-row{flex-wrap:nowrap;min-width:0}
-  #total .info-text{grid-area:inf;margin:8px 0 0}
-  #total .info-text b{grid-area:auto;font:600 11.5px/1.45 system-ui,sans-serif;letter-spacing:0;color:var(--fg)}
   #total .pricey-row input{width:44px;flex:none}
   #total .pricey-row select{flex:none}
   .combo-box{order:5}

@@ -26,13 +26,6 @@ function matchesFilter(c, zone){
   if (f.flags.length && !f.flags.every(k => FLAG_TEST[k](c))) return false;
   return true;
 }
-/* the deck stats' "show only these" (a creature type or a role) applies to both sides */
-function toggleStatFilter(key, v){
-  const on = F.deck[key] === v ? "" : v;
-  ZONES.forEach(z => F[z][key] = on);
-  renderPanelTools(cur()); animateBoard(() => renderBoard()); renderStats();
-  return on;
-}
 function sortVal(c, m, mode){
   switch (mode){
     case "incl": { const s = statFor(m, c.card.name); return s ? -s.incl : 1; }

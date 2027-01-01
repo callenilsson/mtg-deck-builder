@@ -31,7 +31,7 @@ const T = {
   "ai-buttons": [[S, L, D], /js\/(ai|card-view\/(panel|events))|css\/ai/],
   openrouter: [[P], /js\/ai\/(openrouter|shared|studio|chat)|css\/ai/],
   "ai-drive": [[P], /js\/(ai\/(drive-pics|pictures|reuse)|drive)/],
-  sim: [[P], /js\/(sim|stats\/math)|css\/sim/],
+  sim: [[P, F, L, D], /js\/(sim|stats)|css\/(sim|stats)/],
   play: [[P, D], /js\/play|css\/play/],
   versus: [[P], /js\/play|css\/play/],
   keep: [[P], /js\/play/],

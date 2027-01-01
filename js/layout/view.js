@@ -57,7 +57,7 @@ function flyAway(z, from){
 
 /* ---------------- The dock: the bar at the bottom of every screen (only phones held sideways are too low for it) ----------------
    It replaces the folded rails, so the cards get the full width. From the left: which deck (Decks), this deck (the commander opens its panel), what you see
-   (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Play, Simulate, Stats, Print and AI are in it on phones too. */
+   (Pool / Both / Deck); on the right the tools, the sync cloud and Add. Play, Stats, Print and AI are in it on phones too. */
 /* The same little picture for "what you see" everywhere (the owner's wish): both sides, the hidden one pale. Beside each other here; one above the other (rows) in Play. */
 const VIEW_ICO = (a, b, rows) => { const side = (on, at) => `<rect ${rows ? `x="4" y="${at}" width="16" height="7"` : `x="${at}" y="4" width="7" height="16"`} rx="2" ${on ? 'fill="currentColor"' : 'opacity=".45"'}/>`; return `<svg class="i" viewBox="0 0 24 24">${side(a, 3.5)}${side(b, 13.5)}</svg>`; };
 const VIEW_SEG = [["pool", "Pool", "Only the pool", 1, 0], ["both", "Both", "Pool and deck side by side", 1, 1], ["deck", "Deck", "Only the deck", 0, 1]];
@@ -65,10 +65,10 @@ const segHTML = () => VIEW_SEG.map(([k, t, tip, a, b]) => `<button data-setview=
 $("#viewSeg").innerHTML = segHTML();
 function renderDock(d){
   const {n} = deckTotals(d);
-  const fresh = setHTML($("#dock"), `${decksBtnHTML("dk-decks")}<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander, tools and stats" aria-label="Commander, tools and stats">
+  const fresh = setHTML($("#dock"), `${decksBtnHTML("dk-decks")}<button class="dk-cmd" id="dockPanel" title="${esc(d.commander.name)}: commander and card types" aria-label="Commander and card types">
       <img src="${esc(artPic(d.commander))}" alt=""><span class="dk-n ${n === 100 ? "full" : n > 100 ? "over" : ""}"><b>${n}</b><i>/100</i></span></button>
     <div class="seg" role="group" aria-label="Show">${segHTML()}</div>
-    <div class="dk-end"><div class="dk-acts">${["play", "sim", "stats", "print", "ai"].map(quickAct).join("")}</div><button class="rail-sync" data-syncpop hidden></button></div>`);
+    <div class="dk-end"><div class="dk-acts">${["play", "stats", "print", "ai"].map(quickAct).join("")}</div><button class="rail-sync" data-syncpop hidden></button></div>`);
   markDock(); if (fresh) fitDock();
 }
 function markDock(){
@@ -84,10 +84,12 @@ $("#dock").addEventListener("click", e => { if (e.target.closest("#dockPanel")) 
 const DOCK_TIGHT = ["ks", "k2", "k3", "kt", "k4", "kw", "k5"], DOCK_REF = .75;
 function fitDock(){
   const dock = $("#dock"); if (!dock.clientWidth) return document.documentElement.style.setProperty("--dockH", "0px");
+  const tops = [...document.querySelectorAll("#board .panel-scroll")].map(e => [e, e.scrollTop]);      // (while it is measured the bar is lower for a moment: lists at their end would slip)
   const want = Math.max(.7, Math.min(1.4, (+UI.uiz || 100) / 100)), zoom = z => { dock.style.setProperty("--dkz", z); return z; };
   const pack = l => { for (const c of l){ if (!over(dock)) break; dock.classList.add(c); } }, grow = () => { let z = zoom(want); while (over(dock) && z > .5) z = zoom(z * Math.min(.99, dock.clientWidth / dock.scrollWidth)); return z; };
   dock.classList.remove(...DOCK_TIGHT, "two"); zoom(DOCK_REF); pack(DOCK_TIGHT); let z = grow(); if (z < want && !dock.classList.contains("ks")){ dock.classList.add("ks"); z = grow(); }
   if (z < want * .68){ dock.classList.remove(...DOCK_TIGHT); dock.classList.add("two"); zoom(want); pack(["ks", "k2"]); grow(); }
   document.documentElement.style.setProperty("--dockH", Math.round(dock.getBoundingClientRect().height) + "px");   // messages at the bottom sit above it
+  for (const [e, y] of tops) if (Math.abs(e.scrollTop - y) > .5) e.scrollTop = y;
 }
 new ResizeObserver(() => requestAnimationFrame(fitDock)).observe($("#dock")); document.fonts?.addEventListener?.("loadingdone", fitDock);

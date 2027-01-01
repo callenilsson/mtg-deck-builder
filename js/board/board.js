@@ -93,8 +93,8 @@ function renderBoard(moved){
   const pc = list => sumQ(list.filter(c => isPricey(c.card))), po = pc(pool), pd = pc(deck);
   const sym = UI.cur === "usd" ? "$" : "€";
   setHTML($("#optMeta"), `${sumQ(pool)} cards · ${fmtMoney(pv.tot, pv.sym)}${po ? ` · <span class="ph-pricey" title="${po} cards at ${sym}${priceyTh(d)} or more">💎 ${po}</span>` : ""}`);
-  setHTML($("#deckMeta"), `${sumQ(deck)} cards · ${fmtMoney(dv.tot, dv.sym)}${pd ? ` · <span class="ph-pricey" title="${pd} cards at ${sym}${priceyTh(d)} or more">💎 ${pd}</span>` : ""}`);
-  $("#chipPool").textContent = sumQ(pool); $("#chipDeck").textContent = sumQ(deck);
+  setHTML($("#deckMeta"), `<span title="With your commander">${inDeckCount(d)} cards</span> · ${fmtMoney(dv.tot, dv.sym)}${pd ? ` · <span class="ph-pricey" title="${pd} cards at ${sym}${priceyTh(d)} or more">💎 ${pd}</span>` : ""}`);
+  $("#chipPool").textContent = sumQ(pool); $("#chipDeck").textContent = inDeckCount(d);
   renderJump();
   renderPanelTools(d);
   updateZoomMax();

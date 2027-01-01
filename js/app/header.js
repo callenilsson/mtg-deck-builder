@@ -33,8 +33,7 @@ function renderHeader(){
 }
 /* The same buttons sit in the bar at the bottom (view.js) and in the rail of phones held sideways. */
 const QUICK_ACTS = [["play", "Play this deck on a table", '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.4"/><path d="M10 8.6v6.8l5.4-3.4z" fill="currentColor"/></svg>', "Play"],
-  ["sim", "Simulate 5,000 games with this deck", '<svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M6 20v-5M11 20V9M16 20v-8"/><path d="M4 9.5L10 4l5 3.5L20.5 3"/></svg>', "Simulate"],
-  ["stats", "Deck stats and odds", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
+  ["stats", "How this deck is built and how it plays", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
   ["print", "Print", '<svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>', "Print"],
   ["ai", "Ask AI about this deck", I.sparkle, "AI"]];
 const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
@@ -46,7 +45,7 @@ function renderRail(d){
     const k = sumQ(deck.filter(c => c.bucket === t)), lim = d.limits[t] ?? 0;
     return `<span class="r-chip ${k > lim ? "over" : k === lim && lim ? "met" : ""}" title="${PLURAL[t]}: ${k} of ${lim}"><i class="ms ${MS[t]}"></i>${k}/${lim}</span>`;
   }).join("");
-  setHTML($("#rail"), `<button class="icon-btn r-open panel-btn" id="railOpen" title="Show commander and stats">${I.panelR}</button>
+  setHTML($("#rail"), `<button class="icon-btn r-open panel-btn" id="railOpen" title="Show the commander">${I.panelR}</button>
     <button class="r-thumb" data-cmd="commander" title="${esc(d.commander.name)}"><img src="${esc(imgOf(d.commander))}" alt=""></button>
     <div class="r-tot ${n === 100 ? "full" : n > 100 ? "over" : ""}" title="Cards in deck"><b>${n}</b><span>/100</span></div>
     ${decksBtnHTML()}<button class="rail-sync" data-syncpop hidden></button>
@@ -102,7 +101,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && CMP_OPEN &
 document.addEventListener("click", e => {
   const ra = e.target.closest("[data-ract]"); if (!ra) return;
   const k = ra.dataset.ract;
-  if (k === "play") openPlay(); else if (k === "sim") openSim(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
+  if (k === "play") openPlay(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
 });
 $("#rail").addEventListener("click", e => {
   if (e.target.closest("#railOpen")){ setMini(false); return; }
