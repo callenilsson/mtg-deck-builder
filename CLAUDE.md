@@ -191,12 +191,16 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
   `node dev/run-tests.mjs play views` runs just those. What fails is tried once more alone. Never run the tests one by one; one round at the end is enough, not after every little change (the owner found publishing too slow).
   `all` only after big changes (core/, loading, a new way of storing). A change that is only a word, a color or a size: look at one screenshot, the general sweep is enough (`node dev/run-tests.mjs sweep`).
 - A new test: a file in dev/tests + its line in `T`. It must print lines "ok: …" / "FAIL: …"; wait for a state (`until`), not for a fixed time. A new button of an AI window goes into ai-buttons.
-- What they cover: `sweep` every window fits, and headings, rails and dock at every interface size · `views` hiding a side, dock, rail, Decks window · `jump` the card types row and table · `no-scroll` moving cards never scrolls · `duplicates`, `search`, `keyboard` Add cards ·
+- What they cover: `redraw` the board draws only what changed, and rightly · `sweep` every window fits, and headings, rails and dock at every interface size · `views` hiding a side, dock, rail, Decks window · `jump` the card types row and table · `no-scroll` moving cards never scrolls · `duplicates`, `search`, `keyboard` Add cards ·
   `anim`, `look`, `pictures`, `card-pics` card view and pictures · `reuse` custom art in every deck · `ai`, `ai-buttons`, `openrouter`, `ai-drive` the AI windows and Drive folders · `sim` · `play`, `versus`, `keep` the Play table · `sync`, `entry`, `races` saving and sign-in.
 - Saving, merging or sign-in changed: also `PORT=9711 dev/races.sh /tmp/r 6` by itself, twice.
 - The decks in every test are made by dev/test-decks.py: drawn pictures (no internet in the sandbox), invented people. `fake-scryfall.js` and `fake-openrouter.js` stand in for the real ones: load them first.
 - Looking at things: write `/tmp/t/steps.json` (steps: js, jsfile, wait, shot, clickjs, dragjs, swipejs, pinchjs; see dev/cdp.mjs), run `dev/test.sh /tmp/t W H [mobile]`; `shot` saves PNGs. Several at once: own `PORT=` and folder each.
 - Animations in slow motion, picture by picture: a step `{"film": "open", "film_js": "openPlay()", "ms": 1300, "every": 50}` saves `open-0000.png`, … (the number = ms). Look at every one.
+- Quick on an older Intel MacBook too (the owner's wish). What costs most, measured: building again what didn't change, measuring right after a change, and painting. So:
+  the board keeps the element of every tile whose text stayed the same (`drawBoxes`, board.js: the same card must always give the same HTML), other parts go through `setHTML` / `setParts` (core/dom.js); first measure all, then change all (`glideTile`, `stopGlides`);
+  sizes that change while you drag are not inherited (`@property … inherits:false`, css/header.css); endless animations only move, turn or fade something with a layer of its own (never a background, never beside a dashed `outline`: everything around it was painted again 60 times a second);
+  no `preserve-3d` and no blur in the cover flow; reflections are only the strip you see. Test: dev/tests/redraw.json (after many random actions the board must look exactly as if drawn from scratch).
 - Does something lag? Steps `{"cpu": 6}` (a processor six times slower) and `{"work": "name", "work_js": "…"}` (how much drawing work it took): compare before and after.
 
 ## Pictures

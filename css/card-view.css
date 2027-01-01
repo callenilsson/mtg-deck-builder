@@ -27,7 +27,7 @@
 .fl .face.ld{opacity:1}
 .flow-scrub[hidden]{display:block!important;visibility:hidden}
 .fl .refl{transition:opacity .35s ease}
-.fl .refl:not(.ld){opacity:0!important}
+.fl .refl:not(.ld),.fl:has(.fl-wait:not([hidden])) .refl{opacity:0!important}
 /* our own mirrored reflection: always there, in every browser. Only the strip you see of it (the card's bottom 24%): a whole second card would double what has to be drawn and moved */
 .fl .refl,.fly .refl{position:absolute;left:0;top:calc(100% + 4px);width:100%;height:24%;object-fit:cover;object-position:50% 100%;border-radius:0 0 4.6% 4.6%/0 0 13.75% 13.75%;transform:scaleY(-1);pointer-events:none;opacity:.22;
   -webkit-mask-image:linear-gradient(to bottom,transparent,#000);mask-image:linear-gradient(to bottom,transparent,#000)}
@@ -123,7 +123,7 @@
 .ed-tabs.seg{display:flex;flex:0 1 auto}.dv-edit .ed-tabs.seg{flex-wrap:nowrap}.ed-tabs.seg button{flex:1;font-size:13.5px}.dv-edit .ed-kinds.seg{display:flex;flex-wrap:nowrap}.dv-edit .ed-kinds.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 4px;min-width:0}
 .ed-from{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--muted)}.ed-from span{flex:1 1 150px;min-width:0}.ed-from b{color:var(--fg);font-weight:600}.ed-src .btn{flex:1 1 auto;justify-content:center;height:36px}
 /* one that isn't ready yet: an empty card with what is going on */
-.fl-wait{position:absolute;inset:0;border-radius:4.6%/3.3%;display:grid;place-items:center;background:#1a1d2b;outline:1.5px dashed var(--gold-line);outline-offset:-2px}.fl-wait[hidden]{display:none}.fl-wait .ai-spin{width:16%;height:auto;aspect-ratio:1}.fl-wait b{font-size:42px;font-weight:500;color:var(--danger)}
+.fl-wait{position:absolute;inset:0;border-radius:4.6%/3.3%;display:grid;place-items:center;background:#1a1d2b;border:1.5px dashed var(--gold-line)}.fl-wait[hidden]{display:none}.fl-wait .ai-spin{width:16%;height:auto;aspect-ratio:1}.fl-wait b{font-size:42px;font-weight:500;color:var(--danger)}
 /* narrow (big interface on a phone): the label goes above its buttons */
 .ed-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .ed-row>.ed-lbl{flex:0 0 auto;min-width:72px;white-space:nowrap}.ed-row>:not(.ed-lbl){flex:1 1 170px;min-width:0}

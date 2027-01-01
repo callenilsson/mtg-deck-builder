@@ -13,6 +13,7 @@ const T = {
   views: [[S, P, F, D], /js\/(layout|app\/(header|render|deck-list))|css\/(dock|header|commander|board|responsive|interface|decks)|index\.html/],
   jump: [[P], /js\/(board|layout|stats)|css\/(board|stats|interface)/],
   "no-scroll": [[P], /js\/(board|data\/deck|app\/render)/],
+  redraw: [[P, D], /js\/(board|data\/deck|app\/(render|header)|core\/dom|stats|play\/(anim|open))/],
   duplicates: [[P], /js\/(modals|data\/decks|board\/tiles)/],
   search: [[P, D], /js\/(modals|data\/(scryfall|edhrec))|css\/(add|dialogs)/],
   tokens: [[P, D], /js\/(board\/(tokens|clicks)|modals|layout\/toolbar)|css\/modals/],
