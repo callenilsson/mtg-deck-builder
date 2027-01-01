@@ -20,7 +20,8 @@ function plFanLayers(on){
 /* What you can do with all of it, under the cards. */
 function plFanBar(){
   const b = $("#plTokBar"), bt = (pa, ico, t, tip = "") => `<button data-pa="${pa}" title="${tip || t}">${ico}${t}</button>`;
-  b.innerHTML = bt("tokclose", PL_ICO.hand, "Back to hand") + (PLT.z === "tk" ? bt("tokfind", I.search, "Any token", "Any token in Magic, or one of your own") : PLT.z === "gy" ? bt("fanall:mix", PL_ICO.shuf, "Shuffle all in", "Shuffle the whole graveyard into the library") + bt("fanall:ex", PL_ICO.ex, "Exile all", "Exile the whole graveyard") : "");
+  const nm = PLT.z === "ex" ? "all exiled cards" : "the whole graveyard";          // (× only puts the row away; every button with a word really moves the cards)
+  b.innerHTML = `<button class="x" data-pa="tokclose" title="Close" aria-label="Close: show your hand again">${I.close}</button>` + (PLT.z === "tk" ? bt("tokfind", I.search, "Any token", "Any token in Magic, or one of your own") : bt("fanall:hand", PL_ICO.hand, "All to hand", `Take ${nm} to your hand`)) + (PLT.z === "gy" ? bt("fanall:mix", PL_ICO.shuf, "Shuffle all in", "Shuffle the whole graveyard into the library") + bt("fanall:ex", PL_ICO.ex, "Exile all", "Exile the whole graveyard") : "");
   if (plPileOut() && PD && PD.moved) b.innerHTML = `<span class="fan-drop">${PL_ICO.hand}To your hand</span>`;
   b.style.setProperty("--fz", 1); b._bye?.(); const hid = b.hidden; b.hidden = false; const room = PG.hand.w - 12, w = [...b.children].reduce((s, e) => s + e.getBoundingClientRect().width, (b.children.length - 1) * 8); b.hidden = hid; b.style.setProperty("--fz", Math.min(1, room / w).toFixed(3));          // always one row, also on the smallest phone
   if (b.hidden){ plShow(b); if (!REDUCED.matches) b.animate([{opacity: 0, translate: "0 14px"}, {opacity: 1, translate: "0 0"}], {duration: 200, easing: EASE}); }

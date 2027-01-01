@@ -84,10 +84,11 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-fit svg.i{width:55%;height:55%}
 #plLibTools button:active{background:var(--surface-3)}
 /* the tokens where the hand was */
-.pl-tokbar{position:absolute;z-index:696;transform:translate(-50%,-100%);display:flex;justify-content:center;gap:8px;width:max-content;white-space:nowrap}
+.pl-tokbar{position:absolute;z-index:1000;transform:translate(-50%,-100%);display:flex;justify-content:center;gap:8px;width:max-content;white-space:nowrap}
 .pl-tokbar>*{zoom:var(--fz,1)}
 .pb.held{transform:scale(.95);box-shadow:0 0 0 2px var(--gold)}
 .pl-tokbar button{display:flex;align-items:center;gap:7px;height:calc(36px * var(--plz));padding:0 13px;border-radius:99px;border:1px solid var(--line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.pl-tokbar button.x{width:calc(36px * var(--plz));padding:0;justify-content:center;flex:none}
 .pl-tokbar button:hover{border-color:var(--gold-line)}
 /* while you drag a card out of the graveyard: the way to your hand */
 .fan-drop{display:flex;align-items:center;justify-content:center;gap:8px;min-width:calc(210px * var(--plz));height:calc(44px * var(--plz));padding:0 18px;border-radius:99px;border:1.5px dashed var(--gold-line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13.5px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:background .15s,border-color .15s}
