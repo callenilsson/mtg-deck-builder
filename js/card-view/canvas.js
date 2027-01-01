@@ -16,11 +16,13 @@ const FRAMES = {
 const frameOf = c => FRAMES[c.frame] || FRAMES["2015"];
 /* canvas: your own art and the painted name */
 const ART_SCALE = 2; // custom cards are built at 1344×1872 so uploaded art stays sharp
+/* How large the picture is there; it never leaves an edge empty (that limits pan). */
+function coverClamp(im, w, h, zoom, pan){
+  const s = Math.max(w / im.width, h / im.height) * zoom, dw = im.width * s, dh = im.height * s, maxX = Math.max(0, (dw - w) / 2), maxY = Math.max(0, (dh - h) / 2);
+  pan.x = Math.max(-maxX, Math.min(maxX, pan.x)); pan.y = Math.max(-maxY, Math.min(maxY, pan.y)); return [dw, dh];
+}
 function coverDraw(ctx, im, x, y, w, h, zoom, pan){
-  const s = Math.max(w / im.width, h / im.height) * zoom;
-  const dw = im.width * s, dh = im.height * s;
-  const maxX = Math.max(0, (dw - w) / 2), maxY = Math.max(0, (dh - h) / 2);
-  pan.x = Math.max(-maxX, Math.min(maxX, pan.x)); pan.y = Math.max(-maxY, Math.min(maxY, pan.y));
+  const [dw, dh] = coverClamp(im, w, h, zoom, pan);
   ctx.drawImage(im, x + (w - dw) / 2 + pan.x, y + (h - dh) / 2 + pan.y, dw, dh);
 }
 function paintName(ctx){

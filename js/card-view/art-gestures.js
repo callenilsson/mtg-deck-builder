@@ -17,7 +17,7 @@ function artHitPlace(){
 const onArt = e => !!(V && V.user && !V.pick && centerIsCustom() && (e.target.id === "artHit" || (artPts.size && e.target.closest("#flow"))));
 /* zoom to z while keeping the picture point under (fx, fy) in place */
 function zoomAt(z, fx, fy){
-  z = Math.max(ZMIN, Math.min(ZMAX, z));
+  z = Math.max(ZMIN, Math.min(Math.max(ZMAX, V.zoom), z));          // (from Full art it can come in larger than that: placeFor)
   const [x1, y1, x2, y2] = artArea(), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, k = z / V.zoom;
   V.pan = {x: fx - cx - (fx - cx - V.pan.x) * k, y: fy - cy - (fy - cy - V.pan.y) * k};
   V.zoom = z;

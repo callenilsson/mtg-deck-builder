@@ -92,11 +92,22 @@ function removeCust(){
   if ((blankNow() && !all.some(k => k.state === "ok")) || (v && v.state !== "ok" && all.length < 2)){ gone(); return; }
   confirmTwice([{title: "Throw this artwork away?", text: slot.custKey ? "It disappears from the row and from this card. Press Save changes to make it final. The official card stays." : `${all.length > 1 ? `All ${all.length} pictures made for it are` : "The picture is"} gone for good${all.some(k => k.gid) ? ", also in Google Drive" : ""}.`, yes: "Throw away"}], gone);
 }
+/* Another way to lie on the card, but the picture stays where it is, just as large (the owner's wish): the art window only shows a part of what Full art shows.
+   Only where it would leave a part of the card empty it grows, around the middle of what you saw. Going back without having moved it gives exactly what was there before (V.kept). */
+function placeFor(m){
+  const to = m === "frame", was = V.mode === "frame"; if (to === was) return; const im = V.user, k = V.kept, old = {zoom: V.zoom, pan: {...V.pan}}, like = (a, b) => Math.abs(a.zoom - b.zoom) < .005 && Math.hypot(a.pan.x - b.pan.x, a.pan.y - b.pan.y) < .5; let now = {zoom: 1, pan: {x: 0, y: 0}};
+  if (k && k.cid === V.cid && k.im === im && k.to === to && like(old, k.then)) now = {zoom: k.was.zoom, pan: {...k.was.pan}};
+  else if (im){
+    const a = artArea(), b = to ? V.box : [0, 0, 672, 936], fit = r => Math.max((r[2] - r[0]) / im.width, (r[3] - r[1]) / im.height), mid = r => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], [ax, ay] = mid(a), [bx, by] = mid(b);
+    const size = fit(a) * V.zoom, zoom = Math.max(1, size / fit(b)), grow = zoom * fit(b) / size; now = {zoom, pan: {x: ax + V.pan.x * grow - bx, y: ay + V.pan.y * grow - by}}; coverClamp(im, b[2] - b[0], b[3] - b[1], zoom, now.pan);
+  } else if (V.userKey) now.zoom = V.zoom;
+  V.kept = {cid: V.cid, im, to: was, was: old, then: {zoom: now.zoom, pan: {...now.pan}}}; V.zoom = now.zoom; V.pan = now.pan;
+}
 /* What the picture covers. Full art works right away: without a picture of your own it's the card's own art, large. */
 async function setMode(m){
   if (!mineNow() || V.mode === m) return; const slot = slotOf(V.cid), w = V, cid = V.cid, first = draftNow() && !slot.changed && (!V.custChanged || slot.modeOnly) ? slot.modeOnly || V.mode : null;          // first: how it was made, when nothing else was changed (asDraw puts that back: you only chose what the next one covers)
-  V.mode = m; if (m === "full" && !V.look) V.look = lookStart(); V.pan = {x: 0, y: 0};
-  if (slot.ownArt && m !== "full"){ V.user = null; V.userKey = null; slot.ownArt = false; updateOverlay(); } renderDetailParts();
+  placeFor(m); V.mode = m; if (m === "full" && !V.look) V.look = lookStart();
+  if (slot.ownArt && m !== "full"){ V.user = null; V.userKey = null; V.zoom = 1; V.pan = {x: 0, y: 0}; slot.ownArt = false; updateOverlay(); } renderDetailParts();
   if (m === "full" && !V.user && !V.userKey && !slot.draft && (V.custBase || V.card).art){ try { const im = await corsImage(V.custBase.art); if (V !== w || V.cid !== cid || V.mode !== "full" || V.user) return; V.user = im; slot.ownArt = true; updateOverlay(); } catch {} }
   if (V !== w || V.cid !== cid) return; drawArt(); markCust(); if (first){ slot.modeOnly = first === m ? null : first; if (first === m) V.custChanged = false; V.dirty = isDirty(); } renderDetailParts();
 }

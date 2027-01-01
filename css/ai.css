@@ -183,3 +183,10 @@ html.ai-typing #chatScrim{top:var(--ai-top);bottom:var(--ai-kb);padding-top:6px;
 /* which AI paints */
 .as-pop.ai{max-height:min(330px,46vh);overflow-y:auto;overscroll-behavior:contain}.as-pop.list.ai button{justify-content:space-between;flex:none;min-height:42px}.as-pop.list.ai button b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-pop.list.ai small{flex:none;margin:0}
 .ai-here{border:0;padding:0;background:none;color:var(--gold);font:inherit;text-decoration:underline;text-underline-offset:2px}
+/* several attempts: each says what a tap does, and the one you go on from can't be missed */
+.as-go{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;padding:7px 10px;background:rgba(12,14,22,.82);color:var(--fg);font-size:12.5px;line-height:1.3;text-align:left}.as-th .as-go b{font-size:inherit;font-weight:500;color:var(--muted)}.as-go>span{font-weight:600}
+.as-go.on{background:var(--gold);color:#1b1407}.as-th .as-go.on b{color:rgba(27,20,7,.75)}
+.msg.pics.many .as-t:not(.on) img{opacity:.62;transition:opacity .15s}@media (hover:hover){.msg.pics.many .as-t:not(.on):hover img{opacity:1}.msg.pics.many .as-t:not(.on):hover .as-go>span{color:var(--gold)}}
+.msg.pics.many.one .as-th{width:min(250px,100cqw)}.msg.pics.many.one .as-t.tall .as-th{width:min(178px,100cqw)}.msg.pics.many:not(.one) .as-go b{display:none}.msg.pics.many:not(.one) .as-go{padding:4px 6px;font-size:11px}
+.msg.pics.many .as-t.on .as-th{outline-width:3px}
+.as-from{display:block;margin-top:3px;font-size:12px;opacity:.7}
