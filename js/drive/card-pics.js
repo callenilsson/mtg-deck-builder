@@ -100,7 +100,8 @@ function takePics(images, want){ for (const k of want){ const src = (images || {
 const SOUGHT = new Map(), PBAD = new Set(), PFIX = {};
 async function findPics(keys){
   keys = keys.filter(k => Date.now() - (SOUGHT.get(k) || 0) > 180e3); if (!keys.length) return; keys.forEach(k => SOUGHT.set(k, Date.now()));
-  try { for (const r of (await revList()).filter(r => r.keepForever).reverse()){ if (keys.every(k => IMG.has(k))) return; let j; try { j = await revGet(r.id); } catch { continue; } for (const k of Object.keys(j.images || {})) if (!(DS.pics || {})[k]){ DS.pics = {...DS.pics, [k]: r.id}; PFIX[k] = r.id; } takePics(j.images, keys); } } catch {}
+  try { for (const r of (await revList()).filter(r => r.keepForever).reverse()){ if (keys.every(k => IMG.has(k))) return; let j; try { j = await revGet(r.id); } catch { continue; } for (const k of Object.keys(j.images || {})) if (!(DS.pics || {})[k] || PBAD.has(k + DS.pics[k])){ DS.pics = {...DS.pics, [k]: r.id}; PFIX[k] = r.id; }          // (a download meanwhile may have brought the wrong place back)
+      takePics(j.images, keys); } } catch {}
 }
 const revList = async () => (await driveJson(`${REVS()}?fields=revisions(id,modifiedTime,keepForever,size)&pageSize=1000`)).revisions || [];
 /* ---------- saving them (sync.js) ---------- */

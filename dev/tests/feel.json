@@ -1,4 +1,16 @@
-[{"wait":800},{"jsfile":"dev/tests/fake-scryfall.js"},
-{"pressjs":"(() => { const r = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth).getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()","held":"(() => { const b = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth), s = +getComputedStyle(b).scale; return (s > .9 && s < .98 ? 'ok' : 'FAIL') + ': pressed, it gives a little: ' + s; })()","log":"press"},
-{"wait":300},{"js":"(() => { const b = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth), s = getComputedStyle(b).scale; return (s === 'none' || s === '1' ? 'ok' : 'FAIL') + ': let go, it is as before: ' + s; })()","log":"back"},
-{"jsfile":"dev/tests/feel.js","log":"feel"}]
+[
+{"wait": 800},
+{"jsfile": "dev/tests/fake-scryfall.js"},
+{"pressjs": "(() => { const r = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth).getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()", "held": "(() => { const b = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth), s = +getComputedStyle(b).scale; return (!matchMedia('(hover: hover)').matches || s > .9 && s < .98 ? 'ok' : 'FAIL') + ': pressed, it gives a little: ' + s; })()", "log": "press"},
+{"wait": 300},
+{"js": "(() => { const b = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth), s = getComputedStyle(b).scale; return (s === 'none' || s === '1' ? 'ok' : 'FAIL') + ': let go, it is as before: ' + s; })()", "log": "back"},
+{"js": "{ window.PR = {seen: 0, low: 1, touch: 0}; const b = [...document.querySelectorAll('[data-ract=\"stats\"]')].find(e => e.offsetWidth); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') PR.touch++; }, true); new MutationObserver(l => { if (l.some(m => m.target.dataset.pressed != null)) PR.seen++; }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['data-pressed']}); const t = performance.now(); (function f(){ const v = +getComputedStyle(b).scale || 1; PR.low = Math.min(PR.low, v); if (performance.now() - t < 2500) requestAnimationFrame(f); })(); } 1"},
+{"tapjs": "(() => { const r = [...document.querySelectorAll('[data-ract=\"stats\"]')].find(e => e.offsetWidth).getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"},
+{"wait": 900},
+{"js": "(() => { const b = [...document.querySelectorAll('[data-ract=\"stats\"]')].find(e => e.offsetWidth), s = getComputedStyle(b).scale; document.querySelectorAll('.scrim').forEach(x => { x.hidden = true; }); return [(!PR.touch || PR.seen && PR.low < .97 ? 'ok' : 'FAIL') + ': a quick tap with a finger shows that it was pressed: ' + JSON.stringify(PR), (b.dataset.pressed == null && (s === 'none' || s === '1') ? 'ok' : 'FAIL') + ': and it comes back'].join('\\n'); })()", "log": "tap"},
+{"js": "PR.seen = 0; document.querySelectorAll('.panel-scroll').forEach(e => { e.scrollTop = 240; }); 1", "wait": 200},
+{"swipejs": "(() => { const b = [...document.querySelectorAll('.panel-scroll .acts button, .panel-scroll .add-tile')].find(e => { const r = e.getBoundingClientRect(); return r.width && r.top > 90 && r.bottom < innerHeight + 120 && document.elementFromPoint(r.left + r.width / 2, r.top + 12)?.closest('button') === e; }), r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + 12, dx: 0, dy: -140}; })()"},
+{"wait": 300},
+{"js": "(PR.seen ? 'FAIL' : 'ok') + ': scrolling that starts on a button does not make it blink'", "log": "scroll"},
+{"jsfile": "dev/tests/feel.js", "log": "feel"}
+]

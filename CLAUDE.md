@@ -73,7 +73,7 @@ Plus every **Interface size 40–200%** (both sizes are set at the foot of the o
 - A number of cards in the deck always counts the commander (`inDeckCount`), in the deck's heading too (the owner saw 99 and 100 side by side).
 - What goes where: the bar at the bottom = the whole deck and what you see; a side's heading = only that side's own search, order and filter. Both headings are always equally tall.
 - The Pool / Both / Deck switch and Mine / Both / Theirs in Play have the same pictures (`VIEW_ICO`, layout/view.js; the owner's wish); in the dock they stand above the words, like every button there.
-- How buttons feel stands in one place (css/feel.css; the owner's wish: subtle, clean, the same everywhere): colors change softly, a press gives a little (`--press`: small buttons more, wide ones less, cards you swipe not at all) with `scale`, never `transform`. New buttons get it by themselves. No `:active` in any other file, every `:hover` inside `@media (hover:hover)` (dev/check.mjs refuses anything else). Test: dev/tests/feel.json.
+- How buttons feel stands in one place (css/feel.css; the owner's wish: subtle, clean, the same everywhere): colors change softly, a press gives a little (`--press`: small buttons more, wide ones less, cards you swipe not at all) with `scale`, never `transform`. New buttons get it by themselves. A finger gets it from js/core/press.js (`[data-pressed]`): phones show `:active` only when you hold on, so a quick tap showed nothing (the owner noticed it at Play). No `:active` in any other file, every `:hover` inside `@media (hover:hover)` (dev/check.mjs refuses anything else). Test: dev/tests/feel.json.
 - Play (`.r-act.gold`, the only one among the tools) and + Add (`.ph-add`) are solid gold (the owner's wish: they should stick out).
 - The dock from the left: which deck (Decks), this deck (commander), what you see (Pool / Both / Deck); tools on the right (the owner's order).
 - Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
@@ -99,7 +99,7 @@ Plus every **Interface size 40–200%** (both sizes are set at the foot of the o
 ## Where things are (js/, in load order)
 | Folder | Files |
 |---|---|
-| core/ (no app state) | constants, icons (`I`), dom (`$`, esc, toast), cards (mana, qty helpers), prefs (`UI`), keep (`aiKeep`: encrypted store on the device), identity (who/owner, `guard`), screen (`isPhone`, compact), images (IndexedDB art, image loading) |
+| core/ (no app state) | constants, icons (`I`), dom (`$`, esc, toast), press (buttons under a finger), cards (mana, qty helpers), prefs (`UI`), keep (`aiKeep`: encrypted store on the device), identity (who/owner, `guard`), screen (`isPhone`, compact), images (IndexedDB art, image loading) |
 | data/ | scryfall (`sf`, rate limit), prices, edhrec, game-changers, decks (`S`, merge, load/save, `cur`), deck-actions (lock, move, qty, remove), card-back (the back of the cards), files (JSON backup/import) |
 | app/ | render (`render()`), deck-list (the Decks window: everyone's decks), header (commander panel + its rail), welcome (no deck / sign-in), install (Home Screen), update (new version check), main (startup) |
 | stats/ | info-bubbles (`?`), roles, math (hypergeometric), colors (mana sources, castability), panel (the commander panel’s card types table, colors, Game Changers, foldable sections) |
