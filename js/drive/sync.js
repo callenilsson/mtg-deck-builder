@@ -124,7 +124,9 @@ async function drivePull(){
     try { data = JSON.parse(txt); } catch { const e = new Error("The library file couldn't be read (it may be damaged). Nothing was changed. Open its version history in Drive to restore an earlier version."); e.status = 422; throw e; }
     if (!data || typeof data !== "object" || (data.decks && typeof data.decks !== "object")){ const e = new Error("The library file doesn't look like a deck library. Nothing was changed."); e.status = 422; throw e; }
   }
-  await storeImages(data.images); await picsFrom(data, rev); DS.artKnown = data.art || {};
+  // another save can land between asking for the version and downloading the file: then the pictures in it belong to that newer version, not to this one (the next pull looks again)
+  const sure = !data.pin || !Object.keys(data.images || {}).length || await (async () => { const n = await driveJson(`/drive/v3/files/${DS.file.id}?fields=headRevisionId,modifiedTime&supportsAllDrives=true`); return (n.headRevisionId || n.modifiedTime) === rev; })();
+  await storeImages(data.images); await picsFrom(data, sure ? rev : ""); DS.artKnown = data.art || {};
   const sig = () => Object.values(S.decks).map(d => d.id + d.ver).sort().join();
   const fresh = CLOUD() && !DS.loaded;
   if (fresh){ const keep = S.active; S.decks = {}; S.active = keep; }

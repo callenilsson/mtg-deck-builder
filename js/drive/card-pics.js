@@ -90,16 +90,17 @@ async function needPics(keys){
   keys = [...new Set(keys)].filter(k => k && !IMG.has(k)); if (!keys.length) return;
   await Promise.all(keys.map(async k => { const src = await aiKeep.get("card|" + k); if (src && !IMG.has(k)) IMG.set(k, src); }));
   const by = new Map(); for (const k of keys) if (!IMG.has(k) && (DS.pics || {})[k]) by.set(DS.pics[k], [...(by.get(DS.pics[k]) || []), k]);
-  for (const [rev, ks] of by) try { takePics((await revGet(rev)).images, ks); } catch (e){ if (e.status === 404) for (const k of ks) if (DS.pics[k] === rev) delete DS.pics[k]; }
+  for (const [rev, ks] of by) try { const im = (await revGet(rev)).images || {}; takePics(im, ks); for (const k of ks) if (!im[k]){ PBAD.add(k + rev); if (DS.pics[k] === rev) delete DS.pics[k]; } } catch (e){ if (e.status === 404) for (const k of ks) if (DS.pics[k] === rev) delete DS.pics[k]; }
   const lost = keys.filter(k => !IMG.has(k)); if (lost.length && picsReadable()) await findPics(lost);
 }
 const picsReadable = () => !!(DS.token && DS.file && DS.canEdit && DS.loaded);
 function takePics(images, want){ for (const k of want){ const src = (images || {})[k]; if (typeof src === "string" && src.startsWith("data:image/") && !IMG.has(k)){ IMG.set(k, src); aiKeep.set("card|" + k, src, 30 * 864e5); } } }
-/* The deck file doesn't say where they are (an old copy of the app saved it): look through the pinned versions, newest first. At most once every few minutes. */
-let foundAt = 0;
+/* The deck file doesn't say where they are (an old copy of the app saved it), or it named the wrong version: look through the pinned versions, newest first. For each picture at most once every few minutes.
+   PBAD: picture + version that doesn't hold it. PFIX: where it really was, so the deck file is put right with the next save. */
+const SOUGHT = new Map(), PBAD = new Set(), PFIX = {};
 async function findPics(keys){
-  if (Date.now() - foundAt < 180e3) return; foundAt = Date.now();
-  try { for (const r of (await revList()).filter(r => r.keepForever).reverse()){ if (keys.every(k => IMG.has(k))) return; let j; try { j = await revGet(r.id); } catch { continue; } for (const k of Object.keys(j.images || {})) if (!(DS.pics || {})[k]) DS.pics = {...DS.pics, [k]: r.id}; takePics(j.images, keys); } } catch {}
+  keys = keys.filter(k => Date.now() - (SOUGHT.get(k) || 0) > 180e3); if (!keys.length) return; keys.forEach(k => SOUGHT.set(k, Date.now()));
+  try { for (const r of (await revList()).filter(r => r.keepForever).reverse()){ if (keys.every(k => IMG.has(k))) return; let j; try { j = await revGet(r.id); } catch { continue; } for (const k of Object.keys(j.images || {})) if (!(DS.pics || {})[k]){ DS.pics = {...DS.pics, [k]: r.id}; PFIX[k] = r.id; } takePics(j.images, keys); } } catch {}
 }
 const revList = async () => (await driveJson(`${REVS()}?fields=revisions(id,modifiedTime,keepForever,size)&pageSize=1000`)).revisions || [];
 /* ---------- saving them (sync.js) ---------- */
@@ -110,7 +111,7 @@ function picsPayload(keys){
 }
 /* What a downloaded deck file says about pictures. rev: its version. */
 async function picsFrom(data, rev){
-  if (data.pics && typeof data.pics === "object") DS.pics = {...DS.pics, ...data.pics}; if (Array.isArray(data.pins)) DS.pins = [...new Set([...(DS.pins || []), ...data.pins])]; if (data.bak) DS.bak = data.bak; if (artMerge(data.art)){ PDRV.listed = PDRV.listed && ownLibrary(); friendSoon(); }
+  if (data.pics && typeof data.pics === "object") { DS.pics = {...DS.pics, ...data.pics}; for (const k in PFIX){ const r = data.pics[k]; if (!r || PBAD.has(k + r)) DS.pics[k] = PFIX[k]; else delete PFIX[k]; } } if (Array.isArray(data.pins)) DS.pins = [...new Set([...(DS.pins || []), ...data.pins])]; if (data.bak) DS.bak = data.bak; if (artMerge(data.art)){ PDRV.listed = PDRV.listed && ownLibrary(); friendSoon(); }
   const ks = Object.keys(data.images || {}); if (data.pin && ks.length && rev && ks.some(k => !(DS.pics || {})[k]) && await isPinned(rev)) knowPics(ks, rev);
 }
 const knowPics = (ks, rev) => { DS.pics = {...DS.pics, ...Object.fromEntries(ks.map(k => [k, rev]))}; madePin(rev); };
@@ -139,7 +140,9 @@ async function packPins(){
     if (n > 1){ DS.pack = new Set(keys); await driveSync(true); } return;
   }
   const mine = new Set(DS.pins || []), pinned = list.filter(r => r.keepForever); if (pinned.length <= 150) return;
-  for (const r of pinned.filter(r => mine.has(r.id) && !by.has(r.id) && r.id !== DS.rev && Date.now() - Date.parse(r.modifiedTime) > 3 * 864e5).slice(0, 25)){ await dfetch(`${REVS()}/${r.id}`, {method: "DELETE"}); DS.pins = DS.pins.filter(x => x !== r.id); }
+  for (const r of pinned.filter(r => mine.has(r.id) && !by.has(r.id) && r.id !== DS.rev && Date.now() - Date.parse(r.modifiedTime) > 3 * 864e5).slice(0, 25)){
+    const ks = Object.keys((await revGet(r.id)).images || {}).filter(k => need.has(k)); let only = false; for (const k of ks) if (!(((await revGet(DS.pics[k])).images || {})[k])){ only = true; PBAD.add(k + DS.pics[k]); DS.pics[k] = PFIX[k] = r.id; } if (only) continue;          // (never the last place a picture is in, whatever the list says)
+    await dfetch(`${REVS()}/${r.id}`, {method: "DELETE"}); DS.pins = DS.pins.filter(x => x !== r.id); }
 }
 /* Versions from before `re`: draws each one again and compares. The same card: its finished picture needn't be stored any more. Otherwise it stays (`keep`).
    Before the first of these the owner's app puts a full copy of the deck file next to it. */

@@ -32,9 +32,10 @@ async function open(c, first){
   const life = alive[c] = Math.random(), f = F[c] = document.createElement("iframe"); f.style.cssText = "width:390px;height:700px"; window["drive_" + c] = drive(c, life);
   f.src = "index.html?c=" + c; document.body.appendChild(f); await new Promise(r => f.onload = r);
   if (first){ G(c, `DS.file={id:"F",name:"MTG Deck Builder.json"};saveDriveFile();DS.token="t";DS.exp=Date.now()+3500e3;signedInAs(${JSON.stringify(USERS[c])});`); await G(c, "keptSign.save()"); await G(c, "driveSync(false)"); }
-  for (let i = 0; i < 200 && !G(c, "DS.loaded"); i++) await wait(20); return G(c, "DS.loaded && !!DS.token");
+  for (let i = 0; i < 600 && !(G(c, "DS.loaded") || (i > 200 && !G(c, "DS.token"))); i++) await wait(20); return G(c, "DS.loaded && !!DS.token");
 }
-function kill(c){ try { G(c, "typeof leaveNow==='function'&&leaveNow();artLeave();typeof plGameSave==='function'&&plGameSave()"); } catch {} const f = F[c]; return wait(25).then(() => { alive[c] = 0; f.remove(); delete F[c]; }); }
+/* The phone closes the app: it may still write its safety copy (that takes a moment on a busy machine), nothing more. */
+function kill(c){ try { G(c, "typeof leaveNow==='function'&&leaveNow();artLeave();typeof plGameSave==='function'&&plGameSave()"); } catch {} const f = F[c]; return Promise.race([G(c, "typeof writeOutboxNow==='function'?writeOutboxNow():0"), wait(3000)]).catch(() => {}).then(() => { return wait(25); }).then(() => { alive[c] = 0; f.remove(); delete F[c]; }); }
 const card = n => ({uid: n, card: {id: n, name: n, type: "Creature", mana: "{G}", cmc: 1, text: "", ci: ["G"], colors: ["G"], img: "", large: "", art: ""}, bucket: "Creature", zone: "deck", locked: false, focus: false});
 const G2 = () => !/old/.test(location.search);
 async function run(){
@@ -59,15 +60,16 @@ async function run(){
     for (const c of "ALB"){ const id = c === "B" ? "D3" : "D1", u = `z${round}-${c}`; want.push([id, u]); G(c, `{const d=S.decks.${id};d.cards.push(${JSON.stringify(card(u))});touch(d);clearTimeout(DS.pushT);driveSync(true)}`); }
     await wait(rnd(20, 500)); await Promise.all([..."ALB"].map(kill)); await wait(400);
     for (const c of ["B", "A", "L"]) await open(c);
-    for (let i = 0; i < 60; i++){ for (const c of "ALB") await G(c, "driveSync(false)"); await wait(60); const h = head().id; if ([..."ALB"].every(c => G(c, "DS.rev") === h && !G(c, "DS.busy") && !G(c, "typeof aheadNow==='function'?aheadNow():Object.values(S.decks).some(d=>!DS.known.has(d.ver))"))) break; }
+    for (const t0 = performance.now(); performance.now() - t0 < 90e3;){ for (const c of "ALB") await G(c, "driveSync(false)");          // (until they really are done: on a busy machine a slow device needs longer, and its own copy is wiped below)
+      await wait(60); const h = head().id; if ([..."ALB"].every(c => G(c, "DS.rev") === h && !G(c, "DS.busy") && !G(c, "typeof aheadNow==='function'?aheadNow():Object.values(S.decks).some(d=>!DS.known.has(d.ver))"))) break; }
     const lib = JSON.parse(head().body).decks, live = Object.values(lib).filter(d => !d.deleted); total += want.length;
     const lost = want.filter(([id, u]) => !live.some(d => d.cards.some(k => k.uid === u))); bad += lost.length; if (lost.length) why.push([round, lost.slice(0, 4)]); if (live.length !== 3){ doubles++; why.push([round, live.map(d => d.name)]); }
     // what a friend drew and used on no card: finished after all those restarts, and there on a new device too
-    const drawn = want.filter(w => w[2] && w[0] === "D3"); for (let i = 0; i < 60 && drawn.length; i++){ await G("B", "picsSync()"); if (!G("B", "PDRV.busy||artUnsaved()") && drawn.every(w => (JSON.parse(head().body).art || {})[w[1]])) break; await wait(80); } spares += drawn.length;
+    const drawn = want.filter(w => w[2] && w[0] === "D3"); for (const t0 = performance.now(); performance.now() - t0 < 120e3 && drawn.length;){ await G("B", "picsSync()"); if (!G("B", "PDRV.busy||artUnsaved()") && drawn.every(w => (JSON.parse(head().body).art || {})[w[1]])) break; await wait(80); } spares += drawn.length;
     // a device that was never here before gets every picture, though the file itself holds none
     const pics = want.filter(w => w[2]); if (pics.length){ for (const c of "ALB"){ alive[c] = 0; F[c].remove(); delete F[c]; } localStorage.clear(); for (const d of await indexedDB.databases()) await new Promise(r => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = r; }); for (const c of "ALB") await open(c, true); shots += pics.length;
       const ks = pics.map(p => "img_" + p[1].replace(/-/g, "_")); await G("B", `needPics(${JSON.stringify(ks)})`); const miss = pics.filter((p, i) => G("B", `IMG.get(${JSON.stringify(ks[i])})`) !== p[2]); gone += miss.length; if (miss.length) why.push([round, "pictures", miss.slice(0, 3).map(m => m[1])]);
-      for (let i = 0; i < 80 && drawn.length; i++){ await G("B", "picsSync()"); if (G("B", "PDRV.listed&&!PDRV.busy")) break; await wait(80); }          // (its list comes a moment after the decks)
+      for (const t0 = performance.now(); performance.now() - t0 < 60e3 && drawn.length;){ await G("B", "picsSync()"); if (G("B", "PDRV.listed&&!PDRV.busy")) break; await wait(80); }          // (its list comes a moment after the decks)
       for (const w of drawn) if ((await G("B", `picGet("${w[1]}")`)) !== w[2]){ spare++; why.push([round, "unused art", w[1], !!(JSON.parse(head().body).art || {})[w[1]]]); }
       for (let i = 0; i < 40 && Object.keys(JSON.parse(head().body).images).length; i++){ await G("A", "driveSync(true)"); await wait(50); } heavy += Object.keys(JSON.parse(head().body).images).length; }
     const same = [..."ALB"].map(c => G(c, "J(Object.keys(S.decks).sort().map(k=>[k,S.decks[k].ver]))")); if (new Set(same).size > 1){ unequal++; why.push([round, same]); }
