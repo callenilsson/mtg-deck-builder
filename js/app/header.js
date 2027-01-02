@@ -101,7 +101,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && CMP_OPEN &
 document.addEventListener("click", e => {
   const ra = e.target.closest("[data-ract]"); if (!ra) return;
   const k = ra.dataset.ract;
-  if (k === "play") openPlay(); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
+  if (k === "play") afterPress(openPlay); else if (k === "stats") openStats(); else if (k === "print") openPdf(); else if (k === "ai") openAskAI();
 });
 $("#rail").addEventListener("click", e => {
   if (e.target.closest("#railOpen")){ setMini(false); return; }

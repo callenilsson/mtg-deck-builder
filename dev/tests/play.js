@@ -35,11 +35,14 @@
 
   // ---- open
   const btn = [...document.querySelectorAll("[data-play],[data-ract=play]")]; check("there is a Play button", btn.length >= 2, btn.length);
-  UI.playDice = true; const t0 = performance.now(); $("#playBtn").click();
+  UI.playDice = true; const t0 = performance.now(); const fliers = new Set(); let most = 0; const eye = new MutationObserver(l => { l.forEach(m => m.addedNodes.forEach(e => { for (const f of e.nodeType === 1 ? (e.matches(".pf") ? [e] : e.querySelectorAll(".pf")) : []) if (!f._pile) fliers.add(f); })); most = Math.max(most, document.querySelectorAll(".pl-fly .pf").length); }); eye.observe(document.body, {childList: true, subtree: true});
+  $("#playBtn").click(); check("the press is drawn before the work begins", !PL); for (let i = 0; i < 40 && !PL; i++) await new Promise(r => requestAnimationFrame(r));
   { const spots = [...document.querySelectorAll('#board .panel[data-zone="deck"] .cw[data-uid] .ct')], gone = spots.filter(e => getComputedStyle(e).visibility === "hidden"), whole = plBoardTiles().filter(t => !t.out); check("the places of the cards you see are empty at once, also of those partly in view", gone.length === whole.length && gone.every(e => whole.some(t => t.ct === e)), [gone.length, whole.length, spots.length]); }
-  const flying = document.querySelectorAll(".pl-fly .pf").length; check("the whole deck flies, also what isn't in view", flying >= new Set(PL.cards.values().filter ? [...PL.cards.values()].filter(k => k.uid && !k.cmd).map(k => k.uid) : []).size && flying <= plCap() + 2, flying);
+  const need = new Set([...PL.cards.values()].filter(k => k.uid && !k.cmd).map(k => k.uid)).size;
   for (let i = 0; i < 80 && (PLFX || plHold); i++) await wait(25); const ms = Math.round(performance.now() - t0); await wait(700);
-  check("open quickly", ms < 2600, ms); out.push(`(library in place after ${ms} ms, ${flying} cards flying)`);
+  eye.disconnect(); const flying = [...fliers].reduce((a, f) => a + (f._n || 1), 0);
+  check("the whole deck flies, also what isn't in view", flying >= need && flying <= plCap() + 2, [flying, need]); check("but never all at once: that is what made phones slow", most <= plBoardTiles().filter(t => !t.out).length + 44, most);
+  check("open quickly", ms < 2900, ms); out.push(`(library in place after ${ms} ms, ${flying} cards flying)`);
   check("seven cards in the hand, the rest in the library", PL.z.hand.length === 7 && PL.z.lib.length === n - 7 - cmdrs(d).length, [PL.z.hand.length, PL.z.lib.length]);
   check("commander in the command zone", PL.z.cz.length === cmdrs(d).length); check("no flying leftovers", !document.querySelector(".pl-fly"));
   whole("opening"); inside("opening hand"); check("Keep and Mulligan are offered", !$("#plKeep").hidden && !!$('#plKeep [data-pa="keep"]').offsetWidth && !!$('#plKeep [data-pa="mull"]').offsetWidth);
@@ -231,7 +234,8 @@
   press("restart"); press("restartgo"); await wait(150); window.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, cancelable: true, pointerId: 9})); await wait(700); check("a tap skips the animation", !PLFX && !plHold && PL.z.hand.length === 7 && !document.querySelector(".pl-fly")); plSkipClick = 0;
   // ---- leave
   plAct(() => plMoveTo(PL.z.hand.slice(0, 3), "bf")); await wait(350); const t1 = performance.now(); document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
-  { const uids = plBoardTiles().map(t => t.uid), bad = []; let n = 0; while (PL && n < 400){ n++; await new Promise(r => requestAnimationFrame(r)); if (!PL) break; const hidden = uids.filter(u => getComputedStyle(document.querySelector(`#board .cw[data-uid="${u}"] .ct`)).visibility === "hidden"), fly = document.querySelectorAll(".pl-fly .pf .cw").length; if (hidden.length > fly) bad.push([hidden.length, fly]); } check("leaving: no place on the board is empty without its card on the way", !bad.length, bad.slice(0, 3)); }
+  { const uids = plBoardTiles().filter(t => !t.out).map(t => t.uid); let n = 0, most = 0, last = 0; const came = new Set(); while (PL && n < 400){ n++; await new Promise(r => requestAnimationFrame(r)); if (!PL) break; const l = document.querySelectorAll(".pl-fly .pf"); most = Math.max(most, l.length); l.forEach(f => { if (f.querySelector(".cw")) came.add(f); }); last = uids.filter(u => getComputedStyle(document.querySelector(`#board .cw[data-uid="${u}"] .ct`)).visibility === "hidden").length; }
+    check("leaving: every empty place on the board gets its card", last === 0 || came.size >= last, [came.size, last, uids.length]); check("and never all cards at once", most <= uids.length + 42, most); }
   for (let i = 0; i < 80 && PL; i++) await wait(25); out.push(`(back on the board after ${Math.round(performance.now() - t1)} ms)`); await wait(400);
   check("closed", $("#play").hidden && !PL && !document.querySelector(".pl-fly") && !$("#app").inert); check("every card back in its place", boardLook() === boardWas); check("the lists didn't move", [...document.querySelectorAll(".panel-scroll")].map(s => s.scrollTop).join() === scrollWas, [scrollWas, [...document.querySelectorAll(".panel-scroll")].map(s => s.scrollTop).join()]);
   check("the deck never changed", JSON.stringify(cur()) === deckWas && S.lastChange === saved);

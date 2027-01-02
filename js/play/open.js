@@ -11,17 +11,18 @@ function plTableReady(){
 function openPlay(){
   const d = cur(); if (PL || !d || !d.commander) return;
   if (!d.cards.some(c => c.zone === "deck")){ toast("Add cards to the deck first"); return; }
-  const root = plTableReady(); plHold = true;
+  const tiles = REDUCED.matches ? [] : plBoardTiles(), root = plTableReady(); plHold = true;          // (first look where the cards lie, then change things: asking afterwards would lay out the whole page once more)
   root.hidden = false; root.classList.add("opening", "nolib"); document.body.classList.add("playing");
   // the game is dealt once the places are known; the last one stays available
   Object.assign(PCAM, {z: 1, u: 0, v: 0}); plNewGame(d); plMeasure(); plLayout({still: true}); plMarks(); plBacks();
   if (!PL_LAST){ const s = plGameKept(); if (s && s.deck === d.id) PL_LAST = plGameFrom(s, d); }
   const last = PL_LAST && PL_LAST.deck === d.id ? PL_LAST : null; if (!last) PL_LAST = null;
-  const me = PL, flight = REDUCED.matches ? Promise.resolve() : plOpenFlight();
+  const me = PL, flight = REDUCED.matches ? Promise.resolve() : plOpenFlight(tiles);
   if (CMP_OPEN && isPhone()) setMini(true);             // phones: the panel you came from slides away behind the table
   flight.then(() => {
     if (PL !== me || me.closing) return; (PL.cmdA || []).forEach(x => { try { x.finish(); } catch {} }); PL.cmdA = null;
-    document.body.classList.add("play-full"); $("#app").inert = true; plDeal(); setTimeout(() => { if (PL === me && !me.made) plTokensFind().catch(() => {}); }, 900);
+    plDeal(); setTimeout(() => { if (PL === me && !me.closing){ document.body.classList.add("play-full"); $("#app").inert = true; } }, 650);          // (that touches the whole page: not while the hand is being dealt)
+    setTimeout(() => { if (PL === me && !me.made) plTokensFind().catch(() => {}); }, 900);
     if (last) plSnack("New game", [["Continue your last game", "lastgame"]]);
   });
 }
@@ -119,6 +120,6 @@ addEventListener("resize", () => { if (PL && !plSizeRaf) plSizeRaf = requestAnim
 $("#play").addEventListener("focusout", () => { if (plSizeLate) setTimeout(plResize, 60); });
 /* Phones: panels sit above the on-screen keyboard. */
 if (window.visualViewport) visualViewport.addEventListener("resize", () => { if (PL) $("#play").style.setProperty("--kb", Math.max(0, Math.round(innerHeight - visualViewport.height * visualViewport.scale)) + "px"); });
-document.addEventListener("click", e => { if (e.target.closest("[data-play]")) openPlay(); });
+document.addEventListener("click", e => { if (e.target.closest("[data-play]")) afterPress(openPlay); });
 /* Magic's back is fetched quietly after the start, our own until then. */
 setTimeout(() => { const im = new Image(); im.onload = () => document.documentElement.style.setProperty("--card-back", `url("${PL_BACK_PIC}")`); im.src = PL_BACK_PIC; }, 2500);

@@ -3,14 +3,14 @@
    Nowhere else: no :active in other files, and every :hover inside @media (hover:hover), or it would stay lit on a phone after a tap (dev/check.mjs looks after both, dev/tests/feel.js after the rest).
    It uses `scale`, not `transform`, so it never gets in the way of something that is placed or moved with a transform.
    --press = how far it gives: small buttons more, wide ones less, so it always looks like the same two or three pixels. */
-:where(button,summary,a.btn,label.btn,.deck-item,[role=button]){--press:.965}
+:where(button,summary,a.btn,label.btn,.deck-item,[role=button]){--press:.965;--halo:5px}
 :where(.icon-btn,.pm,.info-q,.x,.sn-x,.rail-sync,.deck-more,.pt-btn,.ph-fold,.viz-fold,.box-fold,.name-pen,.lib-more,.acts button,.qty button,.qty-big button,.search .clear){--press:.9}
-:where(.add-tile,.new-deck,.big-slot,.deck-item,.st-tile,.save-btn,.ed-make,.ai-or,.gate-btn,.st-each,.st-role,.st-all,.menu button,.panel-menu button,.as-pop.list button,.pp-list button,summary){--press:.985}
+:where(.add-tile,.new-deck,.big-slot,.deck-item,.st-tile,.save-btn,.ed-make,.ai-or,.gate-btn,.st-each,.st-role,.st-all,.menu button,.panel-menu button,.as-pop.list button,.pp-list button,summary){--press:.985;--halo:0px}
 /* not pressed: cards you swipe or drag (they have movements of their own), handles, tabs and card types (only words) */
-:where(.fl,.box-grip,.cmd-slot,.ex-c,.st-c>button,.pb,.jump button,.ed-tabs button){--press:1}
+:where(.fl,.box-grip,.cmd-slot,.ex-c,.st-c>button,.pb,.jump button,.ed-tabs button){--press:1;--halo:0px}
 button:not(.fl,.cmd-slot,.st-c>button),summary,a.btn,label.btn,.deck-item,[role=button]{transition:color .15s ease-out,background-color .15s ease-out,border-color .15s ease-out,box-shadow .15s ease-out,opacity .15s ease-out,filter .15s ease-out,scale .2s cubic-bezier(.2,.8,.2,1)}
 @media (hover:hover){:is(button,summary,a.btn,label.btn,.deck-item,[role=button]):active:not(:disabled,[aria-disabled=true],:has(button:active)){scale:var(--press);transition-duration:.15s,.15s,.15s,.15s,.15s,.15s,.06s}}
-:is(button,summary,a.btn,label.btn,.deck-item,[role=button])[data-pressed]{scale:calc(1 - (1 - var(--press)) * 1.5);filter:brightness(1.14);transition-duration:.06s,.06s,.06s,.06s,.06s,.06s,.06s}          /* a finger (js/core/press.js): a little more and a little lighter, since it covers half the button */
+:is(button,summary,a.btn,label.btn,.deck-item,[role=button])[data-pressed]{scale:calc(1 - (1 - var(--press)) * 2);filter:brightness(1.18);box-shadow:0 0 0 var(--halo) rgba(214,224,255,.2);transition-duration:.06s,.06s,.06s,.06s,.06s,.06s,.06s}          /* a finger (js/core/press.js): more and lighter than with a mouse, and with a soft edge of light around it, since the finger covers the button itself */
 @media (prefers-reduced-motion:reduce){:is(button,summary,a.btn,label.btn,.deck-item,[role=button]){scale:none!important}}
 /* pressing a button and sliding off it with the mouse never marks the words around it */
 #app,button,.modal-head,.pr-pick,.st-tile{user-select:none;-webkit-user-select:none}:is(input,textarea,[contenteditable]){user-select:text;-webkit-user-select:text}

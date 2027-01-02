@@ -12,7 +12,7 @@
   const type = HOVER.matches ? "mouse" : "touch", fire = (t, x, y, el) => (el || document.elementFromPoint(x, y) || document.body).dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: type, clientX: x, clientY: y, button: t === "pointermove" ? -1 : 0, buttons: t === "pointerup" ? 0 : 1}));
   const drag = async (a, b) => { fire("pointerdown", a.x, a.y); for (let i = 1; i <= 8; i++){ fire("pointermove", a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8, window); await wait(12); } fire("pointerup", b.x, b.y, window); await wait(450); };
   const state = () => JSON.stringify([PL.p, PL.who, PL.turn, PL.dice, [...PL.cards].map(([i, k]) => [i, k.x, k.y, k.tap, k.on, k.cast]), PL.z, PL.o && PL.o.z, PL.life, PL.o && PL.o.life]);
-  $("#playBtn").click(); await idle(); press("keep");
+  openPlay(); await idle(); press("keep");
   // alone it is as always
   const t0 = PL.turn; press("next"); await wait(500); check("without an opponent: just the next turn", PL.turn === t0 + 1 && !PL.o && !$("#play").classList.contains("vs") && !$("#play .pg-life.l1").offsetWidth && !!$("#play .pg-life.l0").offsetWidth); press("undo"); await wait(300);
   const N = i => PL.z.lib.filter(i => !plLand(plC(i))).slice(0, i), a = N(3); a.forEach(plPlay); await wait(400); const alone = state(), pos = a.map(i => plC(i).x + "," + (plC(i).y - plC(a[0]).y).toFixed(4)).join();
