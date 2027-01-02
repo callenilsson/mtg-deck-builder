@@ -41,5 +41,5 @@
   /* the buttons (add, how many) come right under the artworks, before the card's text */
   #dvSide{display:contents}
   #dvSide .dv-acts{order:-1}
-  .pdf-pages{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:14px}
+  .pdf-pages:not(.lie){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.pdf-pages{gap:14px;padding:14px}
 }

@@ -5,7 +5,8 @@
   const d = cur(), keep = JSON.stringify(d), mine = n => d.cards.filter(c => c.card.name === n), shape = n => mine(n).map(c => `${c.card.id.split("-").pop()}×${qOf(c)}${c.zone === "deck" ? "" : "p"}`).join(" ");
   const find = async (q, bucket) => { openAdd(bucket || "Any", "deck"); if (q){ A.q = q; $("#addQ").value = q; await loadAdd(); } else await wait(900); await wait(100); };
   const tile = n => [...document.querySelectorAll("#addBody .rt")].find(t => t.querySelector(".rt-meta b").textContent === n), press = (n, z = "deck") => tile(n).querySelector(`[data-addto="${z}"]`).click();
-  const artAdd = async (n, i) => { tile(n).querySelector(".rt-img").click(); await wait(1300); setFlow(V.prints.findIndex(p => p.id === `${n}-${i}`)); await wait(500); document.querySelector('[data-d="addDeck"]').click(); await wait(700); };
+  const until = async f => { const t = Date.now(); while (!f()){ if (Date.now() - t > 15000) throw new Error("waited too long: " + f); await wait(40); } }, at = (n, i) => V && V.prints ? entries().findIndex(e => e.p && e.p.id === `${n}-${i}`) : -1;
+  const artAdd = async (n, i) => { tile(n).querySelector(".rt-img").click(); await until(() => at(n, i) >= 0); await wait(1300); setFlow(at(n, i)); await until(() => V.fi === at(n, i)); await wait(500); document.querySelector('[data-d="addDeck"]').click(); await until(() => !V); await wait(700); };
   const n0 = mine("Command Tower").length;
   await find("swamp");
   check("a new Swamp isn't darkened", !tile("Swamp").classList.contains("have"));

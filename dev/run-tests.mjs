@@ -16,6 +16,7 @@ const T = {
   redraw: [[P, D], /js\/(board|data\/deck|app\/(render|header)|core\/dom|stats|play\/(anim|open))/],
   duplicates: [[P], /js\/(modals|data\/decks|board\/tiles)/],
   search: [[P, D], /js\/(modals|data\/(scryfall|edhrec))|css\/(add|dialogs)/],
+  print: [[S, F, L, D], /js\/modals\/pdf|css\/(dialogs|interface|responsive)/],
   tokens: [[P, D], /js\/(board\/(tokens|clicks)|modals|layout\/toolbar)|css\/modals/],
   keyboard: [[P], /js\/(modals|core\/dom|drive\/auth)/],
   anim: [[P], /js\/card-view/],
