@@ -6,15 +6,17 @@ let plTapped = {id: 0, t: 0}, plHoldT = 0, plPeekT = 0;
 const plMid = () => ({x: PG.W0 / 2, y: PG.H0 / 2});
 const plRot = (v, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return {x: v.x * c - v.y * s, y: v.x * s + v.y * c}; };
 const plAt = e => ({x: e.clientX - PG.ox, y: e.clientY - PG.oy});
+/* Where a card is for what a press on it does: one of the library that lies spread out is "look", never the library itself (a tap there draws). */
+const plPickZone = id => PLT && PLT.ids.includes(id) ? PLT.z === "lib" ? "look" : PLT.z : plZoneOf(id);
 /* What is under the pointer: a card, a pile, or nothing. */
 function plPick(e){
-  if (e.pointerType === "mouse" && plSel && plHov === plSel && plHovAt(e)[0] === plSel) return {id: plSel, zone: PLT && PLT.ids.includes(plSel) ? PLT.z : plZoneOf(plSel)};          // the card the mouse made big, also where it grew away from under it
+  if (e.pointerType === "mouse" && plSel && plHov === plSel && plHovAt(e)[0] === plSel) return {id: plSel, zone: plPickZone(plSel)};          // the card the mouse made big, also where it grew away from under it
   const el = e.target.closest(".pc"), p = plAt(e), R = 88 / 63;
-  const card = el && plC(+el.dataset.pc) && {id: +el.dataset.pc, zone: plZoneOf(+el.dataset.pc)}; if (card && !(el._busy > performance.now())) return card;       // (a card still on its way never catches a tap meant for the pile below it)
+  const card = el && plC(+el.dataset.pc) && {id: +el.dataset.pc, zone: plPickZone(+el.dataset.pc)}; if (card && !(el._busy > performance.now())) return card;       // (a card still on its way never catches a tap meant for the pile below it)
   for (const k in PG.pile){ const q = PG.pile[k]; if (Math.abs(p.x - q.x) < PG.pw / 2 + 4 && Math.abs(p.y - q.y) < PG.pw * R / 2 + 4) return {id: k === "lib" ? PL.z.lib[0] || 0 : 0, zone: k, pile: true}; }
   // zoomed out far a card is smaller than a fingertip: the nearest one counts
   if (!card && PG.bw < 34 && plInBf(p)){ let best = null, far = 18; for (const id of [...PL.z.bf].reverse()){ const q = plBfPos(plC(id)), d = Math.max(0, Math.hypot(q.x - p.x, q.y - p.y) - PG.bw / 2); if (d < far){ far = d; best = id; } } if (best) return {id: best, zone: "bf"}; }
-  if (!card && PL_ROW.on() && plInFan(plGrown) && p.y > PG.hand.y + 4 && p.x < PG.hand.x + PG.hand.w) return {id: plGrown, zone: PLT.z};          // (between the cards of a long row that opened up: still the row, so a finger goes on turning it there)
+  if (!card && PL_ROW.on() && plInRow(plGrown) && p.y > PG.hand.y + 4 && p.x < PG.hand.x + PG.hand.w) return {id: plGrown, zone: plPickZone(plGrown)};          // (between the cards of a long row that opened up: still the row, so a finger goes on turning it there)
   return card || null;
 }
 /* Which place a card would land in if let go here. */
@@ -45,7 +47,7 @@ function plDown(e){
   if (PD || DD || PZ || !e.isPrimary) return;                       // one finger at a time
   if (e.target.closest("#plShade")){ plPanelClose(); return; }
   // the second tap of two means the same card, also when that card is just growing away from under your finger
-  const near = plTwice(e), hit = near ? {id: plTapped.id, zone: plZoneOf(plTapped.id)} : plPick(e);
+  const near = plTwice(e), hit = near ? {id: plTapped.id, zone: plPickZone(plTapped.id)} : plPick(e);
   if (near){ clearTimeout(plGrowT); clearTimeout(plToolsT); if (hit.zone === "bf") plGrow(0); }          // so on the table the zoom never gets in the way of a double tap
   plDownT = performance.now();
   if (!hit){ const had = !!plSel; plSelect(0); plPanStart(e); if (had){ plEmpty = null; if (PZ) PZ.had = true; } return; }          // (had: this tap only makes the big card small again)
@@ -54,7 +56,7 @@ function plDown(e){
   if (hit.zone === "bf" && !PLS && plFront(hit.id)) plLayout();
   // holding a card shows it just like a tap does (moving on then drags it)
   if (hit.zone === "lib"){ clearTimeout(plHoldT); plHoldT = setTimeout(() => { if (PD && !PD.moved){ PD.peek = true; PD.slop = 12; plLibTools(); navigator.vibrate?.(8); } }, 330); return; }
-  clearTimeout(plHoldT); if (!caught && hit.id && (!hit.pile || hit.zone === "cz") && (!(hit.zone === "gy" || hit.zone === "ex") || plInFan(hit.id)) && e.pointerType !== "mouse") plHoldT = setTimeout(() => { if (PD && !PD.moved && !PLS){ PD.peek = true; PD.slop = 12; plTapped.id = 0; if (plSel !== PD.id) plSelect(PD.id); } }, 260);
+  clearTimeout(plHoldT); if (!caught && hit.id && (!hit.pile || hit.zone === "cz") && (!(hit.zone === "gy" || hit.zone === "ex") || plInFan(hit.id)) && e.pointerType !== "mouse") plHoldT = setTimeout(() => { if (PD && !PD.moved && !PLS){ PD.peek = true; PD.slop = 12; plTapped.id = 0; if (plSel !== PD.id && !plRowGo(PD.id)) plSelect(PD.id); } }, 260);
 }
 function plMenuFor(h){
   if (h.zone === "lib") plLibTools(); else if (h.zone === "tk" && h.id >= 0) plTokToggle(); else if ((h.zone === "gy" || h.zone === "ex") && !plInFan(h.id)) plPileOpen(h.zone); else if (h.id) plSelect(h.id);
@@ -94,9 +96,10 @@ function plFollow(e){
   }
   if (over === "hand" && plPileOut()) PD.slot = PL.z.hand.length;
   else if (over === "hand"){                               // the hand makes room where it would go
-    const n = PL.z.hand.filter(id => id !== PD.id).length, pos = plHandPos(n + 1); let s = 0; while (s < n && p.x > (pos[s].x + pos[s + 1].x) / 2) s++;
+    const n = PL.z.hand.filter(id => id !== PD.id).length, pos = plTokPos(n + 1); let s = 0; while (s < n && p.x > (pos[s].x + pos[s + 1].x) / 2) s++;
     if (s !== PD.slot || relay){ PD.slot = s; relay = true; }
   }
+  if (over === "fan" && PLT.set){ const n = PLT.ids.filter(id => id !== PD.id).length, pos = plTokPos(n + 1); let s = 0; while (s < n && p.x > (pos[s].x + pos[s + 1].x) / 2) s++; if (s !== PD.slot || relay){ PD.slot = s; relay = true; } }          // (Scry: the order in the row is the order on top of the library)
   const m = plMid(), q = plRot({x: (m.x - PD.o.x) * PD.s, y: (m.y - PD.o.y) * PD.s}, PD.now); PD.c = {x: p.x + q.x, y: p.y + q.y};
   plLean([el, ...(PD.zone === "bf" ? [...plHangs(PD.id), ...PD.mates.flatMap(m => [m.id, ...plHangs(m.id)])] : []).map(x => PLE.get(x)).filter(Boolean)], p);
   if (PL.dice.some(d => d.on === PD.id)) plDiceFollow(PD.id, PD.c, PD.s * PG.W0 / PG.bw, PD.now);
@@ -109,7 +112,7 @@ function plMove(e){
   if (!PD.moved){
     if (Math.hypot(e.clientX - PD.x0, e.clientY - PD.y0) < PD.slop) return;
     if (e.pointerType !== "mouse" && PD.id && (PD.zone === "hand" || plInFan(PD.id)) && Math.abs(e.clientX - PD.x0) > Math.abs(e.clientY - PD.y0) * 1.7){          // (clearly sideways: slanting up already takes the card you hold)
-       clearTimeout(plHoldT); plTapped.id = 0; PD.browse = {low: 0, ...(plInFan(PD.id) && PLT.over > 0 ? plTurnStart(e) : {})}; plBrowse(e); return; }
+       clearTimeout(plHoldT); plTapped.id = 0; PD.browse = {low: 0, ...(plInRow(PD.id) && PL_ROW.on() ? plRowGrab(e, PD.id) : {})}; plBrowse(e); return; }
     if (!PD.id && PD.zone === "tk" && !PD.card) PD.card = plTokPile()[0];
     if (!PD.id && !PD.card){ clearTimeout(plHoldT); plPeekOff(); return; }
     plLift(e); return;
@@ -118,7 +121,6 @@ function plMove(e){
 }
 /* Leafing through a row (hand, tokens, graveyard, exile): a finger that slides along it shows each card big as it passes (the owner's idea); up and away takes the one you see along; let go and it stays, like after a tap.
    The mouse does this by itself (plHover). When there are more cards than fit, the row turns instead, like the slider in the card view (tokens.js: PL_ROW). */
-function plRowAt(x){ const ids = PLT ? plFanIds() : PL.z.hand, at = PLT ? plTokPos(ids.length) : plHandPos(ids.length), i = at.findIndex(q => x <= q.x + PG.hw / 2); return ids[i < 0 ? ids.length - 1 : i]; }          // (each card lies over the next one: what you see of a card is its right side)
 function plBrowse(e){
   const b = PD.browse, p = plAt(e), h = PG.hand; b.low = Math.max(b.low, p.y);
   if (p.y < h.y + 4 || b.low - p.y > Math.max(34, h.h * .3)){ PD.browse = null; if (b.turn){ PD.id = plGrown || PD.id; plTurnEnd(); } PD.x0 = e.clientX; PD.y0 = e.clientY; plLift(e); return; }
@@ -129,7 +131,7 @@ function plUp(e, cancel){
   if (!PD || (e && e.pointerId !== PD.pid)) return;
   clearTimeout(plHoldT); clearTimeout(plLinkT); const h = PD;
   if (h.browse){ PD = null; plTapped.id = 0; if (h.browse.turn) cancel ? glideTo(PL_ROW, Math.round(rowPos(PL_ROW))) : throwRow(PL_ROW, h.browse.pts, h.browse.step); else if (cancel) plSelect(0); else plToolsT = setTimeout(plToolsShow, 150); return; }
-  if (!h.moved){ PD = null; if (h.caught && PL_ROW.on() && PLT.pos != null){ glideTo(PL_ROW, Math.round(PLT.pos)); return; } if (!h.peek && !h.caught && !cancel) plTapOn(h); return; }
+  if (!h.moved){ PD = null; if (h.caught && PL_ROW.on() && plR().pos != null){ glideTo(PL_ROW, Math.round(plR().pos)); return; } if (!h.peek && !h.caught && !cancel) plTapOn(h); return; }
   plLeanLet(); const el = h.el, link = cancel ? 0 : h.link, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), m = plMid(), over = cancel ? null : h.over === "fan" && plPileOut() && !h.born ? PLT.z : h.over;          // (dropped among the spread-out cards: into that pile)
   // the card's middle, with the held point still under the finger
   const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, over === "bf" ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
@@ -150,6 +152,11 @@ function plUp(e, cancel){
     plAct(() => { for (const id of all){ const q = plC(id), p = plXY(q); Object.assign(q, {x: p.x + dx, y: p.y + dy, on: 0}); } }); return;
   }
   if (over === "bf" && link && PL.z.bf.includes(link)){ act(() => { if (h.zone !== "bf") plMoveTo([h.id], "bf", spot); plLink(h.id, link); plFront(link); }); return; }
+  if (h.over === "fan" && PLT && PLT.z === "lib"){          // let go in the library's row: in Scry it goes to that place, in Search it only lies there by kind and name
+    if (!PLT.set && h.zone === "look"){ el._zone = "fan"; plDraw(); return; } const row = PLT.ids.filter(id => id !== h.id), next = PLT.set && row[h.slot]; if (PLT.set) PLT.set.add(h.id); el._zone = "fan";
+    act(() => { plMoveTo([h.id], "lib", "top"); if (PLT.set){ const l = PL.z.lib; l.splice(l.indexOf(h.id), 1); l.splice(next ? l.indexOf(next) : row.length, 0, h.id); } }); plFanBar(); return;
+  }
+  if (h.zone === "look" && PLT && PLT.set && over !== "lib"){ PLT.set.delete(h.id); const row = PLT; setTimeout(() => { if (PLT === row && !PLT.set.size) plTokClose(); }, 0); }
   if (over === "bf" && h.zone === "bf"){ plAct(() => { k.x = spot.x; k.y = spot.y; k.on = 0; plFront(h.id); }); return; }
   if (over === "hand" && h.zone === "hand"){ PL.z.hand.splice(PL.z.hand.indexOf(h.id), 1); PL.z.hand.splice(h.slot, 0, h.id); plDraw(); return; }       // only tidying the hand
   act(() => plMoveTo([h.id], over, over === "bf" ? spot : over === "hand" ? h.slot : "top"));
@@ -174,10 +181,10 @@ function plTapOn(h){
   plTapped = {id: h.id, t: now, x: h.x0, y: h.y0, big: plGrown === h.id || h.zone !== "bf"};
   if (plSel === h.id && plHov === h.id){ plHov = 0; return; }          // the mouse already showed it: now it stays until you click again or go to another card
   if (plSel === h.id){ plHovNo = h.id; plSelect(0); return; }
-  if (PL_ROW.on() && plInFan(h.id) && plInFan(plGrown) && PLT.mx == null){ plTapped.big = true; plTurnFrom(PLT.ids.indexOf(plGrown)); glideTo(PL_ROW, PLT.ids.indexOf(h.id)); return; }          // (a neighbor of the big card in a long row: the row glides on to it)
+  if (plRowGo(h.id)){ plTapped.big = true; return; }          // (a neighbor of the big card in a long row: the row glides on to it)
   plSelect(h.id);
 }
-const plPlay = id => { if (id < 0){ plTokPlay(id); return; } plSelect(0); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
+const plPlay = id => { if (id < 0){ plTokPlay(id); return; } plSelect(0); if (PLT && PLT.set && PLT.set.delete(id) && !PLT.set.size) plTokClose(); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };
 /* Picked: a gold edge at once, and it grows until you can read it; its buttons follow. The same on the table, in the hand, in the command zone, for tokens and in an open graveyard.
    Only on the table it waits until it can't be a double tap any more: there a double tap turns the card, and it would grow for nothing. Everywhere else it grows at once (the owner's wish: no waiting), as a double tap plays it from there anyway.
    tools false: only the edge. */
@@ -231,8 +238,8 @@ function plHovAt(e){
   }
   if (over && table){ const u = plHov === open && zone === "bf" ? plUnder(p) : 0; return u && u !== open ? [u, 330, true] : [open]; }
   if (t.closest("button, .pl-tokbar, .pl-keep, .pl-snack, .pl-bar, .pl-game")) return [0, 90];
-  if (plSkimOn(p) && plGrown && plInFan(plGrown)) return [plGrown];
-  if (p.y > h.y + 4 && (!el || /^(hand|fan)$/.test(el._zone || ""))){ const ids = PLT ? plFanIds() : PL.z.hand, i = (PLT ? plTokPos(ids.length) : plHandPos(ids.length)).findIndex(q => Math.abs(q.x - p.x) <= PG.hw / 2); if (i >= 0) return [ids[i], plHov && plHov === open ? 25 : 90]; }
+  if (plSkimOn(p) && plGrown && plInRow(plGrown)) return [plGrown];
+  if (p.y > h.y + 4 && (!el || /^(hand|fan)$/.test(el._zone || ""))){ const ids = plR().ids, i = plTokPos(ids.length).findIndex(q => Math.abs(q.x - p.x) <= PG.hw / 2); if (i >= 0) return [ids[i], plHov && plHov === open ? 25 : 90]; }
   if (over) return $("#plTools").hidden ? [0, 60] : [open];
   if (on && /^(bf|cz)$/.test(plZoneOf(on)) && !plC(on).down && !(el._busy > performance.now())) return [on, performance.now() - plHovAway < 260 ? 90 : 240, true];
   return [0, 90];
@@ -241,7 +248,7 @@ let plHovAway = -1e4;       // when the last one closed: from there on to the ne
 function plHover(e){
   if (e.pointerType !== "mouse" || !PL || !PG || PD || DD || PZ || PP || PLFX || PLS || PL.closing || plHold || flowGo || e.buttons || Math.hypot(e.clientX - plClickAt.x, e.clientY - plClickAt.y) < 5) return plHoverOff();
   // a row with more cards than fit goes along with the mouse (after a moment, so that only crossing it does nothing)
-  if (plSkimOn(plAt(e)) && !e.target.closest("button, .pl-tokbar, #plTools") && /^(fan|hand)?$/.test((e.target.closest(".pc") || {})._zone || "")){ const x = plAt(e).x; if (plHov && plHov === plSel || PLT.want != null){ plHoverOff(); plSkim(x); } else { PLT.mx0 = x; if (!plHovT){ plHovWant = 0; plHovT = setTimeout(() => { plHovT = 0; if (PL && !PD && !PZ && !PP && PL_ROW.on()) plSkim(PLT.mx0); }, 90); } } return; }
+  if (plSkimOn(plAt(e)) && !e.target.closest("button, .pl-tokbar, #plTools") && /^(fan|hand)?$/.test((e.target.closest(".pc") || {})._zone || "")){ const x = plAt(e).x; if (plHov && plHov === plSel || plR().want != null){ plHoverOff(); plSkim(x); } else { plR().mx0 = x; if (!plHovT){ plHovWant = 0; plHovT = setTimeout(() => { plHovT = 0; if (PL && !PD && !PZ && !PP && PL_ROW.on()) plSkim(plR().mx0); }, 90); } } return; }
   plSkimOff();
   const [id, ms = 0, rest] = plHovAt(e), mine = plHov && plHov === plSel; if (id !== plHovNo) plHovNo = 0;
   if (id === plSel || !id && !mine || id && id === plHovNo) return plHoverOff();
@@ -263,7 +270,7 @@ const plPts = new Map();  // the fingers on the screen
 const plTwo = () => { const [a, b] = [...plPts.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: {x: (a.x + b.x) / 2 - PG.ox, y: (a.y + b.y) / 2 - PG.oy}}; };
 function plPinchStart(){
   if (plPts.size !== 2 || PP || (PD && PD.moved) || (DD && DD.moved)) return false;
-  clearTimeout(plHoldT); clearTimeout(plBoxT); plPeekOff(); PD = null; DD = null; if (PLT && PLT.pos != null) plTurnEnd(); plSelect(0); if (PZ && PZ.box) plBoxEnd(); PZ = {...plTwo(), cam: {...PCAM}}; return true;
+  clearTimeout(plHoldT); clearTimeout(plBoxT); plPeekOff(); PD = null; DD = null; if (plR().pos != null) plTurnEnd(); plSelect(0); if (PZ && PZ.box) plBoxEnd(); PZ = {...plTwo(), cam: {...PCAM}}; return true;
 }
 function plPanStart(e){
   const now = performance.now(), again = plEmpty && now - plEmpty.t < 320 && Math.hypot(e.clientX - plEmpty.x, e.clientY - plEmpty.y) < 30; plEmpty = {t: now, x: e.clientX, y: e.clientY};
@@ -290,7 +297,7 @@ function plZoomWire(){
     if (!PL || PP || PLFX || (PD && PD.moved) || e.target.closest(".die,.pl-panel,.pl-look,.pl-bar,.pl-game")) return; e.preventDefault(); plPeekOff();
     const p = plAt(e), g = PG;
     // two fingers on a trackpad move the table, pinching them or a mouse wheel zooms
-    if (!e.ctrlKey && plSkimOn(p)){ const d = (e.deltaX || e.deltaY) * (e.deltaMode ? 40 : 1), now = performance.now(); if (now - plWheelWas.t > 200) plWheelWas.d = 0; plWheelWas.t = now; plWheelWas.d += d; const n = Math.trunc(plWheelWas.d / 40); if (!n) return; plWheelWas.d = Math.abs(d) >= 40 ? 0 : plWheelWas.d - n * 40; clearTimeout(plHovT); plHovT = 0; PLT.mx = p.x; plSkim(null, Math.abs(d) >= 40 ? Math.sign(d) : n); return; }          // (one notch of a wheel, or a bit of a trackpad swipe = one card)
+    if (!e.ctrlKey && plSkimOn(p)){ const d = (e.deltaX || e.deltaY) * (e.deltaMode ? 40 : 1), now = performance.now(); if (now - plWheelWas.t > 200) plWheelWas.d = 0; plWheelWas.t = now; plWheelWas.d += d; const n = Math.trunc(plWheelWas.d / 40); if (!n) return; plWheelWas.d = Math.abs(d) >= 40 ? 0 : plWheelWas.d - n * 40; clearTimeout(plHovT); plHovT = 0; plR().mx = p.x; plSkim(null, Math.abs(d) >= 40 ? Math.sign(d) : n); return; }          // (one notch of a wheel, or a bit of a trackpad swipe = one card)
     if (plSel) plSelect(0);
     if (!e.ctrlKey && !e.deltaMode && (e.deltaX || Math.abs(e.deltaY) < 40)){ PCAM.u += e.deltaX / (g.bf.w * PCAM.z); PCAM.v += e.deltaY / (g.bf.h * PCAM.z); }
     else plCamAt(PCAM.z * Math.exp(-plClamp(-120, e.deltaY * (e.deltaMode ? 24 : 1), 120) * (e.ctrlKey ? .012 : .0022)), p); plCamDraw(); clearTimeout(plWheelT); plWheelT = setTimeout(() => { if (PL && !PL.closing) plCamDraw(true); }, 160);

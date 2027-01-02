@@ -208,24 +208,6 @@ function plReturnFlight(){
   const stop = plStream(jobs.sort((a, b) => a.t - b.t).map(j => ({t: j.t, run: ms => { j.run(ms); if (!--left) all(); }}))), fx = PLFX = {anims, layer, skip(){ stop(); all(); anims.forEach(a => { try { a.finish(); } catch {} }); }};
   return made.then(() => Promise.all(anims.map(a => a.finished.catch(() => {})))).then(() => { if (PLFX === fx) PLFX = null; return {layer, shell}; });
 }
-/* Single cards on their way between the library and a window (Scry, Search), over everything. Nothing waits for it and nothing is changed by it: the game is already as it will be.
-   list: [{k, from, to: {x, y, w, rz} on the screen, a, b: face up at the start / at the end?, under: slides in under the library, fade: 1 = gone at the end, -1 = comes out of nothing, land()}] */
-const plLibAt = () => ({x: PG.ox + PG.pile.lib.x, y: PG.oy + PG.pile.lib.y, w: PG.pw});
-function plFlyCards(list, {ms = 320, span = 0} = {}){
-  if (!list.length) return []; if (REDUCED.matches){ list.forEach(c => c.land?.()); return []; }
-  const layer = plLayer(), n = list.length; let left = n, hit = list.some(c => !c.b); const all = list.map((c, i) => ({c, t: n > 1 ? span * i / (n - 1) : 0}));
-  const go = ({c}, wait) => {
-    if (c.off){ if (!--left) layer.remove(); return; }
-    const w = Math.max(c.from.w, c.to.w), H = c.to.w * 88 / 63, src = plImg(c.k), front = src || (() => { const q = document.createElement("div"); q.className = "pb"; q.style.cssText = "width:100%;height:100%"; q.innerHTML = `<span class="pb-n">${esc(plName(c.k))}</span>`; return q; })(), el = c.el = plFlier(layer, w, front);
-    const a = {x: c.from.x, y: c.from.y, rz: c.from.rz || 0, ry: c.a ? 0 : 180, s: c.from.w / w}, b = {x: c.to.x, y: c.to.y - (c.under ? H * 1.02 : 0), rz: c.to.rz || 0, ry: c.b ? 0 : 180, s: c.to.w / w}, steps = plArc(a, b, 0, ms, {side: Math.random() < .5 ? -1 : 1, rx: plRnd(-10, 10), rz: plRnd(-5, 5)}, 60, w), total = ms + (c.under ? 170 : 0);
-    if (c.fade) steps.forEach(([t, p]) => { const u = t / ms; p.o = c.fade > 0 ? Math.min(1, (1 - u) / .3) : Math.min(1, u / .2); });
-    if (c.under){ steps.push([total, {...b, y: c.to.y}]); for (const f of el.children) f.animate([{clipPath: "inset(-20% -20% 0 -20%)"}, {clipPath: "inset(-20% -20% 0 -20%)", offset: ms / total}, {clipPath: "inset(-20% -20% 100% -20%)"}], {duration: total, delay: wait, fill: "both"}); }          // (what is under the pile already can't be seen)
-    const an = plRun(el, steps, total, wait), end = () => { if (c.done) return; c.done = true; el.remove(); if (!c.off) c.land?.(); if (!--left) layer.remove(); if (hit && !c.b && !c.fade && PL && !PL.closing){ const p = $('#plStage [data-pz="lib"] .pl-slot'); p.getAnimations().forEach(x => x.cancel()); p.animate([{transform: c.under ? "translateY(-2px)" : "scale(.95)"}, {transform: "none"}], {duration: 170, easing: "ease-out"}); } };
-    an.onfinish = an.oncancel = end; c.stop = () => { c.off = true; an.cancel(); };
-  };
-  const now = all.filter(j => j.c.a), later = all.filter(j => !j.c.a); now.forEach(j => go(j, j.t)); if (later.length) plStream(later.map(j => ({t: j.t, run: d => go(j, d)})));          // (face up at the start: you see it, so it is there at once)
-  return list;
-}
 /* A quick riffle right on the library. */
 function plRiffleLib(){
   if (REDUCED.matches || !PG || PLFX || !PL.z.lib.length) return Promise.resolve();

@@ -51,7 +51,7 @@ function plStepTo(from, to, none){
   const live = [], p = PL.p; live[p] = plLive(PL); if (PL.o) live[1 - p] = plLive(PL.o);
   PL.cards = s.cards; PL.z = s.z; PL.dice = s.dice; for (const f of PL_SNAP) PL[f] = s[f];
   PL.p = s.p || 0; PL.o = s.o || null; Object.assign(PL, s.mine || live[0]); for (const i of [0, 1]) if ((!i || PL.o) && live[i] && live[i].d === plSide(i).d) Object.assign(plSide(i), live[i]);          // (the tokens found meanwhile stay)
-  PL.key = null; plHideSnack(); if (p !== PL.p) plSeatFx = true; if (PL.o && p !== PL.p && PL.view !== "both") PL.view = PL.p ? "op" : "me"; plDraw(); if (PL.o && p !== PL.p) plViewFit();
+  PL.key = null; plHideSnack(); if (p !== PL.p) plSeatFx = true; if (PL.o && p !== PL.p && PL.view !== "both") PL.view = PL.p ? "op" : "me"; plDraw(); plScryAgain(); if (PL.o && p !== PL.p) plViewFit();
 }
 const plUndo = () => plStepTo(PL.undo, PL.redo, "Nothing to undo"), plRedo = () => plStepTo(PL.redo, PL.undo, "Nothing to redo");
 /* ---------------- Moving cards ---------------- */

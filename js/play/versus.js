@@ -56,7 +56,7 @@ function plPassTurn(){
 const plHandSize = () => PL.o && PL.who === PL.p && PL.p !== PL.first && PL.turn === 1 ? 8 : 7;
 function plFoeTokens(){ const g = PL; if (!PL.made) setTimeout(() => { if (PL === g && !g.closing && !g.made) plTokensFind().catch(() => {}); }, 900); }
 /* ---------------- What you look at ---------------- */
-function plSeatClose(){ plTokClose(); plSelect(0); plDieSelect(0); plPickEnd(); plHideSnack(); plLibToolsHide(); plPanelClose(); PL.key = null; }
+function plSeatClose(){ plTokClose(); plRowReset(); plSelect(0); plDieSelect(0); plPickEnd(); plHideSnack(); plLibToolsHide(); plPanelClose(); PL.key = null; }
 function plViewFit(){ plCamFit(); plCamDraw(true, true); }
 /* Mine, Both or Theirs: the hand and piles belong to that player; with both in view to the one whose turn it is. */
 function plViewTo(v){

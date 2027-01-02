@@ -20,6 +20,8 @@ const PL_ICO = {
   link: '<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3.200-3.200a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.200 3.200a4 4 0 0 0 5.700 5.700L12 17.700"/></svg>',
   unlink: '<svg class="i" viewBox="0 0 24 24"><path d="M15.500 14.200l3.400-3.400a4 4 0 0 0-5.700-5.700L11 7.300M8.500 9.800l-3.400 3.400a4 4 0 0 0 5.700 5.700L13 16.700M4 4l16 16"/></svg>',
   heart: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor"/></svg>',
+  top: '<svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M12 8V2.500M9 5l3-3 3 3"/></svg>',
+  bottom: '<svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="10" rx="2"/><path d="M12 16v5.500M9 19l3 3 3-3"/></svg>',
   lib: '<svg class="i" viewBox="0 0 24 24"><rect x="6" y="3" width="13" height="16" rx="2"/><path d="M4 7v12.5A1.5 1.5 0 0 0 5.5 21H16"/></svg>',
   gy: '<svg class="i" viewBox="0 0 24 24"><path d="M6 21V10a6 6 0 0 1 12 0v11M3.5 21h17M12 8.5v6M9.8 10.7h4.4"/></svg>',
   ex: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/></svg>',
@@ -203,11 +205,10 @@ function plWant(){
   const seen = [], under = new Set(); for (const id of [...z.bf].reverse()){ const p = plBfPos(plC(id)); if (seen.some(q => Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < g.bw * .08)) under.add(id); else seen.push(p); }          // (right under another card: together they throw one shadow, not a black one)
   z.bf.forEach((id, i) => { const k = plC(id); if (id === plGrown){ w.set(id, plGrownAt(id)); return; } const p = plBfPos(k); w.set(id, {...p, r: k.tap ? 90 : 0, s: g.bw * plTapS(k) / g.W0, z: 20 + i, low: under.has(id), down: k.down, zone: "bf"}); });
   if (!plHold){
-    const list = z.hand.filter(id => id !== dragging), gap = PD && PD.moved && PD.over === "hand" ? PD.slot : -1, pos = plHandPos(list.length + (gap >= 0 ? 1 : 0));
-    // each card lies over the next one, so you see what they all cost
-    const lay = (id, p, i, zone, dy = 0) => { const up = id === plGrown; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y + dy, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, up: up ? .55 : 0, z: up ? 712 : 690 - Math.min(i, 80), down: false, zone}); };
-    list.forEach((id, i) => lay(id, pos[gap >= 0 && i >= gap ? i + 1 : i], i, "hand", PLT ? g.hand.h + g.hw * .5 : 0));          // (out of sight while the tokens are out)
-    if (PLT){ const l = plFanIds().filter(id => id !== dragging); plFanAt(l).forEach((t, i) => w.set(l[i], {...t, down: false, zone: "fan"})); }
+    // the row at the bottom (row.js): the hand, or what is spread out; where a card would go is a free place (0)
+    const row = (ids, over) => { const l = ids.filter(id => id !== dragging); if (PD && PD.moved && PD.over === over && PD.slot >= 0) l.splice(PD.slot, 0, 0); return l; };
+    if (PLT){ z.hand.forEach((id, i) => { const p = plHandPos(z.hand.length)[i]; if (id !== dragging) w.set(id, {...p, y: p.y + g.hand.h + g.hw * .5, s: g.hw / g.W0, up: 0, z: 690 - Math.min(i, 80), down: false, zone: "hand"}); }); }          // (the hand: out of sight meanwhile)
+    const ids = PLT ? plFanIds() : z.hand, l = row(ids, PLT ? PLT.set ? "fan" : "" : "hand"), zone = plRowZone(); plFanAt(l).forEach((t, i) => { const id = l[i]; if (!id) return; if (!PLT || PLE.has(id) || plFanNear(t)) w.set(id, {...t, down: false, zone}); else if (!plFillRaf) plFanFill(); });          // (those far out of sight are made later: plFanFill)
   }
   for (const q of ["gy", "ex"]) if (!PLT || PLT.z !== q) z[q].filter(id => id !== dragging).slice(-2).forEach((id, i, a) => w.set(id, {...g.pile[q], low: i < a.length - 1, r: plTilt(id), s: g.pw / g.W0, z: 480 + i, down: plC(id).down, zone: q}));
   const cz = z.cz.filter(id => id !== dragging);
@@ -281,7 +282,8 @@ function plLayout(o = {}){
   // many cards that turn or move at once follow each other quickly, like a wave
   const go = still ? [] : [...PLE].filter(([id, el]) => { if (id === drag || el._gone || !el._t) return false; const t = want.get(id); return t ? (el._zone === "bf" || t.zone === "bf") && (el._zone !== t.zone || el._t.r !== t.r) : el._zone === "bf"; }).map(([, el]) => el).sort((a, b) => a._t.x - b._t.x);
   const late = el => { const i = go.length > 2 ? go.indexOf(el) : -1; return i > 0 ? Math.round(i * Math.min(26, 240 / go.length)) : 0; };
-  const lands = []; if (want.size) setTimeout(() => { for (const [el, down] of lands) if (el._zT === -1) down(); }, 540);          // (a row that opens: all its cards at the same moment, or on a slow phone some would change places for an instant)
+  const sees = PLT ? [...want.values()].filter(t => t.zone === "fan" && plFanSeen(t)).length : 0, gapLate = Math.min(26, 270 / Math.max(1, sees)), plFanLate = i => Math.min(i, sees) * gapLate;          // (a pile that opens: one after the other, evenly to the last one you see)
+  const lands = []; if (want.size) setTimeout(() => { for (const [el, down] of lands) if (el._zT === -1) down(); }, 600);          // (a row that opens: all its cards at the same moment, or on a slow phone some would change places for an instant)
   for (const [id, el] of [...PLE]){
     if (id === drag) continue;
     const k = plC(id), t = want.get(id);
@@ -293,7 +295,7 @@ function plLayout(o = {}){
       el._gone = setTimeout(() => { el.remove(); if (PLE.get(id) === el) PLE.delete(id); }, REDUCED.matches || still ? 0 : 300 + wait_);
       if (el._zone === "fan" && p && !still){          // back into its pile, in the order it lay in
         if (!plFanSeen(el._t)){ clearTimeout(el._gone); el.remove(); PLE.delete(id); continue; }
-        el.style.zIndex = plFanSeen(el._t) < 2 ? el._t.z : 290 + el._t.z; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s});
+        el.style.zIndex = el._under ? 474 : plFanSeen(el._t) < 2 ? el._t.z : 290 + el._t.z; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s}); if (zn === "lib" && !el._down) plFlip(el, true, k);          // (to the bottom: in under the pile)
       }
       else if (p && el._zone !== zn){ el.style.zIndex = 900; plPut(el, {x: p.x, y: p.y, r: 0, s: p.s}); if (zn === "lib" && !el._down) plFlip(el, true, k); }
       else if (k && !zn && PL.o && !still && el._zone === "hand" && plSeatFx) plPut(el, {...el._t, y: el._t.y + PG.hand.h * 1.1});          // the other player's hand goes down
@@ -302,7 +304,7 @@ function plLayout(o = {}){
       el._zone = zn; continue;
     }
     if (el._gone){ clearTimeout(el._gone); el._gone = 0; }
-    const i = t.zone === "hand" ? PL.z.hand.indexOf(id) - dealFrom : -1, delay = i > 0 ? Math.min(i, 9) * 42 : i === 0 ? 0 : t.zone === "fan" && el._zone !== "fan" ? Math.min(PLT.ids.indexOf(id), 9) * 26 : late(el);
+    const i = t.zone === "hand" ? PL.z.hand.indexOf(id) - dealFrom : -1, delay = i > 0 ? Math.min(i, 9) * 42 : i === 0 ? 0 : t.zone === "fan" && el._zone !== "fan" ? plFanLate(PLT.ids.indexOf(id)) : late(el);
     plWait(el, delay);
     if (el._zone !== t.zone && !still){ el._busy = performance.now() + 300 + delay; el.style.zIndex = t.zone === "hand" || (t.zone === "fan" && plFanSeen(t) < 2) ? t.z : 900 + (t.z % 100); clearTimeout(el._zT); const down = () => { el.style.zIndex = el._t.z; el.classList.remove("fly"); }; if (t.zone === "fan"){ el._zT = -1; lands.push([el, down]); } else el._zT = setTimeout(down, 300 + delay); }          // (a row keeps its order from the start: each card lies over the next one)
     else if (!el._zT || el._zone === t.zone){ clearTimeout(el._zT); el.style.zIndex = t.z; }
@@ -312,7 +314,7 @@ function plLayout(o = {}){
     if (el._down !== t.down || el._src !== plImg(k)) plFlip(el, t.down, k, delay);
   }
   plDiceLayout(still || o.drag); plVsLine(still);
-  { const b = $("#plHandBtn"), n = PL.z.hand.length, on = n && !PLT && !plHold; if (on){ const g = PG, z = plUiz(), p = plHandPos(n)[0]; b.style.left = plClamp(g.hand.x + 17 * z, p.x - g.hw * .5 + 5, g.hand.x + g.hand.w) + "px"; b.style.top = g.H - 17 * z + "px"; } if (!!on === b.hidden){ if (on){ plShow(b); if (!still && !REDUCED.matches) b.animate([{opacity: 0}, {opacity: 1}], {duration: 200, delay: o.deal > 1 ? 320 : 120, fill: "backwards"}); } else plHide(b, "", 90); } }
+  { const b = $("#plHandBtn"), n = PL.z.hand.length, on = n && !PLT && !plHold; if (on){ const g = PG, z = plUiz(), p = plTokPos(n)[0]; b.style.left = plClamp(g.hand.x + 17 * z, p.x - g.hw * .5 + 5, g.hand.x + g.hand.w) + "px"; b.style.top = g.H - 17 * z + "px"; } if (!!on === b.hidden){ if (on){ plShow(b); if (!still && !REDUCED.matches) b.animate([{opacity: 0}, {opacity: 1}], {duration: 200, delay: o.deal > 1 ? 320 : 120, fill: "backwards"}); } else plHide(b, "", 90); } }
   PLAT.clear(); for (const zn in PL.z) for (const id of PL.z[zn]) PLAT.set(id, zn);
   if (still){ $("#plStage").offsetWidth; PLE.forEach(el => el.classList.remove("still")); PLD.forEach((el, id) => { if (!(DD && DD.id === id)) el.classList.remove("still"); }); }       // (measured first: nothing glides)
   else PLD.forEach((el, id) => { if (el.classList.contains("still") && !(DD && DD.id === id) && !(PD && PD.moved)) requestAnimationFrame(() => el.classList.remove("still")); });
@@ -334,7 +336,7 @@ function plMarks(){
   const refit = t.textContent.length !== txt.length | plLives();
   t.textContent = txt;
   if (refit) plFitTop();
-  for (const q of ["tk", "gy", "ex"]) $(`#plStage [data-pz="${q}"]`).classList.toggle("open", !!PLT && PLT.z === q);
+  for (const q of ["tk", "gy", "ex", "lib"]) $(`#plStage [data-pz="${q}"]`).classList.toggle("open", !!PLT && PLT.z === q); $("#play").classList.toggle("lib-out", !!PLT && PLT.z === "lib" && PLT.ids.length === z.lib.length);
   $('#play [data-pa="undo"]').disabled = !PL.undo.length; $('#play [data-pa="redo"]').disabled = !PL.redo.length; plFitMark();
   plVsMarks(); plKeepBar(); plSeatFx = false;
 }

@@ -96,18 +96,16 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .fan-drop{display:flex;align-items:center;justify-content:center;gap:8px;min-width:calc(210px * var(--plz));height:calc(44px * var(--plz));padding:0 18px;border-radius:99px;border:1.5px dashed var(--gold-line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13.5px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:background .15s,border-color .15s}
 .pl-tokbar.over .fan-drop{border:1.5px solid var(--gold);background:#3a3222;color:var(--gold)}
 .pl-tokbar svg.i{width:calc(17px * var(--plz));height:calc(17px * var(--plz))}
+/* the field and the number in the bar under the library's row */
+.tb-q,.tb-n{display:flex;align-items:center;height:calc(36px * var(--plz));border-radius:99px;border:1px solid var(--line);background:rgba(20,23,36,.95);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.tb-q{gap:7px;padding:0 13px;color:var(--faint)}.tb-q:focus-within{border-color:var(--gold-line)}
+.tb-q input{width:calc(118px * var(--plz));border:0;outline:none;background:none;color:var(--fg);font-size:max(16px,calc(13px * var(--plz)));user-select:text;-webkit-user-select:text}
+.tb-n b{min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums;font-size:calc(14px * var(--plz))}.pl-tokbar .tb-n button{width:calc(36px * var(--plz));height:100%;padding:0;justify-content:center;border:0;background:none;box-shadow:none;font-size:calc(18px * var(--plz))}.tb-n button:disabled{opacity:.3}
+#play.lib-out .pl-stack{visibility:hidden}.pl-stack{transition:visibility 0s .26s}#play.lib-out .pl-stack{transition:none}
 .pl-pile.open .tk-c{visibility:hidden;transition:none}          /* (they lie in the row now: the pile is empty until they are back) */
 .pl-pile.open>.pl-slot{border-color:#5a4a2c}
 .pl-pile.open .pl-lbl,.pl-pile.open .pl-lbl b{color:var(--gold)}
-.pl-panel.k-look[data-at="mid"]{width:min(calc(560px * var(--plz)),calc(100vw - 32px))}
-/* where picked cards go: the same even rows in Scry and Search, three or four next to each other (.four: with how many you picked) */
-:is(.k-look,.k-search) .pp-foot .btn{justify-content:center;min-height:calc(42px * var(--plz));padding:0 6px}
-.k-look .pp-foot .btn{flex:1 1 28%}.pp-foot.four>*{flex:1 1 22%!important;margin:0}.pp-foot.four .pp-n{text-align:center}
-.k-look .pp-foot{min-height:calc(152px * var(--plz));align-content:center}
 /* looking at one, two or three cards: big enough to read */
-.pb-grid.few{display:flex;justify-content:center;align-items:center;gap:10px;min-height:calc(min(236px,38vh) * 88 / 63)}          /* (as tall for one card as for three: the window stays where it is) */
-.k-look .pp-foot .pp-hint{flex:1 1 100%;text-align:center}
-.pb-grid.few .pb{flex:none;width:min(calc((100% - 10px * (var(--n) - 1)) / var(--n)),236px,38vh)}
 /* the token pile */
 .tk-c{transition:visibility 0s .26s;position:absolute;inset:-1.5px;border-radius:4.6%/3.3%;overflow:hidden;background:linear-gradient(160deg,#2a3150,#1a1e30);box-shadow:0 1px 5px rgba(0,0,0,.5);transform:rotate(var(--r));transform-origin:50% 90%;pointer-events:none}
 .tk-c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -331,7 +329,6 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pl-panel.big[data-at="sheet"]{height:68%}
 .pl-panel[data-at="side"]{right:0;top:0;bottom:0;max-height:none;width:min(calc(360px * var(--plz)),62vw);border-radius:16px 0 0 16px;border-width:0 0 0 1px;padding-right:env(safe-area-inset-right,0px)}
 .pl-panel.big[data-at="side"]{width:min(560px,78vw)}
-.pl-panel:is(.k-look):is([data-at="mid"],[data-at="sheet"]){height:auto;min-height:min(330px,60%)}
 .pl-panel.away{opacity:0;pointer-events:none}
 .pp-head{flex:none;display:flex;align-items:center;gap:8px;padding:9px 8px 9px 16px;border-bottom:1px solid var(--line-soft)}
 .pp-head h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-size:calc(16px * var(--plz));letter-spacing:.02em}
@@ -392,10 +389,7 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pb{position:relative;aspect-ratio:63/88;padding:0;border:0;border-radius:4.6%/3.3%;overflow:hidden;background:linear-gradient(160deg,#2a3150,#1a1e30);-webkit-touch-callout:none}
 .pb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .pb-n{position:absolute;inset:0;display:grid;place-items:center;padding:6px;font-size:11px;font-weight:600;color:var(--fg)}
-.pb.on::after{content:attr(data-n);position:absolute;inset:0;border-radius:inherit;border:3px solid var(--gold);background:rgba(217,171,79,.16);display:grid;place-items:start end;color:var(--gold);font-weight:800;font-size:17px;padding:2px 6px;text-shadow:0 1px 4px #000}
 .pp-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:calc(54px * var(--plz));padding:8px 14px;border-top:1px solid var(--line-soft);font-size:calc(13.5px * var(--plz))}
-.pp-n{color:var(--gold);font-weight:600;margin-right:4px}
-.pp-hint{flex:1;min-width:150px;color:var(--muted);font-size:.92em;line-height:1.35}
 .pp-empty{margin:26px 0;text-align:center;color:var(--faint)}
 .pp-empty.quiet{margin:12px 0}
 /* one card, big */
