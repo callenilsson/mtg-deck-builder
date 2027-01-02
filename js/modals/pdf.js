@@ -16,15 +16,11 @@ function printSheet(o){
   const g = o.paper === "a3" ? {W: 420, H: 297, cols: 6, rows: 3} : o.back === "fold" ? {W: 297, H: 210, cols: 4, rows: 2} : {W: 210, H: 297, cols: 3, rows: 3};
   g.mx = (g.W - g.cols * CARD_W) / 2; g.my = (g.H - g.rows * CARD_H) / 2; g.lies = g.W > g.H; g.per = g.cols * g.rows / (o.back === "fold" ? 2 : 1); return g;
 }
-/* Every card to print. Without backs the other side of a double-faced card is a card of its own; with backs it is the back. */
+/* Every card to print. The other side of a double-faced card is a card of its own, right after it: both go into the same sleeve (the owner's idea). So the back is the same on every card. */
 function printFaces(d, back){
-  const k = backOf(d), mine = ownsBack(d) ? {name: "Your card back", url: largeOf(k), thumb: imgOf(k)} : {name: "Magic card back", magic: true};
-  const list = [...cmdrs(d), ...cardsQ(d.cards.filter(c => c.zone === "deck")), ...cardsQ((d.tokens || []).filter(k => tokZone(k) === "deck"))], out = [];
-  for (const c of list){
-    const other = c.back ? {name: c.name + " (back)", url: sfPic(c.back.large) || c.back.img, thumb: c.back.img} : null, f = {name: c.name, url: largeOf(c), thumb: imgOf(c)};
-    if (back === "none"){ out.push(f); if (other) out.push(other); } else out.push({...f, back: other || mine});
-  }
-  return out;
+  const k = backOf(d), mine = back === "none" ? null : ownsBack(d) ? {name: "Your card back", url: largeOf(k), thumb: imgOf(k)} : {name: "Magic card back", magic: true};
+  const list = [...cmdrs(d), ...cardsQ(d.cards.filter(c => c.zone === "deck")), ...cardsQ((d.tokens || []).filter(k => tokZone(k) === "deck"))];
+  return list.flatMap(c => { const o = otherSide(c), n = c.name.split(" // "); return [{name: o ? n[0] : c.name, url: largeOf(c), thumb: imgOf(c)}, ...(o ? [{name: n[1], url: sfPic(o.large) || o.img, thumb: o.img, other: true}] : [])].map(f => mine ? {...f, back: mine} : f); });
 }
 /* Pages: {sheet, side: "front" | "back", cells: [{x, y, f, turn}]}. Two-sided is made for "flip on long edge" (what printers do by themselves):
    on standing paper left and right change places; on lying paper top and bottom do, and the backs stand on their head, so that a card you turn in your hand is right. */
@@ -52,10 +48,10 @@ const PR_ICO = {
   fold: '<svg viewBox="0 0 48 40"><rect x="7" y="6" width="34" height="24" rx="2.500"/><path d="M10.500 9.500h10v8h-10zM10.500 22h10"/><ellipse cx="32.500" cy="18" rx="5" ry="8"/><path d="M24 3v30" stroke-dasharray="2.500 2.500"/><path d="M33 34c-4 3.500-11 3.500-15 0"/></svg>'};
 const prPick = (kind, k, on, name, t) => `<button class="pr-pick ${on ? "on" : ""}" data-pr="${kind}:${k}" aria-pressed="${on}">${PR_ICO[k]}<b>${name}</b><small>${t}</small></button>`;
 /* Which back: Magic's, or your own (made in the card view like any artwork). */
-const backRowHTML = d => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt=""><div><b>${own ? "Your own back" : "Magic’s own back"}</b><small>${own ? "For every card in this deck." : "You can also make your own."}</small></div>${roDeck(d) ? "" : `<button class="btn sm" data-prback>${I.brush}${own ? "Change" : "Make your own"}</button>`}</div>`; };
+const backRowHTML = (d, off) => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt=""><div><b>${own ? "Your own back" : "Magic’s own back"}</b><small>${off ? "Printed when you choose Two-sided or Fold over." : "On every card in this deck."}</small>${roDeck(d) ? `<small>Only ${esc(ownerName(d))} can change it.</small>` : ""}</div>${roDeck(d) ? "" : `<button class="btn ed-make" data-prback>${I.sparkle}${own ? "Change the back" : "Make your own back"}</button>`}</div>`; };
 function printOptsHTML(d, P){
   const {o, g} = P, a3 = o.paper === "a3", first = o.back === "two" ? "pages 1 and 2" : "page 1", per = p => printSheet({paper: p, back: o.back}).per;
-  const n = inDeckCount(d), nt = sumQ((d.tokens || []).filter(k => tokZone(k) === "deck")), extra = o.back === "none" ? P.faces.length - n - nt : 0;
+  const n = inDeckCount(d), nt = sumQ((d.tokens || []).filter(k => tokZone(k) === "deck")), extra = P.faces.filter(f => f.other).length;
   const how = [
     ["Size", "100%", "or “Actual size”. Never “Fit to page”: that makes the cards too small."],
     ["Paper", `${PAPERS[o.paper].name}${g.lies ? ", landscape" : ""}`, `${PAPERS[o.paper].size}. Choose the same in the printer’s own settings.`],
@@ -64,11 +60,11 @@ function printOptsHTML(d, P){
     ["Thickness", o.back === "fold" ? "120–160 g" : o.back === "two" ? "250–300 g" : "Any", o.back === "fold" ? "Folded and glued, two layers feel like one card." : o.back === "two" ? "Matte paper, if your printer takes it. That feels most like a card." : "In a sleeve with an old card behind it, or 250–300 g on its own."]];
   return `<section><h3>Paper</h3><div class="pr-picks">${Object.keys(PAPERS).map(p => prPick("paper", p, p === o.paper, PAPERS[p].name, `${per(p)} cards a sheet`)).join("")}</div></section>
     <section><h3>Card backs</h3><div class="pr-picks three">${prPick("back", "none", o.back === "none", BACKS.none, "only the fronts")}${prPick("back", "two", o.back === "two", BACKS.two, "back behind each card")}${prPick("back", "fold", o.back === "fold", BACKS.fold, "for any printer")}</div>
-      <p class="pr-note">${o.back === "two" ? "The back is printed on the other side of the paper, so you cut out finished cards. Your printer must be able to print on both sides." : o.back === "fold" ? "Front and back lie side by side on the same side of the paper. Cut them out as one piece, fold in the middle and glue. They always fit each other exactly." : "Good for cards in sleeves."}${o.back !== "none" ? " Double-faced cards get their own other side." : ""}</p>${o.back === "none" ? "" : backRowHTML(d)}</section>
-    <p class="pr-sum"><b>${pmany(P.sheets, "sheet")}</b> of ${PAPERS[o.paper].name}<span>${pmany(n, "card")}${nt ? ` + ${pmany(nt, "token")}` : ""}${extra ? ` + ${pmany(extra, "other side")} of double-faced cards` : ""}${n < 100 ? ". The deck isn’t at 100 yet." : ""}</span></p>
-    <section><h3>How to print it</h3><p class="pr-note top">Then every card gets its real size, 6.3 × 8.8 cm.</p><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
+      <p class="pr-note">${o.back === "two" ? "The back is printed on the other side of the paper, so you cut out finished cards. Your printer must be able to print on both sides." : o.back === "fold" ? "Front and back lie side by side on the same side of the paper. Cut them out as one piece, fold in the middle and glue. They always fit each other exactly." : "Good for cards in sleeves."}</p>${backRowHTML(d, o.back === "none")}</section>
+    <p class="pr-sum"><b>${pmany(P.sheets, "sheet")}</b> of ${PAPERS[o.paper].name}<span>${pmany(n, "card")}${nt ? ` + ${pmany(nt, "token")}` : ""}${extra ? ` + ${pmany(extra, "other side")}` : ""}${n < 100 ? ". The deck isn’t at 100 yet." : ""}</span>${extra ? `<span>Double-faced cards are printed as two cards. Put both in the same sleeve.</span>` : ""}</p>
+    <section class="pr-fold ${UI.printHow === 0 ? "shut" : ""}"><button class="pr-head" data-prhow aria-expanded="${UI.printHow !== 0}"><span><b>How to print it</b><small>At 100%, so every card is 6.3 × 8.8 cm${o.back === "two" ? ". Two-sided, flip on long edge" : ""}</small></span>${I.down}</button><div class="pr-in"><div ${UI.printHow === 0 ? "inert" : ""}><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
       <ol class="pr-steps"><li><b>Test first:</b> print only ${first}.</li><li><b>Measure</b> the black and white bar at the bottom: exactly <b>5 cm</b>.<span class="pr-bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></li><li>${o.back === "fold" ? "<b>Cut</b> along the lines at the edges, <b>fold</b> at the dashed ones, glue." : "Print the rest and <b>cut</b> along the lines at the edges."}</li></ol>
-      <p class="pr-note">${a3 ? "No A3 printer? " : PRINT_VIA_VIEWER ? "No such choices on your phone? " : "Printing somewhere else? "}Download the PDF and take it to ${a3 ? "a print shop" : "a computer or a print shop"}: ask for “100%, no scaling${o.back === "two" ? ", two-sided on the long edge" : ""}”.</p></section>`;
+      <p class="pr-note">${a3 ? "No A3 printer? " : PRINT_VIA_VIEWER ? "No such choices on your phone? " : "Printing somewhere else? "}Download the PDF and take it to ${a3 ? "a print shop" : "a computer or a print shop"}: ask for “100%, no scaling${o.back === "two" ? ", two-sided on the long edge" : ""}”.</p></div></div></section>`;
 }
 function printPagesHTML(d, P){
   const {g, pages, marks} = P, pct = (v, of) => (v / of * 100).toFixed(3) + "%", box = `width:${pct(CARD_W, g.W)};height:${pct(CARD_H, g.H)}`, spill = BACK_SPILL;
@@ -160,6 +156,7 @@ $("#pdfModal").addEventListener("click", e => {
   if (e.target.closest("[data-close]") && !pdfBusy) hideScrim("#pdfScrim");
   if (e.target.closest("#makePdf")) makePdf("download");
   if (e.target.closest("#printPdf")) makePdf("print");
+  const h = e.target.closest("[data-prhow]"); if (h){ const s = h.closest(".pr-fold"), shut = s.classList.toggle("shut"); h.setAttribute("aria-expanded", !shut); s.querySelector(".pr-in>div").inert = shut; UI.printHow = shut ? 0 : 1; saveUI(); $("#prOpts")._html = null; }          // (stays as you left it)
   const k = e.target.closest("[data-prback]"); if (k && !pdfBusy) openDetail({kind: "back"}, null);
   const b = e.target.closest("[data-pr]"); if (b && !pdfBusy){ const [k, v] = b.dataset.pr.split(":"); UI[k === "paper" ? "printPaper" : "printBack"] = v; saveUI(); $("#pdfMsg").textContent = ""; prDraw(); }
 });

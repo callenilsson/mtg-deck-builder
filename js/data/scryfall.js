@@ -3,7 +3,10 @@
 /* The normal picture: "normal", called "jpeg" from 2027. */
 const picOf = u => u.normal || u.jpeg || u.grid || "";
 function toCard(sc){
-  const f = sc.card_faces || [];
+  const f = sc.card_faces || [], same = f.length === 2 && (sc.layout === "reversible_card" || (f[0].name === f[1].name && f[0].oracle_text != null && f[0].oracle_text === f[1].oracle_text));
+  if (same && !sc._one){          // the same card on both sides (only the art differs): one card, with its cost and text once
+    const {name, mana_cost, type_line, oracle_text, colors, power, toughness, loyalty} = f[0]; return toCard({...sc, _one: true, name, mana_cost, type_line: type_line || sc.type_line, oracle_text, colors, power, toughness, loyalty, cmc: f[0].cmc != null ? f[0].cmc : sc.cmc});
+  }
   const front = sc.image_uris || (f[0] && f[0].image_uris) || {};
   const back = (!sc.image_uris && f[1] && f[1].image_uris) ? f[1].image_uris : null;
   const text = sc.oracle_text != null ? sc.oracle_text

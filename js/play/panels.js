@@ -9,9 +9,9 @@ function plTaxSet(n){ const k = plC(plSel); if (!k || k.cast + n < 0) return; pl
 function plToolsShow(quiet){
   const id = plSel, t = $("#plTools"); if (!PL || !id || PP || PD && PD.moved || !plC(id)) return;
   const k = plC(id), z = plZoneOf(id);
-  const other = k.card.back ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "", to = (w, ico, t) => plBtn("sendsel:" + w, ico, t);
+  const other = otherSide(k.card) ? plBtn("other", I.swap, "Transform", "Turn to its other side") : "", to = (w, ico, t) => plBtn("sendsel:" + w, ico, t);
   // only what you can't do by dragging it somewhere or with a double tap: a card in the hand or a token mostly has none (no Play button: the owner's wish)
-  t.innerHTML = z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it (or drag one there)") + (k.card.back && !k.down ? other : plBtn("down", I.flip, k.down ? "Face up" : "Face down")) + plBtn("copy", I.copy, "Copy", "Put a copy of it on the table")
+  t.innerHTML = z === "bf" ? plBtn("tap", PL_ICO.tap, k.tap ? "Untap" : "Tap", "Tap or untap (double tap the card)") + plBtn("diceon", PL_ICO.dice, "Die", "Put a die on it (or drag one there)") + (otherSide(k.card) && !k.down ? other : plBtn("down", I.flip, k.down ? "Face up" : "Face down")) + plBtn("copy", I.copy, "Copy", "Put a copy of it on the table")
     : z === "gy" || z === "ex" ? to("hand", PL_ICO.hand, "Hand") + (z === "gy" ? to("ex", PL_ICO.ex, "Exile") : to("gy", PL_ICO.gy, "Graveyard"))
     : (z === "cz" && k.cmd ? `<span class="tax-row">${plTax(k)}${other ? "<i></i>" : ""}</span>` : "") + other;
   if (!t.innerHTML){ t.hidden = true; return; }
@@ -111,7 +111,7 @@ const PLP = {
 function plCardBig(k){ const src = plLarge(k); return `<div class="lk-card">${src ? `<img src="${esc(src)}" alt="${esc(plName(k))}" draggable="false" onerror="this.remove()">` : ""}<span class="pc-txt"><b>${esc(plName(k))}</b><small>${esc(k.card.type || "")}</small><em>${esc(k.card.text || "")}</em>${k.card.pt ? `<i>${esc(k.card.pt)}</i>` : ""}</span></div>`; }
 function plLookAt(k){
   plPeekOff(); const l = $("#plLook");
-  l.innerHTML = `${plCardBig(k)}${k.card.back ? `<button class="btn" data-pa="lookflip">${I.flip}Other side</button>` : ""}`;
+  l.innerHTML = `${plCardBig(k)}${otherSide(k.card) ? `<button class="btn" data-pa="lookflip">${I.flip}Other side</button>` : ""}`;
   l._k = k; const was = !l.hidden; plShow(l);
   if (!was && !REDUCED.matches){ l.animate([{opacity: 0}, {opacity: 1}], {duration: 140}); l.firstChild.animate([{transform: "scale(.9)"}, {transform: "none"}], {duration: 200, easing: EASE}); }
 }

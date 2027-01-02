@@ -19,6 +19,8 @@ function pipsHTML(ci){
 /* Commander allows more than one of these: basic lands, and cards like Nazgûl or Relentless Rats. They get a count on their tile.
    Other cards can be in a deck twice too when you want that (each its own tile), nothing stops you. */
 function canMulti(card){ return !!(card && (card.basic || /\bBasic\b/.test(card.type || "") || /deck can have (any number|up to \w+) cards named/i.test(card.text || ""))); }
+/* The other side of a double-faced card, when it is another card than the front. Some special printings (Secret Lair's Sol Ring and such) have the very same card on both sides, only with other art: those have none. */
+const otherSide = c => { const n = String((c && c.name) || "").split(" // "); return c && c.back && n[1] && n[1] !== n[0] ? c.back : null; };
 /* Stacks: basic lands (and cards like Relentless Rats) are one tile per artwork with a count. */
 const qOf = c => Math.max(1, c.qty || 1);
 const sumQ = list => list.reduce((a, c) => a + qOf(c), 0);

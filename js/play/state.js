@@ -122,8 +122,8 @@ function plRestart(first = 0){
   });
 }
 function plName(k){ const c = k.card, n = (c.custom && c.custom.name) || c.name, parts = String(n).split(" // "); return k.alt && parts[1] ? parts[1] : parts[0]; }
-const plImg = k => k.alt && k.card.back ? k.card.back.img : imgOf(k.card);
-const plLarge = k => k.alt && k.card.back ? sfPic(k.card.back.large) : largeOf(k.card);
+const plImg = k => k.alt && otherSide(k.card) ? k.card.back.img : imgOf(k.card);
+const plLarge = k => k.alt && otherSide(k.card) ? sfPic(k.card.back.large) : largeOf(k.card);
 /* Where a card goes when it's played without dragging: the first free place. Most cards from the middle, lands along the bottom from the left; near: as close to there as possible. */
 function plFreeSpot(k, near){
   const g = PG, W = g.bf.w, H = g.bf.h, bw = g.bw1, bh = bw * 88 / 63, m = (bh - bw) / 2, cols = Math.max(1, Math.floor((W - 2 * m) / (bw * 1.07))), rows = Math.max(1, Math.floor((H - 8) / (bh * 1.06)));
