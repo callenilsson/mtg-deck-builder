@@ -281,6 +281,7 @@ function plLayout(o = {}){
   // many cards that turn or move at once follow each other quickly, like a wave
   const go = still ? [] : [...PLE].filter(([id, el]) => { if (id === drag || el._gone || !el._t) return false; const t = want.get(id); return t ? (el._zone === "bf" || t.zone === "bf") && (el._zone !== t.zone || el._t.r !== t.r) : el._zone === "bf"; }).map(([, el]) => el).sort((a, b) => a._t.x - b._t.x);
   const late = el => { const i = go.length > 2 ? go.indexOf(el) : -1; return i > 0 ? Math.round(i * Math.min(26, 240 / go.length)) : 0; };
+  const lands = []; if (want.size) setTimeout(() => { for (const [el, down] of lands) if (el._zT === -1) down(); }, 540);          // (a row that opens: all its cards at the same moment, or on a slow phone some would change places for an instant)
   for (const [id, el] of [...PLE]){
     if (id === drag) continue;
     const k = plC(id), t = want.get(id);
@@ -303,7 +304,7 @@ function plLayout(o = {}){
     if (el._gone){ clearTimeout(el._gone); el._gone = 0; }
     const i = t.zone === "hand" ? PL.z.hand.indexOf(id) - dealFrom : -1, delay = i > 0 ? Math.min(i, 9) * 42 : i === 0 ? 0 : t.zone === "fan" && el._zone !== "fan" ? Math.min(PLT.ids.indexOf(id), 9) * 26 : late(el);
     plWait(el, delay);
-    if (el._zone !== t.zone && !still){ el._busy = performance.now() + 300 + delay; el.style.zIndex = t.zone === "hand" || (t.zone === "fan" && plFanSeen(t) < 2) ? t.z : 900 + (t.z % 100); clearTimeout(el._zT); el._zT = setTimeout(() => { el.style.zIndex = el._t.z; el.classList.remove("fly"); }, t.zone === "fan" ? 540 : 300 + delay); }          // (a row keeps its order from the start: each card lies over the next one)
+    if (el._zone !== t.zone && !still){ el._busy = performance.now() + 300 + delay; el.style.zIndex = t.zone === "hand" || (t.zone === "fan" && plFanSeen(t) < 2) ? t.z : 900 + (t.z % 100); clearTimeout(el._zT); const down = () => { el.style.zIndex = el._t.z; el.classList.remove("fly"); }; if (t.zone === "fan"){ el._zT = -1; lands.push([el, down]); } else el._zT = setTimeout(down, 300 + delay); }          // (a row keeps its order from the start: each card lies over the next one)
     else if (!el._zT || el._zone === t.zone){ clearTimeout(el._zT); el.style.zIndex = t.z; }
     el._zone = t.zone; el.className = `pc in-${t.zone}${still ? " still" : ""}${el._down ? " down" : ""}${id === plSel ? " sel" : ""}${id === plGrown ? " grown quick" : id === plGrownWas ? " quick" : ""}${k.tap && t.zone === "bf" ? " tapped" : ""}${t.low ? " low" : ""}${el._busy > performance.now() ? " fly" : ""}`;
     plPut(el, t); if (PLS && PLS.has(id)) el.classList.add("picked");

@@ -77,19 +77,19 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .lib-more{position:absolute;z-index:3;right:calc(-9px * var(--plz));top:calc(-9px * var(--plz));width:calc(27px * var(--plz));height:calc(27px * var(--plz));padding:0;border-radius:50%;border:1px solid var(--gold-line);background:#1b2036;color:var(--gold);display:grid;place-items:center;box-shadow:0 2px 7px rgba(0,0,0,.55)}
 .lib-more::before{content:"";position:absolute;inset:-8px -8px -3px -5px}
 .lib-more svg.i{width:62%;height:62%}
-.lib-more:hover{background:var(--surface-3)}
+@media (hover:hover){.lib-more:hover{background:var(--surface-3)}}
 [data-mode="land"] .lib-more{width:calc(23px * var(--plz));height:calc(23px * var(--plz));right:calc(-11px * var(--plz));top:calc(-5px * var(--plz))}
 .hand-more{right:auto;top:auto;z-index:691;translate:-50% -50%}
 .pl-fit{position:absolute;z-index:465;width:calc(40px * var(--plz));height:calc(40px * var(--plz));padding:0;border-radius:12px;border:1px solid var(--gold-line);background:rgba(20,23,36,.95);color:var(--gold);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .pl-fit svg.i{width:55%;height:55%}
-#plLibTools button:active{background:var(--surface-3)}
+
 /* the tokens where the hand was */
 .pl-tokbar{position:absolute;z-index:1000;transform:translate(-50%,-100%);display:flex;justify-content:center;gap:8px;width:max-content;white-space:nowrap}
 .pl-tokbar>*{zoom:var(--fz,1)}
 .pb.held{transform:scale(.95);box-shadow:0 0 0 2px var(--gold)}
 .pl-tokbar button{display:flex;align-items:center;gap:7px;height:calc(36px * var(--plz));padding:0 13px;border-radius:99px;border:1px solid var(--line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .pl-tokbar button.x{width:calc(36px * var(--plz));padding:0;justify-content:center;flex:none}
-.pl-tokbar button:hover{border-color:var(--gold-line)}
+@media (hover:hover){.pl-tokbar button:hover{border-color:var(--gold-line)}}
 /* while you drag a card out of the graveyard: the way to your hand */
 .fan-drop{display:flex;align-items:center;justify-content:center;gap:8px;min-width:calc(210px * var(--plz));height:calc(44px * var(--plz));padding:0 18px;border-radius:99px;border:1.5px dashed var(--gold-line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13.5px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:background .15s,border-color .15s}
 .pl-tokbar.over .fan-drop{border:1.5px solid var(--gold);background:#3a3222;color:var(--gold)}
@@ -112,7 +112,7 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pg-in button{padding:0;border:0;background:none;color:var(--fg)}
 .pg-life{position:relative;min-width:0;display:grid;grid-template-columns:minmax(34px,1fr) auto minmax(34px,1fr);border-radius:14px;border:1px solid #74323d;background:linear-gradient(180deg,#54202b,#381620);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 10px rgba(0,0,0,.35)}
 .pg-life>button{font-size:22px;font-weight:600;color:#e9a9ae;border-radius:13px}
-.pg-life>button:hover{color:#fff}
+@media (hover:hover){.pg-life>button:hover{color:#fff}}
 .pg-life>.pl-num{width:auto;min-width:54px;padding:0 1px;display:flex;align-items:center;justify-content:center;gap:5px;color:#fff}
 .pl-num svg.i{width:19px;height:19px;color:#ef5f69}
 .pl-num b{font:700 27px/1 var(--display);font-variant-numeric:tabular-nums}
@@ -128,14 +128,14 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pg-dice canvas:nth-of-type(3){width:62px;height:62px;left:calc(50% - 31px);bottom:-6px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
 .pg-dice small{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:11.5px;line-height:1;font-weight:600;color:var(--fg);white-space:nowrap;text-shadow:0 1px 3px #000}
 .pg-dice.taken canvas:nth-of-type(3){opacity:0;transition:none}
-.pg-dice:hover{border-color:var(--gold-line)}
+@media (hover:hover){.pg-dice:hover{border-color:var(--gold-line)}}
 @media (hover:hover){.pg-dice canvas{transition:opacity .12s,translate .18s cubic-bezier(.2,.8,.2,1)}.pg-dice:hover canvas:nth-of-type(3){translate:0 -6px}}
 /* until you dragged one: now and then the front die jumps up towards the table */
 @media (prefers-reduced-motion:no-preference){.pg-dice.nudge canvas:nth-of-type(3){animation:die-nudge 5s 2.5s 4}}
 @keyframes die-nudge{0%,72%,100%{transform:none}79%{transform:translateY(-30px) rotate(12deg)}84%{transform:translateY(-32px) rotate(14deg)}91%{transform:translateY(0) rotate(0)}94%{transform:translateY(-5px)}}
-.pg-in .pg-next{min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 13px;border-radius:14px;color:#1b1407;background:linear-gradient(180deg,#efc974,#cf9c3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 12px rgba(0,0,0,.4);transition:filter .15s,transform .1s}
-.pg-next:hover{filter:brightness(1.07)}
-.pg-next:active{transform:scale(.97)}
+.pg-in .pg-next{min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 13px;border-radius:14px;color:#1b1407;background:linear-gradient(180deg,#efc974,#cf9c3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 12px rgba(0,0,0,.4)}
+@media (hover:hover){.pg-next:hover{filter:brightness(1.07)}}
+
 .pg-next span{display:grid;text-align:center;line-height:1.12;white-space:nowrap}
 .pg-next small{font-size:11.5px;font-weight:600;opacity:.72}
 .pg-next b{font-size:16px;font-weight:700}
@@ -171,18 +171,12 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-lbl{position:absolute;display:flex;align-items:baseline;justify-content:center;gap:5px;border:0;background:none;padding:0;color:var(--muted);font-size:calc(11.5px * var(--plz));line-height:1.2;white-space:nowrap}
 .pl-lbl b{color:var(--fg);font-variant-numeric:tabular-nums;font-size:1.12em}
 .pl-lbl svg.i{width:1.15em;height:1.15em;align-self:center}
-.pl-lbl:hover{color:var(--gold)}
-#play :is(.pl-tokbar button,.lib-more){transition:transform .12s ease-out,background .15s}
-#play :is(.pl-tokbar button,.lib-more):active{transform:scale(.93)}
+@media (hover:hover){.pl-lbl:hover{color:var(--gold)}}
 [data-mode="wide"] .pl-lbl{left:50%;top:100%;transform:translateX(-50%);height:calc(24px * var(--plz));align-items:center}
 [data-mode="land"] .pl-lbl{left:50%;top:100%;transform:translateX(-50%);height:calc(13px * var(--plz));align-items:center;font-size:calc(9.5px * var(--plz));gap:3px}
 [data-mode="port"] .pl-lbl{left:50%;top:calc(100% + 2px);transform:translateX(-50%);gap:4px;font-size:min(calc(10px * var(--plz)),calc(var(--lw) * .145))}
-/* every button gives a little when pressed */
-#play :is(.pl-b,.pg-life>button,.pg-dice,.pl-tools button,.pp-acts button,.pp-quick button,.pp-step button,.pp-life button,.btn,.icon-btn){transition:transform .12s ease-out,background .15s,border-color .15s}
-#play :is(.pl-b,.pg-life>button,.pg-dice,.pl-tools button,.pp-acts button,.pp-quick button,.pp-step button,.pp-life button,.btn,.icon-btn):active{transform:scale(.94)}
 .pl-lbl b{display:inline-block}
 .pl-pile::after{transition:opacity .15s}
-@media (prefers-reduced-motion:reduce){#play button:active{transform:none!important}}
 /* ---- against another deck ---- */
 #play:not(.vs) :is(.pl-divide,.pl-dim,.pg-life.l1,.pg-who){display:none}
 #play:not(.vs) .pl-view{visibility:hidden}          /* (its place stays free: no button at the top ever moves) */
@@ -230,8 +224,8 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .fo-who:first-child{margin-top:2px}
 .fo-who b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:1.02em}
 .fo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(calc(140px * var(--plz)),46%),1fr));gap:9px}
-.fo{display:grid;align-content:start;min-width:0;padding:0 0 9px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);overflow:hidden;text-align:left;color:var(--fg);transition:border-color .15s,transform .12s}
-.fo:hover{border-color:var(--gold-line)}.fo:active{transform:scale(.97)}
+.fo{display:grid;align-content:start;min-width:0;padding:0 0 9px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);overflow:hidden;text-align:left;color:var(--fg)}
+@media (hover:hover){.fo:hover{border-color:var(--gold-line)}}
 .fo.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .fo-art{aspect-ratio:16/9;background:var(--surface-3);overflow:hidden}
 .fo-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
@@ -244,7 +238,7 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 /* the bar */
 .pl-bar{position:absolute;left:0;top:0;box-sizing:border-box;height:46px;z-index:4;display:flex;align-items:center;gap:6px;padding:0 6px;overflow:hidden;background:#0f121b;border-bottom:1px solid var(--line-soft)}
 .pl-b{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;min-width:36px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:13px;font-weight:600;white-space:nowrap}
-.pl-b:hover{border-color:var(--gold-line)}
+@media (hover:hover){.pl-b:hover{border-color:var(--gold-line)}}
 .pl-b:disabled{opacity:.35}
 .pl-b[data-pa="close"],.pl-b[data-pa="help"]{padding:0 6px;border-color:transparent;background:none;color:var(--muted)}
 .pl-gap{flex:1}
@@ -256,7 +250,7 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pl-group .pl-b{min-width:42px}
 .pl-group .pl-b:first-child{border-radius:9px 0 0 9px}
 .pl-group .pl-b:last-child{border-radius:0 9px 9px 0;margin-left:-1px}
-.pl-group .pl-b:hover{position:relative;z-index:1}
+@media (hover:hover){.pl-group .pl-b:hover{position:relative;z-index:1}}
 .pl-group .pl-b:disabled{opacity:1;color:#5b6177}
 .pl-b[data-pa="redo"] svg.i{transform:scaleX(-1)}
 /* the keep / mulligan choice, short messages */
@@ -275,7 +269,7 @@ body.playing #toast.show{transform:translateX(-50%)}
 /* buttons by the picked card */
 .pl-tools{width:max-content;max-width:calc(100vw - 12px);position:fixed;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:3px;border-radius:13px;border:1px solid var(--line);background:rgba(24,27,40,.97);box-shadow:0 12px 30px rgba(0,0,0,.55)}
 .pl-tools button,.pp-acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:calc(50px * var(--plz));height:calc(46px * var(--plz));padding:0 5px;border:0;border-radius:10px;background:none;color:var(--fg)}
-.pl-tools button:hover,.pp-acts button:hover{background:var(--surface-3)}
+@media (hover:hover){.pl-tools button:hover,.pp-acts button:hover{background:var(--surface-3)}}
 .pl-tools small,.pp-acts small{font-size:calc(10.5px * var(--plz));line-height:1;color:var(--muted);font-weight:600;white-space:nowrap}
 .pl-tools svg.i,.pp-acts svg.i{width:calc(19px * var(--plz));height:calc(19px * var(--plz))}
 .pl-tools .gold,.pl-tools .gold small{color:var(--gold)}
@@ -340,7 +334,7 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pp-acts{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:5px}
 .pp-acts button{background:var(--surface-2);min-width:0}
 .pp-acts small{white-space:normal!important;text-align:center}
-.pp-acts .del:hover{color:var(--danger)}
+@media (hover:hover){.pp-acts .del:hover{color:var(--danger)}}
 .pp-to{display:flex;flex-wrap:wrap;gap:6px}
 .pl-panel .btn.sm{font-size:.94em;padding:7px 11px}
 .pp-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:var(--muted)}
@@ -352,7 +346,7 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pp-list{display:grid;gap:2px}
 .pp-list+.pp-list{margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)}
 .pp-list button{display:flex;align-items:center;gap:11px;min-height:calc(41px * var(--plz));padding:0 9px;border:0;border-radius:9px;background:none;text-align:left}
-.pp-list button:hover{background:var(--surface-3)}
+@media (hover:hover){.pp-list button:hover{background:var(--surface-3)}}
 .pp-list svg.i{color:var(--muted)}
 .pp-list button svg.i:last-child:not(:first-child){margin-left:auto;width:15px;height:15px;color:var(--faint)}
 .pp-help{margin:2px 0;line-height:1.42}
@@ -369,7 +363,7 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pp-life{display:flex;align-items:center;justify-content:center;gap:5px;margin:6px 0 8px}
 .pp-life b{min-width:1.9em;text-align:center;font:700 calc(30px * var(--plz))/1 var(--display)}
 .pp-life button{flex:1 1 0;max-width:52px;height:calc(38px * var(--plz));padding:0;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);font-weight:600;font-size:.95em}
-.pp-life button:hover{border-color:var(--gold-line)}
+@media (hover:hover){.pp-life button:hover{border-color:var(--gold-line)}}
 .cn-own{display:flex;gap:6px;margin:8px 0 12px}
 .cn-own input{min-width:0;height:calc(38px * var(--plz));border-radius:9px;border:1px solid var(--line);background:var(--bg);padding:0 10px;outline:none;font-size:max(16px,1em);user-select:text;-webkit-user-select:text}
 .cn-own input:first-child{flex:1}
@@ -419,4 +413,4 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pf-f>.cw{position:absolute;inset:0;width:100%}
 /* Play next to Test hand, two by two, in the commander panel */
   .top-actions .btn{flex-basis:calc(50% - 6px)}
-#playBtn{border-color:var(--gold);background:var(--gold);color:#1b1407}#playBtn:hover{filter:brightness(1.08)}
+

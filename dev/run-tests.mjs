@@ -10,6 +10,7 @@ const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url))), S = [37
 // name: [the screens it runs on, the files it belongs to]. A new test: add its line here.
 const T = {
   sweep: [[S, D], /./],
+  feel: [[P, L, D], /css\/|js\/(app\/header|layout)/],
   views: [[S, P, F, D], /js\/(layout|app\/(header|render|deck-list))|css\/(dock|header|commander|board|responsive|interface|decks)|index\.html/],
   jump: [[P], /js\/(board|layout|stats)|css\/(board|stats|interface)/],
   "no-scroll": [[P], /js\/(board|data\/deck|app\/render)/],

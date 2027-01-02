@@ -23,7 +23,7 @@ body.edging,body.edging *{cursor:col-resize!important;user-select:none!important
 .cmd-col{display:flex;flex-direction:column;gap:6px;min-width:0;flex:0 1 auto}
 .cmd-col .acts{width:100%}
 .cmd-slot{width:118px;flex:none;aspect-ratio:63/88;border-radius:6px;overflow:hidden;position:relative;background:var(--surface-2);border:1px solid var(--line);padding:0;box-shadow:0 8px 22px rgba(0,0,0,.5);transition:transform .15s}
-.cmd-slot:hover{transform:translateY(-2px)}
+@media (hover:hover){.cmd-slot:hover{transform:translateY(-2px)}}
 .cmd-slot img{width:100%;height:100%;object-fit:cover;display:block}
 .cmd-slot.empty{border:1.5px dashed var(--gold-line);background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;text-align:center;font-size:12px;font-weight:600;box-shadow:none}
 .cmd-slot.empty .card-plus-ico{width:26px;height:35px;font-size:20px;margin:0 auto 6px}
@@ -31,9 +31,9 @@ body.edging,body.edging *{cursor:col-resize!important;user-select:none!important
 .cmd-lbl{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#f1ead5;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:14px 4px 4px;text-align:center}
 .name-row{grid-area:name;display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .name-wrap{flex:1 1 220px;min-width:0;max-width:440px;display:flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:9px;padding:0 10px 0 0;cursor:text}
-.name-wrap:hover,.name-wrap:focus-within{border:1px solid var(--gold-line);background:var(--surface)}
+.name-wrap:focus-within{border:1px solid var(--gold-line);background:var(--surface)}@media (hover:hover){.name-wrap:hover{border:1px solid var(--gold-line);background:var(--surface)}}
 .name-wrap svg{color:var(--muted)}
-.name-wrap:hover svg,.name-wrap:focus-within svg{color:var(--gold)}
+.name-wrap:focus-within svg{color:var(--gold)}@media (hover:hover){.name-wrap:hover svg{color:var(--gold)}}
 #deckName{flex:1;min-width:0;background:transparent;border:0;outline:none;padding:6px 8px;font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em}
 .top-actions{display:flex;gap:6px;align-items:center}
 .more-wrap{position:relative}
@@ -44,7 +44,6 @@ body.edging,body.edging *{cursor:col-resize!important;user-select:none!important
 .r-act[data-decks] .i{width:22px;height:22px}.r-act[data-decks] small{font-size:11px;color:var(--fg)}
 .r-act.gold small{color:inherit}
 .r-act .i{width:18px;height:18px}
-.r-act.gold{border-color:var(--gold);background:var(--gold);color:#1b1407}.r-act.gold:hover{filter:brightness(1.08)}
 .r-act .card-plus-ico{width:15px;height:20px;font-size:13px}
 /* phones held sideways: a slim rail with small icon buttons (other compact screens have the bar at the bottom: dock.css) */
 body.compact #top.mini{width:52px;padding:6px 4px;overflow-y:auto;scrollbar-width:none}
@@ -68,7 +67,7 @@ body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;heigh
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:400;min-width:170px;width:max-content;padding:4px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.55);display:grid;gap:2px}
 .menu[hidden]{display:none}
 .menu button{display:flex;gap:9px;align-items:center;text-align:left;padding:7px 10px;border-radius:7px;font-size:13.5px;border:0;background:none;color:var(--fg)}
-.menu button:hover{background:var(--surface-2)}
+@media (hover:hover){.menu button:hover{background:var(--surface-2)}}
 .menu button .i{width:15px;height:15px;flex:none}
 .menu button b{font-weight:600}
 .menu button.danger .i{color:var(--danger)}
@@ -79,7 +78,7 @@ body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;heigh
 .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .ba-chip{display:inline-flex;align-items:center;gap:3px;padding:0 2px 0 8px;border-radius:999px;background:var(--gold-soft);border:1px solid var(--gold-line);white-space:nowrap}
 .ba-chip button{border:0;background:none;color:var(--muted);padding:0 5px;font-size:14px;line-height:1}
-.ba-chip button:hover{color:var(--danger)}
+@media (hover:hover){.ba-chip button:hover{color:var(--danger)}}
 .combo-lbl .eyebrow .i{width:13px;height:13px;vertical-align:-2px;margin-right:2px}
 .combo-lbl small .i{width:12px;height:12px;vertical-align:-2px}
 .combo-lbl small{font-size:11.5px;color:var(--muted);line-height:1.35}
@@ -88,7 +87,7 @@ body.compact #top.mini .r-act,body.compact #top.mini .rail-sync{width:42px;heigh
 .mini img{width:100%;height:100%;object-fit:cover;display:block}
 .mini .x{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.78);display:grid;place-items:center;font-size:12px;line-height:1;color:#fff}
 .mini.empty{border:1.5px dashed var(--gold-line);background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;font-size:20px;font-weight:600}
-.mini.empty:hover{background:rgba(217,171,79,.24)}
+@media (hover:hover){.mini.empty:hover{background:rgba(217,171,79,.24)}}
 #total{grid-area:total;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:92px}
 #total b{font-family:var(--display);font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
 #total b span{color:var(--faint);font-size:16px}

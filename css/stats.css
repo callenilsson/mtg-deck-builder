@@ -31,7 +31,7 @@
 .viz-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
 .viz-h .eyebrow{font-size:10px;display:inline-flex;align-items:center;gap:6px}
 .info-q{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font:700 10px/1 system-ui,sans-serif;padding:0;display:inline-grid;place-items:center;letter-spacing:0;cursor:pointer}
-.info-q:hover,.info-q.on{border-color:var(--gold-line);color:var(--gold);background:var(--gold-soft)}
+.info-q.on{border-color:var(--gold-line);color:var(--gold);background:var(--gold-soft)}@media (hover:hover){.info-q:hover{border-color:var(--gold-line);color:var(--gold);background:var(--gold-soft)}}
 #infoPop{position:fixed;z-index:1200;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--gold-line);box-shadow:0 16px 40px rgba(0,0,0,.6);font-size:12px;line-height:1.5;color:var(--muted);animation:popIn .14s ease-out}
 #infoPop[hidden]{display:none}
 #infoPop b{color:var(--fg);font-weight:600}
@@ -52,7 +52,7 @@
 .viz.foldable>.viz-h{cursor:pointer;align-items:center}
 .viz-fold{margin-left:auto;flex:none;width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--faint);padding:0;border-radius:6px}
 .viz-fold .i{width:14px;height:14px;transition:transform .2s}
-.viz.foldable>.viz-h:hover .viz-fold{color:var(--gold)}
+@media (hover:hover){.viz.foldable>.viz-h:hover .viz-fold{color:var(--gold)}}
 .viz.shut>:not(.viz-h){display:none!important}
 .viz.shut .viz-fold .i{transform:rotate(-90deg)}
 .viz.shut>.viz-h{margin-bottom:0}

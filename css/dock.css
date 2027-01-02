@@ -13,7 +13,7 @@ body.dock #top.mini{display:none}
 .dk-n i{font-style:normal;color:var(--faint);font-size:11px}
 .dk-n.full b{color:var(--ok)}.dk-n.over b{color:var(--danger)}
 .seg{flex:1 0 auto;max-width:420px;display:flex;height:42px;padding:3px;gap:2px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
-.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.seg button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:36px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px;font-weight:600}
 /* in the bar: the picture above the word, like every other button there */
 #dock .seg{height:46px}#dock .seg button{flex-direction:column;gap:3px;font-size:11px;line-height:1}.seg button svg.i{width:19px;height:19px}
 .seg button.on{background:var(--gold-soft);color:var(--gold)}
@@ -62,9 +62,9 @@ body:not(.dock) #top,body:not(.dock).compact #top.mini{padding-bottom:0}
 .sizes .pm{flex:none}
 @container cmd (max-width:250px){.sizes .tl{flex-basis:auto;font-size:10px;letter-spacing:0}.sizes .tool.size{gap:5px}.sizes output{min-width:36px;font-size:12px}.sizes .tool.size input[type=range]{min-width:26px}}
 @container cmd (max-width:180px){.sizes .tl{display:none}.sizes .ui::before{content:"Aa";margin-right:auto;font:700 14px/1 var(--display);color:var(--faint)}}
-.view-seg button{flex:1 1 0;min-width:0;height:36px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.view-seg button{flex:1 1 0;min-width:0;height:36px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:13px;font-weight:600}
 .view-seg button:first-child{border-radius:10px 0 0 10px}.view-seg button:last-child{border-radius:0 10px 10px 0}.view-seg button+button{margin-left:-1px}
-.view-seg button:hover{color:var(--fg)}
+@media (hover:hover){.view-seg button:hover{color:var(--fg)}}
 .view-seg button.on{position:relative;background:#2a2620;border-color:var(--gold-line);color:var(--gold)}
 .view-seg svg.i{width:17px;height:17px}
 #top.mini .sizes{display:none}

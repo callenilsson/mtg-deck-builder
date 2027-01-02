@@ -1,0 +1,4 @@
+[{"wait":800},{"jsfile":"dev/tests/fake-scryfall.js"},
+{"pressjs":"(() => { const r = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth).getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()","held":"(() => { const b = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth), s = +getComputedStyle(b).scale; return (s > .9 && s < .98 ? 'ok' : 'FAIL') + ': pressed, it gives a little: ' + s; })()","log":"press"},
+{"wait":300},{"js":"(() => { const b = [...document.querySelectorAll('.r-act.gold')].find(e => e.offsetWidth), s = getComputedStyle(b).scale; return (s === 'none' || s === '1' ? 'ok' : 'FAIL') + ': let go, it is as before: ' + s; })()","log":"back"},
+{"jsfile":"dev/tests/feel.js","log":"feel"}]

@@ -73,4 +73,14 @@ progs.forEach(({f, ast}, i) => {
     }
   }
 });
+// 3. how buttons feel stands in one place (css/feel.css): no :active anywhere else, and every :hover only for a mouse (on a phone it would stay lit after a tap)
+for (const f of fs.readdirSync(path.join(root, "css")).filter(f => f.endsWith(".css"))){
+  const src = fs.readFileSync(path.join(root, "css", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " ")), open = []; let from = 0;
+  for (let i = 0; i < src.length; i++){
+    if (src[i] === "}"){ open.pop(); from = i + 1; } else if (src[i] === ";") from = i + 1;
+    else if (src[i] === "{"){ const sel = src.slice(from, i), line = src.slice(0, i).split("\n").length, mouse = open.some(s => /hover:\s*hover/.test(s)); open.push(sel); from = i + 1; if (/scrollbar/.test(sel) || sel.trim().startsWith("@")) continue;
+      if (/:hover/.test(sel) && !mouse){ problems++; console.log(`HOVER  css/${f}:${line} ${sel.trim().slice(0, 80)}: put it in @media (hover:hover)`); }
+      if (/:active/.test(sel) && f !== "feel.css"){ problems++; console.log(`ACTIVE css/${f}:${line} ${sel.trim().slice(0, 80)}: pressing is done in css/feel.css`); } }
+  }
+}
 console.log(problems ? problems + " possible problems" : "OK: nothing runs ahead of its file");

@@ -5,5 +5,5 @@
 .gc.has{border-color:var(--pricey-line);background:var(--pricey-soft);color:#e2d3ff}
 .gc.has b{color:#fff}
 .pill-btn{border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);border-radius:6px;padding:2px 9px;font-size:11.5px;font-weight:600}
-.pill-btn:hover{background:rgba(217,171,79,.24)}
+@media (hover:hover){.pill-btn:hover{background:rgba(217,171,79,.24)}}
 .pill-btn:disabled{border-color:transparent;background:none;color:var(--ok);cursor:default}

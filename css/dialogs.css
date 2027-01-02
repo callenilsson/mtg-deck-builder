@@ -14,7 +14,7 @@
 .pdfm.two .pr-body{display:grid;grid-template-columns:calc(376px*var(--uiz)) minmax(0,1fr);overflow:hidden}.pdfm.two :is(.pr-left,.pr-right){min-height:0;overflow-x:hidden;overflow-y:auto}.pdfm.two .pr-left{border-right:1px solid var(--line)}.pdfm.two .pdf-pages{min-height:100%}
 #prOpts{zoom:var(--uiz);padding:14px 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;overflow-wrap:break-word}#prOpts h3{margin:0 0 7px;font-family:var(--display);font-size:15.5px;font-weight:600}
 .pr-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}.pr-picks.three{grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr))}
-.pr-pick{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:48px;padding:6px 8px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface-2);color:var(--fg);text-align:left;transition:border-color .15s,background .15s,transform .1s}.pr-pick:active{transform:scale(.98)}.pr-pick:disabled{opacity:.55}.pr-picks.three .pr-pick{flex-direction:column;gap:2px;padding:7px 4px 8px;text-align:center}
+.pr-pick{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:48px;padding:6px 8px;border:1px solid var(--line-soft);border-radius:12px;background:var(--surface-2);color:var(--fg);text-align:left}.pr-pick:disabled{opacity:.55}.pr-picks.three .pr-pick{flex-direction:column;gap:2px;padding:7px 4px 8px;text-align:center}
 .pr-pick svg{flex:none;width:40px;height:33px;fill:none;stroke:var(--muted);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.pr-pick span{min-width:0}.pr-pick b{display:block;font-size:13.5px;line-height:1.25;font-weight:600}.pr-pick small{display:block;font-size:11.5px;line-height:1.3;color:var(--muted)}
 .pr-pick.on{border-color:var(--gold-line);background:linear-gradient(var(--gold-soft),var(--gold-soft)),var(--surface-2)}.pr-pick.on b{color:var(--gold)}.pr-pick.on svg{stroke:var(--gold)}@media (hover:hover){.pr-pick:hover:not(:disabled){border-color:var(--gold-line)}}
 .pr-note{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}.pr-note b{color:var(--fg);font-weight:600}
@@ -50,7 +50,7 @@
 @keyframes noteIn{from{opacity:0;transform:translateY(8px)}}
 .sn-in{zoom:var(--uiz);display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:3px 10px;padding:11px 12px 12px;font-size:13px;line-height:1.4}
 .sn-in .sync-i{width:22px;height:22px;margin-top:-1px}.sn-in b{display:block;font-size:14px;font-weight:600;color:var(--fg)}.sn-in p{margin:2px 0 0;color:var(--muted)}
-.sn-x{align-self:start;width:32px;height:32px;margin:-7px -7px 0 0;padding:0;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--muted)}.sn-x .i{width:15px;height:15px}.sn-x:hover{color:var(--fg)}
+.sn-x{align-self:start;width:32px;height:32px;margin:-7px -7px 0 0;padding:0;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--muted)}.sn-x .i{width:15px;height:15px}@media (hover:hover){.sn-x:hover{color:var(--fg)}}
 .sn-in .btn{grid-column:2/-1;justify-self:start;min-height:34px;margin-top:7px;padding:0 16px}
 /* the tip that points at the cloud */
 .sn-tip{position:absolute;width:12px;height:12px;background:inherit;border:solid var(--gold-line);border-width:0 1px 1px 0;transform:rotate(45deg)}
