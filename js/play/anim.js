@@ -134,7 +134,7 @@ const plCmdSpot = kind => [$(`#cmds [data-cmd="${kind}"]`), ...(kind === "comman
 /* At most so many cards fly: a whole deck. */
 const plCap = () => 110;
 /* Cards that aren't in view travel in bundles: so many bundles at most, whatever the deck. */
-const PL_BUNDLES = 34, plBundles = (list, most = PL_BUNDLES) => { const k = Math.max(1, Math.ceil(list.length / most)), out = []; for (let i = 0; i < list.length; i += k) out.push({...list[i], n: Math.min(k, list.length - i)}); return out; };
+const PL_BUNDLES = 20, plBundles = (list, most = PL_BUNDLES) => { const k = Math.max(1, Math.ceil(list.length / most)), out = []; for (let i = 0; i < list.length; i += k) out.push({...list[i], n: Math.min(k, list.length - i)}); return out; };
 /* Opening: the cards fly from the board; resolves when the library lies in its place. tiles: where they lie (measured before anything changed: that is quick). */
 function plOpenFlight(tiles = plBoardTiles()){
   // every card flies (the owner's wish), also what is half under a heading or not in view: that comes in from beyond the edge
@@ -143,7 +143,7 @@ function plOpenFlight(tiles = plBoardTiles()){
   // cards of folded types, or of a deck that is hidden
   const more = [...PL.cards.values()].filter(k => k.uid && !k.cmd && !seen.has(k.uid)).slice(0, cap - src.length); for (const _ of more) away.push({x: door.x(), y: door.y, w, s: door.s, o: door.s < 1 ? 0 : 1, rz: plRnd(-10, 10)});
   const at = {x: PG.ox + PG.W / 2, y: PG.oy + PG.bf.y + PG.bf.h * .52}, pileW = Math.min(Math.max(PG.bw * 1.35, PG.hw), PG.bf.h * .5), shell = plShell(true), fliers = [...here, ...plBundles(plMix(away))];
-  const cmd = plCmdFlight(), done = plGather(fliers, {at, lib, pileW, f: .78, also: shell, span: Math.max(260, Math.min(820, fliers.length * 17))});
+  const cmd = plCmdFlight(), done = plGather(fliers, {at, lib, pileW, f: .6, also: shell, span: Math.max(180, Math.min(380, fliers.length * 14))});
   plClearSpots([plSpots(here.map(t => t.uid)), ...cmd]);
   return done;
 }
@@ -152,7 +152,7 @@ function plCmdFlight(){
   const left = [];
   for (const id of PL.z.cz){
     const k = plC(id), from = plCmdSpot(k.uid), el = PLE.get(id); if (!from || !el) continue;
-    const r = from.getBoundingClientRect(), w = Math.min(r.width, 260), layer = plLayer(), f = plFlier(layer, w, plImg(k)), to = el._t, slot = from.matches("#cmds [data-cmd]"), ms = 620;
+    const r = from.getBoundingClientRect(), w = Math.min(r.width, 260), layer = plLayer(), f = plFlier(layer, w, plImg(k)), to = el._t, slot = from.matches("#cmds [data-cmd]"), ms = 500;
     const a = {x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / w}, b = {x: PG.ox + to.x, y: PG.oy + to.y, ry: 360, s: PG.pw / w}, steps = plArc(a, b, 0, ms, {side: 1, rx: 10, rz: -7}, 110, w);
     if (slot) left.push(`#cmds [data-cmd="${k.uid}"]`); else steps.forEach((s, i) => { s[1].o = Math.min(1, i / 3); });          // (from its small picture in the bar: it appears out of it)
     el.style.visibility = "hidden"; const an = plRun(f, steps, ms);
@@ -169,7 +169,7 @@ function plReturnFlight(){
   const pose = k => { const el = PLE.get(k.id); if (!el || !el._t) return null; const p = plSeen(el), h = p.w * 44 / 63, y = p.y - PG.oy;
     p.el = el; p.part = !p.down && plZoneOf(k.id) === "bf" && (y - h < f.y - 4 || y + h > f.y + f.h + 4); p.tap = k.tap && plZoneOf(k.id) === "bf"; return p; };          // part: partly under the bar or the hand (its copy then comes in softly, as it would lie over them)
   for (const k of PL.cards.values()) if (k.uid && !k.tok && !k.p){ if (!byUid.has(k.uid)) byUid.set(k.uid, []); byUid.get(k.uid).push({k, p: pose(k)}); }
-  const FLY = 450, spread = 140, total = FLY + spread, list = tiles.slice(0, cap), used = new Set(), empty = [], go = [];
+  const FLY = 360, spread = 90, total = FLY + spread, list = tiles.slice(0, cap), used = new Set(), empty = [], go = [];
   const add = (w, k, tile, p, b, d, out) => go.push({w, k, tile, p, b, d, out, z: p.z || 0});
   for (const t of list){
     const opts = byUid.get(t.uid); if (!opts) continue;                    // added to the deck meanwhile: it lies there already
@@ -198,7 +198,7 @@ function plReturnFlight(){
     steps.push([total, {...b, o: out ? 0 : 1}]); anims.push(plRun(el, steps, total)); if (p.el && !p.part) p.el.style.visibility = "hidden";
     else if (p.part){ p.el._part = true; const c = el.firstChild.firstChild; if (c) anims.push(c.animate([{opacity: 0}, {opacity: 1}], {duration: 90, fill: "both"})); }          // (the one on the table goes when its copy is there)
   };
-  const fromLib = go.filter(g => g.p.lib), away = plMix(fromLib.filter(g => g.out || g.tile && g.tile.out)), home = plMix(fromLib.filter(g => !away.includes(g))), bundles = plBundles(away, 22), span = Math.max(150, Math.min(340, (home.length + bundles.length) * 11)), jobs = [];
+  const fromLib = go.filter(g => g.p.lib), away = plMix(fromLib.filter(g => g.out || g.tile && g.tile.out)), home = plMix(fromLib.filter(g => !away.includes(g))), bundles = plBundles(away, 14), span = Math.max(100, Math.min(210, (home.length + bundles.length) * 9)), jobs = [];
   if (fromLib.length){ const pile = plBundle(layer, PG.pw); pile.style.transform = plT({x: PG.ox + libAt.x, y: PG.oy + libAt.y}); jobs.push({t: span, run: ms => { anims.push(pile.animate([{opacity: 1}, {opacity: 0}], {duration: 110, delay: ms, fill: "forwards"})); }}); }          // (the library stays until its last card has left)
   go.filter(g => !g.p.lib).sort((x, y) => x.z - y.z).forEach(g => show(g));
   home.forEach((g, i) => jobs.push({t: span * i / home.length, run: ms => show({...g, d: ms})}));
@@ -237,7 +237,7 @@ function plStaged(kind, change){
   if (src.length > plCap()) src.length = plCap();
   if (kind === "restart") $("#play").classList.add("nolib");
   for (const id of PL.z.hand.concat(PL.z.lib)) PLAT.set(id, "lib");
-  plGather(src, {at, lib, pileW, f: kind === "mull" ? .62 : .74, tumble: kind === "mull" ? 0 : 1}).then(plDeal);
+  plGather(src, {at, lib, pileW, f: kind === "mull" ? .55 : .6, tumble: kind === "mull" ? 0 : 1}).then(plDeal);
 }
 /* Deals the opening hand out of the library. */
 function plDeal(){
