@@ -48,12 +48,18 @@
 #installBar .btn{flex:none}
 #installBar .icon-btn{flex:none;width:32px;height:32px;font-size:20px;color:var(--muted)}
 /* not saved: Google sign-in ran out */
-.save-bar{position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--dockH,0px));transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--gold-line);box-shadow:0 14px 34px rgba(0,0,0,.6);font-size:13.5px;color:var(--muted);line-height:1.4;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
-.save-bar b{color:var(--fg)}
-.save-bar.k-bad{border-color:rgba(239,90,95,.6);background:linear-gradient(var(--danger-soft),var(--danger-soft)),var(--surface)}
-.save-bar.k-bad b{color:var(--danger)}
-.save-bar .btn{flex:none;justify-content:center}
-@media (max-width:560px){.save-bar{flex-direction:column;align-items:stretch;text-align:center}}
+.sync-note{position:fixed;z-index:45;left:0;top:0;width:max-content;max-width:min(calc(292px*var(--uiz)),calc(100vw - 20px));border-radius:13px;background:var(--surface-3);border:1px solid var(--gold-line);box-shadow:0 12px 30px rgba(0,0,0,.55);animation:noteIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes noteIn{from{opacity:0;transform:translateY(8px)}}
+.sn-in{zoom:var(--uiz);display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:3px 10px;padding:11px 12px 12px;font-size:13px;line-height:1.4}
+.sn-in .sync-i{width:22px;height:22px;margin-top:-1px}.sn-in b{display:block;font-size:14px;font-weight:600;color:var(--fg)}.sn-in p{margin:2px 0 0;color:var(--muted)}
+.sn-x{align-self:start;width:32px;height:32px;margin:-7px -7px 0 0;padding:0;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--muted)}.sn-x .i{width:15px;height:15px}.sn-x:hover{color:var(--fg)}
+.sn-in .btn{grid-column:2/-1;justify-self:start;min-height:34px;margin-top:7px;padding:0 16px}
+/* the tip that points at the cloud */
+.sn-tip{position:absolute;width:12px;height:12px;background:inherit;border:solid var(--gold-line);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.sync-note[data-tip=down] .sn-tip{left:calc(var(--tx) - 6px);bottom:-7px}.sync-note[data-tip=up] .sn-tip{left:calc(var(--tx) - 6px);top:-7px;transform:rotate(225deg)}.sync-note[data-tip=left] .sn-tip{top:calc(var(--ty) - 6px);left:-7px;transform:rotate(135deg)}.sync-note[data-tip=none] .sn-tip{display:none}
+/* nothing can be kept: above everything */
+.sync-note.bad{z-index:600;border-color:rgba(239,90,95,.6);background:linear-gradient(var(--danger-soft),var(--danger-soft)),var(--surface-3)}.sync-note.bad .sn-tip{border-color:rgba(239,90,95,.6);background:#3b262e}.sync-note.bad b{color:var(--danger)}
+body:has(#syncPop) .sync-note{visibility:hidden}
 /* what an Android phone prints (pdf.js, sheetsHTML): only these sheets, in real millimeters; never on the screen */
 #prSheets{display:none}
 @media print{

@@ -77,27 +77,38 @@ function noEntry(why){
 }
 function closeAllViews(){ ["#addScrim", "#pdfScrim", "#confirmScrim", "#decksScrim"].forEach(s => { if (!$(s).hidden) $(s).hidden = true; }); if (V) closeDetail(true, {anim: false}); }
 function agoText(t){ const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; }
-/* Signed out (Google's sign-in ran out) while there are changes the library doesn't have: say so clearly, one tap fixes it. */
-/* The bar at the bottom: whenever saving needs you (signed out, a problem that won't fix itself, view only, nothing could
-   be kept), or changes have been waiting for more than 2 minutes. Gone by itself once everything is saved. */
-function renderSaveBar(){
-  if (!driveUsable()) return;
-  const s = syncState(), now = Date.now();
-  if (s.k === "wait" || s.k === "bad"){ if (!DS.waitSince) DS.waitSince = now; } else DS.waitSince = 0;
-  const mins = DS.waitSince ? Math.floor((now - DS.waitSince) / 60000) : 0;
-  let msg = "", btn = "", act = "";
-  if (s.k === "bad"){ msg = `<b>${esc(s.t)}.</b> ${esc(s.why || "Your changes couldn't be kept on this device. Don't close this page.")}`; btn = DS.token ? "Try again" : "Sign in"; act = DS.token ? "sync" : "signin"; }
-  else if (s.k === "wait" && !DS.token){ msg = "<b>Not in Google Drive yet.</b> Google sign-in ran out. Your changes are kept safe on this device until you sign in."; btn = "Sign in to upload"; act = "signin"; }
-  else if (s.k === "wait" && mins >= 2){ msg = `<b>Not in Google Drive for ${mins} min.</b> ${navigator.onLine ? "Google Drive isn't answering" : "No internet"}; your changes are safe on this device and upload by themselves.`; btn = "Try now"; act = "sync"; }
-  let bar = $("#saveBar");
-  if (!msg){ if (bar) bar.remove(); return; }
-  if (!bar){ bar = document.createElement("div"); bar.id = "saveBar"; bar.setAttribute("role", "alert"); document.body.appendChild(bar); }
-  bar.className = `save-bar k-${s.k}`;
-  const html = `<span>${msg}</span><button class="btn sm ${s.k === "bad" ? "" : "primary"}" data-spact="${act}">${btn}</button>`;
-  if (bar.innerHTML !== html) bar.innerHTML = html;
+/* The note at the cloud (the owner's wish: small, in the corner, at the icon it is about): only when the app needs you. Signed out and it couldn't be renewed by itself (silently, nor with your last tap), a problem that won't fix itself,
+   view only, nothing could be kept, or changes that have been waiting for more than 2 minutes. Gone by itself once that is over; × puts it away until the next time (the cloud stays gold).
+   It lies under every window and under the Play table, so it never covers what you are doing; only "can't be kept" is above everything. */
+function syncNote(){
+  const s = syncState(), now = Date.now(); if (s.k === "wait" || s.k === "bad"){ if (!DS.waitSince) DS.waitSince = now; } else DS.waitSince = 0;
+  const mins = DS.waitSince ? Math.floor((now - DS.waitSince) / 60000) : 0; if (DS.token || !DS.loaded) DS.outAt = 0; else if (!DS.outAt) DS.outAt = now;
+  if (s.k === "bad") return {id: "bad" + s.t, bad: true, t: s.t, p: s.why || "Your changes couldn’t be kept on this device. Don’t close this page.", btn: DS.token ? "Try again" : "Sign in", act: DS.token ? "sync" : "signin"};
+  if (s.k !== "wait") return null;
+  if (!DS.token && navigator.onLine){
+    if (silentP || tokWait || DS.resuming || canSilent() || !(s.waiting || now < renewNo || now - DS.outAt > 20e3)) return null;          // (first what works by itself)
+    return {id: "out", t: "You’re signed out", p: s.waiting ? "Your changes are safe on this device. They upload when you sign in." : "Sign in to save changes and see the latest decks.", btn: "Sign in", act: "signin"};
+  }
+  return mins >= 2 && s.waiting ? {id: "slow", t: `Not in Google Drive for ${mins} min`, p: `${navigator.onLine ? "Google Drive isn’t answering." : "No internet."} Your changes are safe on this device and upload by themselves.`, btn: "Try now", act: "sync"} : null;
 }
+function renderSaveBar(){
+  if (!driveUsable()) return; const n = syncNote(); let bar = $("#saveBar"); if (!n || DS.noteOff !== n.id) DS.noteOff = "";
+  if (!n || DS.noteOff){ if (bar) bar.remove(); return; }
+  if (!bar){ bar = document.createElement("div"); bar.id = "saveBar"; bar.setAttribute("role", "alert"); document.body.appendChild(bar); }
+  bar.className = `sync-note ${n.bad ? "bad" : ""}`;
+  setHTML(bar, `<div class="sn-in">${syncIcon(n.bad ? "bad" : "wait")}<div><b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>${n.bad ? "" : `<button class="sn-x" data-noteoff title="Close" aria-label="Close">${I.close}</button>`}<button class="btn sm primary" data-spact="${n.act}">${n.btn}</button></div><i class="sn-tip"></i>`);
+  placeNote();
+}
+/* At the cloud you see: above it in the bar at the bottom, beside it in the rail, below it at the top. The smallest phones have no room for the cloud in their bar: then simply in the corner, without the tip. */
+function placeNote(){
+  const n = $("#saveBar"); if (!n) return; const at = document.body.classList.contains("playing") ? null : ["#rail", "#dock", "#welcomeBar"].map(h => [h, syncSpot(h)]).find(([, e]) => e && e.getBoundingClientRect().width), r = at && at[1].getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight, in_ = (a, v, z) => Math.max(a, Math.min(z, v));
+  const side = !at ? "none" : at[0] === "#rail" ? "left" : r.top > innerHeight / 2 ? "down" : "up", dock = $("#dock").getBoundingClientRect(), low = (dock.height && !document.body.classList.contains("playing") ? dock.top : innerHeight) - 10; n.dataset.tip = side;
+  const x = side === "left" ? r.right + 10 : side === "none" ? innerWidth - w - 10 : in_(10, r.left + r.width / 2 - w + 34, innerWidth - w - 10), y = document.body.classList.contains("playing") ? 64 : side === "left" ? in_(10, r.top + r.height / 2 - 26, innerHeight - h - 10) : side === "up" ? r.bottom + 10 : low - h;
+  n.style.left = Math.round(x) + "px"; n.style.top = Math.round(y) + "px"; if (r){ n.style.setProperty("--tx", Math.round(r.left + r.width / 2 - x) + "px"); n.style.setProperty("--ty", Math.round(r.top + r.height / 2 - y) + "px"); }
+}
+addEventListener("resize", placeNote); new ResizeObserver(placeNote).observe($("#dock"));
 function renderDrive(){
-  renderSaveBar(); renderSyncUI();
+  renderSyncUI(); renderSaveBar();
   renderProfile();
   if (gated() && !$("#welcome").hidden) renderGate();
 }
@@ -105,7 +116,7 @@ setInterval(() => { if (DS.status === "ok" && DS.file) renderDrive(); }, 30000);
 // renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
 // (never from a text box: on a phone Google's window covers the app for a moment, and what you were typing would be interrupted)
 const typingIn = e => !!(e.target && e.target.closest && e.target.closest("input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select,.search"));
-const signBtn = e => !!(e.target && e.target.closest && e.target.closest('#gateSignIn,#gateOut,[data-spact]'));          // (these do it themselves)
+const signBtn = e => !!(e.target && e.target.closest && e.target.closest('#gateSignIn,#gateOut,[data-spact],#saveBar'));          // (these do it themselves)
 addEventListener("click", e => { if (!typingIn(e) && !signBtn(e)) renewSoon(); }, true);
 addEventListener("keydown", e => { if (!typingIn(e) && !signBtn(e)) renewSoon(); }, true);
 setInterval(renewCheck, 60e3); ["online", "signlost"].forEach(n => addEventListener(n, renewCheck)); document.addEventListener("visibilitychange", renewCheck);
@@ -120,7 +131,7 @@ function syncState(){
   if (waiting && stuck && DS.outboxErr) return {k: "bad", t: "Not saved", waiting};
   if (DS.token && DS.file && DS.status === "error" && DS.fatal) return {k: "bad", t: "Can't save to Drive", waiting, why: DS.fatal};
   if (DS.token && DS.file && !DS.canEdit && waiting) return {k: "bad", t: "View only", waiting, why: "You have view-only access to this library, so your changes can't be saved to it. Ask its owner for Editor access."};
-  if (!DS.token) return DS.file && DS.canEdit && waiting ? {k: "wait", t: "Waiting to upload", waiting} : {k: "off", t: DS.file ? "Signed out" : "Not signed in"};
+  if (!DS.token) return DS.file && DS.canEdit && waiting ? {k: "wait", t: "Waiting to upload", waiting} : DS.loaded && DS.hint ? {k: "wait", t: "Signed out", waiting} : {k: "off", t: DS.file ? "Signed out" : "Not signed in"};
   if (!DS.file) return {k: "off", t: "No library open"};
   if (DS.status === "error") return waiting ? {k: "wait", t: navigator.onLine ? "Waiting to upload" : "Offline", waiting} : {k: "wait", t: navigator.onLine ? "Can't reach Drive" : "Offline", waiting};
   if (DS.status === "pending" || (DS.canEdit && waiting) || (DS.status === "syncing" && !DS.loaded)) return {k: "busy", t: "Saving…", waiting};
@@ -140,7 +151,7 @@ function syncPopHTML(){
   const what = {
     ok: DS.canEdit ? "What you see here is exactly what's in the library file in Google Drive." : "You see the latest version of the library. You can look but not change it.",
     busy: "Your latest changes are on the way to Google Drive.",
-    wait: !DS.token ? "Google sign-in ran out. Your changes are kept safe on this device and upload as soon as you sign in."
+    wait: !DS.token ? (s.waiting ? "Google sign-in ran out. Your changes are kept safe on this device and upload as soon as you sign in." : "Google sign-in ran out. Sign in to save changes and see the latest decks.")
       : !navigator.onLine ? "No internet. Your changes are kept safe on this device and upload by themselves when you're back online."
       : `Google Drive didn't answer (${esc(DS.msg || "error")}). Your changes are kept safe on this device; it tries again every few seconds.`,
     bad: s.why ? `${esc(s.why)}${s.waiting ? " Your changes are kept safe on this device meanwhile." : ""}` : "Your changes are only on this page and couldn't be kept on this device either. Don't close or refresh it: sign in or reconnect to save them.",
@@ -198,6 +209,7 @@ function renderSyncUI(){
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-syncpop]");
   if (t){ e.stopPropagation(); if ($("#syncPop") && (syncAnchor === t || syncSpot(syncHost) === t)) closeSyncPop(); else openSyncPop(t); return; }
+  if (e.target.closest("[data-noteoff]")){ const n = syncNote(); DS.noteOff = n ? n.id : ""; renderSaveBar(); return; }
   const a = e.target.closest("[data-spact]");
   if (a){
     const k = a.dataset.spact;

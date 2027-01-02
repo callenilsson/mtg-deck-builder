@@ -187,8 +187,8 @@ body.is-dragging .panel-scroll{touch-action:none}
 .panel.two .ph-tools{flex:1 1 100%;min-width:0;order:9;height:var(--ph-tools);align-items:flex-start;margin-left:0}
 .panel.two .ph-tools .pt-filter{max-width:none}
 /* Add cards, always in sight at the top of each side */
-.ph-add{flex:none;margin-left:auto;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 7px;border-radius:9px;border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);font-size:12.5px;font-weight:600;white-space:nowrap}
-.ph-add:hover{background:rgba(217,171,79,.24)}.ph-add .card-plus-ico{width:13px;height:17px;font-size:12px;border-width:1.5px;border-radius:2.5px}
+.ph-add{flex:none;margin-left:auto;height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 7px;border-radius:9px;border:1px solid var(--gold);background:var(--gold);color:#1b1407;font-size:12.5px;font-weight:600;white-space:nowrap}
+.ph-add:hover{filter:brightness(1.08)}.ph-add .card-plus-ico{width:13px;height:17px;font-size:12px;border-width:1.5px;border-radius:2.5px}
 .pa-s,.panel:is(.n1,.two) .pa-l{display:none}.panel:is(.n1,.two):not(.n3) .pa-s{display:inline}
 .panel.two .ph-row>h2{flex:1 1 0;min-width:0;overflow:hidden}.panel.two .ph-meta{flex:0 1 auto}.panel.n3 .ph-add{padding:0 8px}
 .pt-filter{flex:1 1 auto;min-width:auto;height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--faint);cursor:text}

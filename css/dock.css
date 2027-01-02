@@ -23,7 +23,7 @@ body.dock #top.mini{display:none}
 #dock .r-act{width:52px}
 #dock .r-act small{font-size:9px}
 /* Play: the one thing to do with a deck, a little larger and gold like + Add (the owner's wish) */
-#dock .r-act.gold{height:46px}#dock .r-act.gold .i{width:22px;height:22px}#dock .r-act.gold small{font-size:11px}
+#dock .r-act.gold{height:46px}#dock .r-act.gold .i{width:22px;height:22px}#dock .r-act.gold small{font-size:11px;font-weight:700;color:inherit}
 #dock .r-act .card-plus-ico{width:14px;height:18px;font-size:12px}
 #dock .rail-sync:not(.k-wait,.k-bad){border-color:transparent;background:none;width:32px}
 /* everyone's decks: the biggest button of the bar (the owner's wish) */

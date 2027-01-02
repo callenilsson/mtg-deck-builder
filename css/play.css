@@ -419,4 +419,4 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .pf-f>.cw{position:absolute;inset:0;width:100%}
 /* Play next to Test hand, two by two, in the commander panel */
   .top-actions .btn{flex-basis:calc(50% - 6px)}
-#playBtn{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
+#playBtn{border-color:var(--gold);background:var(--gold);color:#1b1407}#playBtn:hover{filter:brightness(1.08)}

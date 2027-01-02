@@ -73,7 +73,7 @@ Plus every **Interface size 40–200%** (both sizes are set at the foot of the o
 - A number of cards in the deck always counts the commander (`inDeckCount`), in the deck's heading too (the owner saw 99 and 100 side by side).
 - What goes where: the bar at the bottom = the whole deck and what you see; a side's heading = only that side's own search, order and filter. Both headings are always equally tall.
 - The Pool / Both / Deck switch and Mine / Both / Theirs in Play have the same pictures (`VIEW_ICO`, layout/view.js; the owner's wish); in the dock they stand above the words, like every button there.
-- Play is the one gold button among the tools (`.r-act.gold`, like + Add; the owner's wish: it should stick out).
+- Play (`.r-act.gold`, the only one among the tools) and + Add (`.ph-add`) are solid gold (the owner's wish: they should stick out).
 - The dock from the left: which deck (Decks), this deck (commander), what you see (Pool / Both / Deck); tools on the right (the owner's order).
 - Elements zoomed by `--uiz` (interface-size.css) inside unzoomed containers: margins that must match
   unzoomed padding are divided by `var(--uiz)`.
@@ -265,7 +265,8 @@ npx playwright install chromium       # (or set CHROME=/path/to/chrome)
 - Nothing stops you from having a card twice: basics (`canMulti`) count up per artwork, any other artwork or card gets its own tile.
   Cards you have stay visible in Add cards, darkened with a check, and + Deck / + Pool become ✓ Deck (× 2) where you have it (`addWord`; still a button: it adds another) ("Hide cards I have" leaves them out).
 - Staying signed in by itself (the owner's wish; drive/auth.js): Google gives an app without a server one hour at a time. `silentSign` asks for the next one in a hidden frame 12 minutes before, on coming back and at the start (`google.html` is where Google answers; that address must be an "Authorized redirect URI" of the client in Google Cloud, which only the owner can add);
-  `signTrip` = the whole page goes there and back, at the start, where frames aren't allowed (Safari); else the next tap anywhere (`renewSoon`). Never after signing out yourself, never for another account (`signOn`). Test: dev/tests/sign.json.
+  `signTrip` = the whole page goes there and back, at the start, where frames aren't allowed (Safari); else the next tap anywhere (`renewSoon`). Never after signing out yourself, never for another account (`signOn`).
+  Only when none of that works: a small note at the cloud (`syncNote`, `placeNote` in drive/panel.js; the owner's wish: no popup in the way, in the corner, at the icon it is about) with one button; under every window and the Play table, × puts it away. Test: dev/tests/sign.json.
 - Access is managed only through Drive sharing, and the app is only for the owner's friends: it works with the owner's one library (`LIBRARY.id`, drive/auth.js: the file's id in Drive, the same after renaming, moving and saving; only a new file needs a new id here), nobody can make
   or use a library of their own, and only people who are Editor get in (`noEntry`, `DS.deny`: view-only and not shared stay at the door). Test: dev/tests/entry.json.
 - No backups; git is the history. Never commit real decks of other people or any secrets.
