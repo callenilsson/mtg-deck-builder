@@ -48,7 +48,7 @@ const PR_ICO = {
   fold: '<svg viewBox="0 0 48 40"><rect x="7" y="6" width="34" height="24" rx="2.500"/><path d="M10.500 9.500h10v8h-10zM10.500 22h10"/><ellipse cx="32.500" cy="18" rx="5" ry="8"/><path d="M24 3v30" stroke-dasharray="2.500 2.500"/><path d="M33 34c-4 3.500-11 3.500-15 0"/></svg>'};
 const prPick = (kind, k, on, name, t) => `<button class="pr-pick ${on ? "on" : ""}" data-pr="${kind}:${k}" aria-pressed="${on}">${PR_ICO[k]}<span><b>${name}</b>${t ? `<small>${t}</small>` : ""}</span></button>`;
 /* Which back: Magic's, or your own (made in the card view like any artwork). */
-const backRowHTML = d => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt=""><div><b>${own ? "Your own back" : "Magic’s own back"}</b>${roDeck(d) ? `<small>Only ${esc(ownerName(d))} can change it.</small>` : `<button class="btn ed-make" data-prback>${I.sparkle}${own ? "Change it" : "Make your own back"}</button>`}</div></div>`; };
+const backRowHTML = d => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt="${own ? "Your own back" : "Magic’s own back"}">${roDeck(d) ? `<small>Only ${esc(ownerName(d))} can change the back.</small>` : `<button class="btn ed-make" data-prback>${I.sparkle}${own ? "Change your own back" : "Make your own back"}</button>`}</div>`; };
 /* What comes out, right under the title: always in sight, and it changes along with every choice. */
 function printSumHTML(d, P){
   const n = inDeckCount(d), nt = sumQ((d.tokens || []).filter(k => tokZone(k) === "deck")), extra = P.faces.filter(f => f.other).length;
