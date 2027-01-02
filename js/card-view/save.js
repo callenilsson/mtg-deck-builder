@@ -102,15 +102,16 @@ async function commitView(v){
     const before = [orig.custom && orig.custom.key, ...custList(orig).flatMap(c => [c.key, c.artKey])].filter(Boolean);
     if (v.kind === "commander") d.commander = card;
     else if (v.kind === "partner") d.partner = card;
+    else if (v.kind === "back"){ if (custs.length) d.cardBack = card; else delete d.cardBack; }
     else if (v.kind === "token"){ const k = (d.tokens || []).find(x => x.uid === v.uid); if (!k) return; k.card = card; }
     else { const it = findCard(v.uid); if (!it) return; it.card = card; }
     // the view now continues from what was saved
     for (const c of custs){ const s = v.custs.find(x => x.cid === c.cid); if (s){ s.custKey = c.key; s.userKey = c.artKey; s.changed = false; s.lent = null; s.legacy = !!c.legacy; s.legacyKey = c.legacy ? c.key : null; } }
     if (v.cid){ const s = v.custs.find(x => x.cid === v.cid); if (s){ v.custKey = s.custKey; v.userKey = s.userKey; v.legacy = s.legacy; v.legacyKey = s.legacyKey; } }
     setTimeout(() => { const used = usedImageKeys(); for (const k of before) if (!used.has(k)){ IMG.delete(k); idb.del(k); } }, 0);
-    touch(d); renderAll(); refreshPrices(d);
+    touch(d); renderAll(); refreshPrices(d); if (!$("#pdfScrim").hidden) prDraw();
     if (AS && v.drop) for (const id of v.drop.splice(0)){ const a = verOf(AS, id); if (a) artDrop(AS, a); }
-    if (V === keepV) renderFlow(); toast(card.custom ? "Saved. Your artwork is on the card" : "Saved. The official card is used");
+    if (V === keepV) renderFlow(); toast(v.kind === "back" ? card.custom ? "Saved. This is the back of every card in this deck now" : "Saved. Magic’s own back is used" : card.custom ? "Saved. Your artwork is on the card" : "Saved. The official card is used");
   } finally { if (V === v) V = keepV; }
 }
 /* ---------- leaving the page for a moment (the login at OpenRouter) ----------

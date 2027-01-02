@@ -17,7 +17,7 @@ function isDirty(){
 /* Editing an official printing starts a new version of it, shown as its own card next to it. */
 function newCustFrom(base, copy, how = true){
   const s = copy ? {...copy, cid: uid(), pan: {...copy.pan}, box: [...copy.box], custKey: null, changed: true, lent: null, draft: null, chat: null, near: false, of: copy.of || null}
-                 : {cid: uid(), name: "", pt: "", userKey: null, user: null, mode: "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
+                 : {cid: uid(), name: "", pt: "", userKey: null, user: null, mode: isBack(base) ? "whole" : "frame", zoom: 1, pan: {x: 0, y: 0}, box: [...frameOf(base).box], custBase: base, legacy: false, legacyKey: null, custKey: null, snap: "", changed: true};
   const near = copy ? 0 : V.custs.findIndex(x => !x.near && x.custBase.id === base.id), at = copy ? V.custs.findIndex(x => x.cid === copy.cid) + 1 : near < 0 ? V.custs.length : near;          // right beside the one it came from
   V.custs.splice(at, 0, s);
   V.selKey = "c:" + s.cid;
@@ -37,7 +37,7 @@ async function useUserPicture(url, mode){
   pickClose(false);
   try {
     const im = await loadImage(url);
-    ensureCust(); if (mode) V.mode = mode;
+    ensureCust(); if (mode && !isBack(V.card)) V.mode = mode;
     V.user = im; V.userKey = null; V.baked = null; if (slotOf(V.cid)) slotOf(V.cid).like = null; if (V.mode === "full" && !V.look) V.look = lookStart(); V.zoom = 1; V.pan = {x: 0, y: 0};
     // a picture now lives on its own, so an older customization's finished image is no longer needed as the base
     if (V.legacy){ V.legacy = false; V.base = null; V.baseFor = null; }

@@ -41,7 +41,7 @@ async function picJpeg(url){
 }
 function deckImageKeys(d){
   const keys = new Set();
-  for (const k of [d.commander, d.partner, ...(d.cards || []).map(c => c.card), ...(d.tokens || []).map(c => c.card)]){
+  for (const k of [d.commander, d.partner, d.cardBack, ...(d.cards || []).map(c => c.card), ...(d.tokens || []).map(c => c.card)]){
     if (!k) continue;
     if (k.custom) keys.add(k.custom.key);
     for (const c of custList(k)){ if (c.key) keys.add(c.key); if (c.artKey) keys.add(c.artKey); }
@@ -63,5 +63,5 @@ function loadImage(src){
 }
 async function corsImage(url){
   if (url.startsWith("data:")) return loadImage(url);
-  return loadImage(URL.createObjectURL(await picFetch(url)));
+  try { return await loadImage(URL.createObjectURL(await picFetch(url))); } catch (e){ if (url === PL_BACK_PIC) return loadImage(ownBack()); throw e; }
 }

@@ -40,7 +40,7 @@ async function custPut(x){
   const lent = same && v.custs.find(s => s.lent === x.key); if (lent){ v.selKey = "c:" + lent.cid; renderFlow(); renderDetailParts(); }
   else {
     const s = slotFrom(custCopy(x), x.c), base = v.custBase || v.card; if (s.legacy && !same){ toast("That one was made before pictures were kept, so it can’t be used on another card"); return; }
-    if (!same){ Object.assign(s, {name: "", pt: "", custBase: base, box: [...frameOf(base).box], baked: null, zoom: 1, pan: {x: 0, y: 0}}); if (s.look) delete s.look.t; } stashCust(); newCustFrom(null, s);
+    if (!same){ Object.assign(s, {name: "", pt: "", custBase: base, box: [...frameOf(base).box], baked: null, zoom: 1, pan: {x: 0, y: 0}}); if (s.look) delete s.look.t; if (isBack(base)){ s.mode = "whole"; s.look = null; } else if (isBack(x.c) && s.mode === "whole") s.mode = "full"; } stashCust(); newCustFrom(null, s);
   }
   await loadUserArt(); await loadBase(); if (V !== v) return; if (v.kind === "add"){ toast("On the card. It’s kept when you add the card"); return; } markDirty(); await saveInPlace(); toast("On the card and saved");
 }

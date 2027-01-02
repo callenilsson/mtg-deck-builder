@@ -221,6 +221,12 @@ function plFaceHTML(k){
   const c = k.card, pt = k.alt ? "" : c.pt;
   return `<span class="pc-txt"><b>${esc(plName(k))}</b><small>${esc(String(c.type || "").slice(0, 60))}</small>${pt ? `<i>${esc(pt)}</i>` : ""}</span>${plImg(k) ? `<img src="${esc(plImg(k))}" alt="" draggable="false" decoding="sync" onerror="this.remove()">` : ""}`;
 }
+/* The backs: each deck's own, or Magic's. Against another deck the other one's cards carry theirs. */
+function plBacks(){
+  if (!PL) return; const again = () => plBacks(), of = g => { const u = g && g.d ? backUrl(g.d, again) : ""; return u ? `url("${u}")` : ""; }, set = (el, v) => { if (el._bk !== v){ el._bk = v; if (v) el.style.setProperty("--card-back", v); else el.style.removeProperty("--card-back"); } };
+  const all = [PL, PL.o].map(of), mine = all[0], any = all.some(Boolean); set($("#play"), mine);
+  for (const [id, el] of PLE){ const k = PL.cards.get(id); if (k) set(el, any && PL.o && (k.p || 0) !== PL.p ? all[1] || `url("${PL_BACK_PIC}")` : ""); }
+}
 function plNewEl(k){
   const el = document.createElement("div"); el.className = "pc"; el.dataset.pc = k.id;
   el.innerHTML = `<i class="pc-sh"></i><div class="pc-in"><div class="pc-f"><div class="pc-face">${plFaceHTML(k)}</div><div class="pc-back"></div></div></div>`;
@@ -315,7 +321,7 @@ function plDraw(o){
   if (!PL) return; plGameLater(); plVsSync();
   if (plSel && !(plC(plSel) && (plInFan(plSel) || ["bf", "hand", "cz", "tk"].includes(plZoneOf(plSel))))) plSelect(0); if (PLT && PLT.z !== "tk" && !PL.z[PLT.z].length) plTokClose();
   if (plDieSel && !plDie(plDieSel)) plDieSelect(0);
-  plLayout(o); plMarks(); if (PLS) plPickDraw(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh(); plSharpView();
+  plLayout(o); plMarks(); plBacks(); if (PLS) plPickDraw(); plPlaceTools(); if (!$("#plDieTools").hidden) plDieTools(); plPanelRefresh(); plSharpView();
 }
 function plMarks(){
   const z = PL.z, n = {lib: z.lib.length + (plHold ? z.hand.length : 0), gy: z.gy.length, ex: z.ex.length, cz: z.cz.length, tk: plTokPile().length};

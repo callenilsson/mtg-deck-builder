@@ -18,10 +18,11 @@ function printSheet(o){
 }
 /* Every card to print. Without backs the other side of a double-faced card is a card of its own; with backs it is the back. */
 function printFaces(d, back){
+  const k = backOf(d), mine = ownsBack(d) ? {name: "Your card back", url: largeOf(k), thumb: imgOf(k)} : {name: "Magic card back", magic: true};
   const list = [...cmdrs(d), ...cardsQ(d.cards.filter(c => c.zone === "deck")), ...cardsQ((d.tokens || []).filter(k => tokZone(k) === "deck"))], out = [];
   for (const c of list){
     const other = c.back ? {name: c.name + " (back)", url: sfPic(c.back.large) || c.back.img, thumb: c.back.img} : null, f = {name: c.name, url: largeOf(c), thumb: imgOf(c)};
-    if (back === "none"){ out.push(f); if (other) out.push(other); } else out.push({...f, back: other || {name: "Magic card back", magic: true}});
+    if (back === "none"){ out.push(f); if (other) out.push(other); } else out.push({...f, back: other || mine});
   }
   return out;
 }
@@ -42,13 +43,6 @@ function printPlan(d, o = printOpt()){
 
 /* ---------- the window ---------- */
 let pdfBusy = false;
-/* The app's own back (as on the Play table), for when Magic's can't be loaded. */
-function ownBack(){
-  if (ownBack.url) return ownBack.url; const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = 630; c.height = 880;
-  x.fillStyle = "#0b0d16"; x.fillRect(0, 0, 630, 880); const g = x.createRadialGradient(315, 440, 20, 315, 440, 520); g.addColorStop(0, "#344a86"); g.addColorStop(1, "#0f1529"); x.fillStyle = g; x.fillRect(28, 28, 574, 824);
-  x.strokeStyle = "#b48b3c"; x.lineWidth = 7; x.strokeRect(28, 28, 574, 824); x.lineWidth = 4; x.beginPath(); x.arc(315, 440, 190, 0, 7); x.stroke();
-  x.fillStyle = "#d9ab4f"; x.beginPath(); for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? 50 : 230; x.lineTo(315 + Math.sin(a) * r, 440 - Math.cos(a) * r); } x.fill(); return ownBack.url = c.toDataURL("image/jpeg", .92);
-}
 const pmm = v => `calc(var(--mm)*${+v.toFixed(2)})`, pmany = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const PR_ICO = {
   a4: '<svg viewBox="0 0 48 40"><rect x="13" y="4" width="22" height="32" rx="2"/><path d="M17 9h14v22H17zM21.700 9v22M26.300 9v22M17 16.300h14M17 23.700h14"/></svg>',
@@ -57,6 +51,8 @@ const PR_ICO = {
   two: '<svg viewBox="0 0 48 40"><rect x="4" y="6" width="17" height="24" rx="2.500"/><path d="M7.500 9.500h10v8h-10zM7.500 22h10"/><rect x="27" y="6" width="17" height="24" rx="2.500"/><ellipse cx="35.500" cy="18" rx="5" ry="8"/><path d="M12.500 33.500c6 4 17 4 23 0m-4.500-.5l4.500.5-1 4"/></svg>',
   fold: '<svg viewBox="0 0 48 40"><rect x="7" y="6" width="34" height="24" rx="2.500"/><path d="M10.500 9.500h10v8h-10zM10.500 22h10"/><ellipse cx="32.500" cy="18" rx="5" ry="8"/><path d="M24 3v30" stroke-dasharray="2.500 2.500"/><path d="M33 34c-4 3.500-11 3.500-15 0"/></svg>'};
 const prPick = (kind, k, on, name, t) => `<button class="pr-pick ${on ? "on" : ""}" data-pr="${kind}:${k}" aria-pressed="${on}">${PR_ICO[k]}<b>${name}</b><small>${t}</small></button>`;
+/* Which back: Magic's, or your own (made in the card view like any artwork). */
+const backRowHTML = d => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt=""><div><b>${own ? "Your own back" : "Magic’s own back"}</b><small>${own ? "For every card in this deck." : "You can also make your own."}</small></div>${roDeck(d) ? "" : `<button class="btn sm" data-prback>${I.brush}${own ? "Change" : "Make your own"}</button>`}</div>`; };
 function printOptsHTML(d, P){
   const {o, g} = P, a3 = o.paper === "a3", first = o.back === "two" ? "pages 1 and 2" : "page 1", per = p => printSheet({paper: p, back: o.back}).per;
   const n = inDeckCount(d), nt = sumQ((d.tokens || []).filter(k => tokZone(k) === "deck")), extra = o.back === "none" ? P.faces.length - n - nt : 0;
@@ -68,7 +64,7 @@ function printOptsHTML(d, P){
     ["Thickness", o.back === "fold" ? "120–160 g" : o.back === "two" ? "250–300 g" : "Any", o.back === "fold" ? "Folded and glued, two layers feel like one card." : o.back === "two" ? "Matte paper, if your printer takes it. That feels most like a card." : "In a sleeve with an old card behind it, or 250–300 g on its own."]];
   return `<section><h3>Paper</h3><div class="pr-picks">${Object.keys(PAPERS).map(p => prPick("paper", p, p === o.paper, PAPERS[p].name, `${per(p)} cards a sheet`)).join("")}</div></section>
     <section><h3>Card backs</h3><div class="pr-picks three">${prPick("back", "none", o.back === "none", BACKS.none, "only the fronts")}${prPick("back", "two", o.back === "two", BACKS.two, "back behind each card")}${prPick("back", "fold", o.back === "fold", BACKS.fold, "for any printer")}</div>
-      <p class="pr-note">${o.back === "two" ? "The Magic back is printed on the other side of the paper, so you cut out finished cards. Your printer must be able to print on both sides." : o.back === "fold" ? "Front and back lie side by side on the same side of the paper. Cut them out as one piece, fold in the middle and glue. They always fit each other exactly." : "Good for cards in sleeves."}${o.back !== "none" ? " Double-faced cards get their own other side." : ""}</p></section>
+      <p class="pr-note">${o.back === "two" ? "The back is printed on the other side of the paper, so you cut out finished cards. Your printer must be able to print on both sides." : o.back === "fold" ? "Front and back lie side by side on the same side of the paper. Cut them out as one piece, fold in the middle and glue. They always fit each other exactly." : "Good for cards in sleeves."}${o.back !== "none" ? " Double-faced cards get their own other side." : ""}</p>${o.back === "none" ? "" : backRowHTML(d)}</section>
     <p class="pr-sum"><b>${pmany(P.sheets, "sheet")}</b> of ${PAPERS[o.paper].name}<span>${pmany(n, "card")}${nt ? ` + ${pmany(nt, "token")}` : ""}${extra ? ` + ${pmany(extra, "other side")} of double-faced cards` : ""}${n < 100 ? ". The deck isn’t at 100 yet." : ""}</span></p>
     <section><h3>How to print it</h3><p class="pr-note top">Then every card gets its real size, 6.3 × 8.8 cm.</p><dl class="pr-how">${how.map(([k, v, t], i) => `<div class="${i ? "" : "key"}"><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
       <ol class="pr-steps"><li><b>Test first:</b> print only ${first}.</li><li><b>Measure</b> the black and white bar at the bottom: exactly <b>5 cm</b>.<span class="pr-bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></li><li>${o.back === "fold" ? "<b>Cut</b> along the lines at the edges, <b>fold</b> at the dashed ones, glue." : "Print the rest and <b>cut</b> along the lines at the edges."}</li></ol>
@@ -78,7 +74,7 @@ function printPagesHTML(d, P){
   const {g, pages, marks} = P, pct = (v, of) => (v / of * 100).toFixed(3) + "%", box = `width:${pct(CARD_W, g.W)};height:${pct(CARD_H, g.H)}`, spill = BACK_SPILL;
   const cuts = marks.map(m => `<i class="cut ${m.fold ? "fold" : ""} ${m.w ? "h" : "v"}" style="left:${pct(m.x, g.W)};top:${pct(m.y, g.H)};${m.w ? "width:" + pct(m.w, g.W) : "height:" + pct(m.h, g.H)}"></i>`).join("");
   const bar = `<span class="scalebar" style="left:${pmm(g.mx)};top:${pmm(g.H - 13)}"><span class="sb-bar"><i></i><i></i><i></i><i></i><i></i></span><span class="sb-txt"><b>CHECK THE SCALE: this bar must measure exactly 5 cm.</b></span></span>`;
-  return pages.map((p, i) => `<figure class="pr-page ${g.lies ? "lies" : ""}"><div class="a4" style="--w:${g.W};aspect-ratio:${g.W}/${g.H}">${p.side === "front" ? cuts + bar : p.cells.map(c => `<i class="spill" style="left:${pct(c.x - spill, g.W)};top:${pct(c.y - spill, g.H)};width:${pct(CARD_W + 2 * spill, g.W)};height:${pct(CARD_H + 2 * spill, g.H)}"></i>`).join("")}${p.cells.map(c => `<img src="${esc(c.f.magic ? PL_BACK_PIC : c.f.thumb)}" alt="${esc(c.f.name)}" title="${esc(c.f.name)}" loading="lazy" class="${c.f.magic ? "bk" : ""} ${c.turn ? "turn" : ""}" style="left:${pct(c.x, g.W)};top:${pct(c.y, g.H)};${box}">`).join("")}</div><figcaption>${P.o.back === "two" ? `Sheet ${p.sheet}, ${p.side}` : `Sheet ${p.sheet}`}</figcaption></figure>`).join("");
+  return pages.map((p, i) => `<figure class="pr-page ${g.lies ? "lies" : ""}"><div class="a4" style="--w:${g.W};aspect-ratio:${g.W}/${g.H}">${p.side === "front" ? cuts + bar : p.cells.map(c => `<i class="spill" style="left:${pct(c.x - spill, g.W)};top:${pct(c.y - spill, g.H)};width:${pct(CARD_W + 2 * spill, g.W)};height:${pct(CARD_H + 2 * spill, g.H)}"></i>`).join("")}${p.cells.map(c => `<img src="${esc(c.f.magic ? PL_BACK_PIC : c.f.thumb)}" alt="${esc(c.f.name)}" title="${esc(c.f.name)}" loading="lazy" class="${c.turn ? "turn" : ""}" style="left:${pct(c.x, g.W)};top:${pct(c.y, g.H)};${box}">`).join("")}</div><figcaption>${P.o.back === "two" ? `Sheet ${p.sheet}, ${p.side}` : `Sheet ${p.sheet}`}</figcaption></figure>`).join("");
 }
 function openPdf(){
   const d = cur(); if (!d || !d.commander) return;
@@ -164,8 +160,7 @@ $("#pdfModal").addEventListener("click", e => {
   if (e.target.closest("[data-close]") && !pdfBusy) hideScrim("#pdfScrim");
   if (e.target.closest("#makePdf")) makePdf("download");
   if (e.target.closest("#printPdf")) makePdf("print");
+  const k = e.target.closest("[data-prback]"); if (k && !pdfBusy) openDetail({kind: "back"}, null);
   const b = e.target.closest("[data-pr]"); if (b && !pdfBusy){ const [k, v] = b.dataset.pr.split(":"); UI[k === "paper" ? "printPaper" : "printBack"] = v; saveUI(); $("#pdfMsg").textContent = ""; prDraw(); }
 });
-/* Magic's back doesn't load: the app's own instead. */
-$("#pdfModal").addEventListener("error", e => { const im = e.target; if (im.classList && im.classList.contains("bk") && !im._own){ im._own = true; im.src = ownBack(); } }, true);
 $("#pdfBtn").onclick = openPdf;

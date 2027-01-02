@@ -14,7 +14,7 @@ function openPlay(){
   const root = plTableReady(); plHold = true;
   root.hidden = false; root.classList.add("opening", "nolib"); document.body.classList.add("playing");
   // the game is dealt once the places are known; the last one stays available
-  Object.assign(PCAM, {z: 1, u: 0, v: 0}); plNewGame(d); plMeasure(); plLayout({still: true}); plMarks();
+  Object.assign(PCAM, {z: 1, u: 0, v: 0}); plNewGame(d); plMeasure(); plLayout({still: true}); plMarks(); plBacks();
   if (!PL_LAST){ const s = plGameKept(); if (s && s.deck === d.id) PL_LAST = plGameFrom(s, d); }
   const last = PL_LAST && PL_LAST.deck === d.id ? PL_LAST : null; if (!last) PL_LAST = null;
   const me = PL, flight = REDUCED.matches ? Promise.resolve() : plOpenFlight();
@@ -120,6 +120,5 @@ $("#play").addEventListener("focusout", () => { if (plSizeLate) setTimeout(plRes
 /* Phones: panels sit above the on-screen keyboard. */
 if (window.visualViewport) visualViewport.addEventListener("resize", () => { if (PL) $("#play").style.setProperty("--kb", Math.max(0, Math.round(innerHeight - visualViewport.height * visualViewport.scale)) + "px"); });
 document.addEventListener("click", e => { if (e.target.closest("[data-play]")) openPlay(); });
-/* The back of the cards comes from Scryfall like every other card picture (never a copy in the repo); fetched quietly after the start, our own back until then. */
-const PL_BACK_PIC = "https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg";
+/* Magic's back is fetched quietly after the start, our own until then. */
 setTimeout(() => { const im = new Image(); im.onload = () => document.documentElement.style.setProperty("--card-back", `url("${PL_BACK_PIC}")`); im.src = PL_BACK_PIC; }, 2500);

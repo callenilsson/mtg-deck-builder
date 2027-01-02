@@ -88,6 +88,7 @@ $("#detailModal").addEventListener("click", async e => {
     revealAfterAdd = null; toast(addedText(card, zone)); await closeDetail(true); revealCard(added);
   }
   else if (a === "remove"){ const it = findCard(u); if (!it) return; confirmTwice([{title: `Remove ${esc(it.card.name)}?`, text: `It leaves the ${it.zone === "deck" ? "deck" : "pool"}.`, yes: "Remove card"}], () => { closeDetail(true, {anim: false}); removeCard(u, false); }); }
+  else if (a === "cardBack"){ requestClose(() => openDetail({kind: "back"}, null), {anim: false}); }
   else if (a === "changeCmd"){ requestClose(() => openCommanderPicker(), {anim: false}); }
   else if (a === "addPartner" || a === "changePartner"){ requestClose(() => openPartnerPicker(), {anim: false}); }
   else if (a === "removePartner"){ confirmTwice([{title: "Remove the partner?", text: `${esc(d.partner.name)} leaves the command zone. Recommendations go back to ${esc(d.commander.name)} alone.`, yes: "Remove partner"}], () => { closeDetail(true, {anim: false}); d.partner = null; touch(d); render(); toast("Partner removed"); }); }

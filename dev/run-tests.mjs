@@ -17,6 +17,7 @@ const T = {
   duplicates: [[P], /js\/(modals|data\/decks|board\/tiles)/],
   search: [[P, D], /js\/(modals|data\/(scryfall|edhrec))|css\/(add|dialogs)/],
   print: [[S, F, L, D], /js\/modals\/pdf|css\/(dialogs|interface|responsive)/],
+  back: [[S, L, D], /js\/(data\/card-back|modals\/pdf|card-view|play\/(open|table)|ai\/(pictures|reuse))/],
   tokens: [[P, D], /js\/(board\/(tokens|clicks)|modals|layout\/toolbar)|css\/modals/],
   keyboard: [[P], /js\/(modals|core\/dom|drive\/auth)/],
   anim: [[P], /js\/card-view/],

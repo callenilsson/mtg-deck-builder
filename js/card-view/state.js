@@ -11,6 +11,7 @@ function viewTarget(v){
   if (v.kind === "item") return findCard(v.uid)?.card || null;
   if (v.kind === "commander") return d.commander;
   if (v.kind === "partner") return d.partner;
+  if (v.kind === "back") return backOf(d);
   if (v.kind === "token") return (d.tokens || []).find(k => k.uid === v.uid)?.card || null;
   return v.card0;
 }
@@ -26,12 +27,12 @@ function custList(card){
 const SLOT_FIELDS = ["name", "pt", "userKey", "user", "mode", "zoom", "pan", "box", "custBase", "legacy", "legacyKey", "custKey", "snap", "baked", "look"];
 function slotFrom(c, card){
   const base = plainPrint(c.base || card);
-  return {cid: c.cid || uid(), name: c.name || "", pt: c.pt || "", userKey: c.artKey || null, user: null, mode: c.mode || "frame", zoom: c.zoom || 1,
+  return {cid: c.cid || uid(), name: c.name || "", pt: c.pt || "", userKey: c.artKey || null, user: null, mode: isBack(base) ? "whole" : c.mode || "frame", zoom: c.zoom || 1,
     pan: c.pan ? {...c.pan} : {x: 0, y: 0}, box: c.box ? [...c.box] : [...frameOf(base).box], custBase: base,
     legacy: !!c.legacy, legacyKey: c.legacy ? c.key : null, custKey: c.key || null, baked: c.baked || null, look: c.look ? {...c.look} : null, snap: (c.key && custPic({custom: {key: c.key}, custs: [c], img: card.img})) || "", changed: false, of: c.of || null, by: c.by || null};
 }
 function initView(o){
-  const card = o.kind === "add" ? o.card : o.kind === "token" ? cur().tokens.find(k => k.uid === o.uid).card : (o.kind === "item" ? findCard(o.uid).card : o.kind === "commander" ? cur().commander : cur().partner);
+  const card = o.kind === "add" ? o.card : o.kind === "back" ? backOf(cur()) : o.kind === "token" ? cur().tokens.find(k => k.uid === o.uid).card : (o.kind === "item" ? findCard(o.uid).card : o.kind === "commander" ? cur().commander : cur().partner);
   const custs = custList(card).map(c => slotFrom(c, card));
   const active = card.custom ? (custs.find(s => card.custom.cid && s.cid === card.custom.cid) || custs.find(s => s.custKey === card.custom.key) || custs[0]) : null;
   const v = {kind: o.kind, uid: o.uid, card0: o.kind === "add" ? o.card : null, rec: o.rec || null,
@@ -109,5 +110,5 @@ function openDetail(o, srcEl){
   loadUserArt(); loadBase(); loadPrints(); artJoinView();
   // the card you opened gets its cheapest price right away (the background lookups wait meanwhile)
   const nm = V.card.name, tok = V.token;
-  if (usesCheapest(V.card) && !V.card.cheap && !CHEAP_MEM[nm]) fetchCheapest(nm).then(() => { if (V && V.token === tok) renderDetailParts(); }).catch(() => {});
+  if (V.kind !== "back" && usesCheapest(V.card) && !V.card.cheap && !CHEAP_MEM[nm]) fetchCheapest(nm).then(() => { if (V && V.token === tok) renderDetailParts(); }).catch(() => {});
 }

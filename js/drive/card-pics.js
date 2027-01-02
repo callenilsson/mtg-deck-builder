@@ -8,7 +8,7 @@
 const mb = b => b >= 9.95e6 ? `${Math.round(b / 1e6)} MB` : b >= 1e5 ? `${(b / 1e6).toFixed(1)} MB` : b > 0 ? "under 0.1 MB" : "0 MB";
 /* From here on the deck file gets slow to save on a phone. */
 const LIB_BIG = 30e6;
-const cardsWithArt = d => [d.commander, d.partner, ...d.cards.map(c => c.card), ...(d.tokens || []).map(c => c.card)].filter(c => c && (c.custs || c.cust || c.custom));
+const cardsWithArt = d => [d.commander, d.partner, d.cardBack, ...d.cards.map(c => c.card), ...(d.tokens || []).map(c => c.card)].filter(c => c && (c.custs || c.cust || c.custom));
 const ownDecks = () => Object.values(S.decks).filter(d => !d.deleted && isMine(d));
 const REVS = () => `/drive/v3/files/${DS.file.id}/revisions`;
 /* Every picture that has to be stored for a deck (a finished card that can be drawn again isn't one). */

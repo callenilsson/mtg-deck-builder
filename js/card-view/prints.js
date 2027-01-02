@@ -23,6 +23,7 @@ async function loadUserArt(){
   try { const im = await loadImage(IMG.get(V.userKey)); if (V && V.token === tok && V.cid === cid){ V.user = im; drawArt(); updateOverlay(); renderDetailParts(); } } catch {}
 }
 async function loadPrints(){
+  if (V.kind === "back"){ V.printsDone = true; renderFlow(); renderDetailParts(); return; }          // (there is only one: Magic's)
   const tok = V.token, name = V.card.name.split(" // ")[0];
   try {
     const isTok = V.kind === "token";
