@@ -62,8 +62,7 @@ function printOptsHTML(d, P){
   return `<section><h3>Paper</h3><div class="pr-picks">${Object.keys(PAPERS).map(p => prPick("paper", p, p === o.paper, PAPERS[p].name, `${per(p)} cards a sheet`)).join("")}</div></section>
     <section><h3>Card backs</h3><div class="pr-picks three">${["none", "two", "fold"].map(k => prPick("back", k, o.back === k, BACKS[k])).join("")}</div>
       <p class="pr-note">${two ? "Back behind each card. Your printer must print on both sides." : fold ? "For any printer: cut front and back as one piece, fold and glue." : "Only the fronts. Good for cards in sleeves."}${extra ? " Double-faced cards become two cards, for the same sleeve." : ""}</p>${backRowHTML(d)}</section>
-    <section><h3>How to print it</h3><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
-      <p class="pr-note"><b>Test first:</b> print ${two ? "pages 1 and 2" : "page 1"}. The black and white bar must be exactly <b>5 cm</b>. Then print the rest and cut along the lines${fold ? ", fold at the dashed ones" : ""}.</p></section>`;
+    <section><h3>How to print it</h3><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl></section>`;
 }
 function printPagesHTML(d, P){
   const {g, pages, marks} = P, pct = (v, of) => (v / of * 100).toFixed(3) + "%", box = `width:${pct(CARD_W, g.W)};height:${pct(CARD_H, g.H)}`, spill = BACK_SPILL;
