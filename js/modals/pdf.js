@@ -48,19 +48,22 @@ const PR_ICO = {
   fold: '<svg viewBox="0 0 48 40"><rect x="7" y="6" width="34" height="24" rx="2.500"/><path d="M10.500 9.500h10v8h-10zM10.500 22h10"/><ellipse cx="32.500" cy="18" rx="5" ry="8"/><path d="M24 3v30" stroke-dasharray="2.500 2.500"/><path d="M33 34c-4 3.500-11 3.500-15 0"/></svg>'};
 const prPick = (kind, k, on, name, t) => `<button class="pr-pick ${on ? "on" : ""}" data-pr="${kind}:${k}" aria-pressed="${on}">${PR_ICO[k]}<span><b>${name}</b>${t ? `<small>${t}</small>` : ""}</span></button>`;
 /* Which back: Magic's, or your own (made in the card view like any artwork). */
-const backRowHTML = d => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt="${own ? "Your own back" : "Magic’s own back"}">${roDeck(d) ? `<small>Only ${esc(ownerName(d))} can change the back.</small>` : `<button class="btn ed-make" data-prback>${I.sparkle}${own ? "Change your own back" : "Make your own back"}</button>`}</div>`; };
+const backRowHTML = d => { const k = backOf(d), own = ownsBack(d); return `<div class="pr-back"><img src="${esc(imgOf(k))}" alt=""><div><b>${own ? "Your own back" : "Magic’s own back"}</b>${roDeck(d) ? `<small>Only ${esc(ownerName(d))} can change it.</small>` : `<button class="btn ed-make" data-prback>${I.sparkle}${own ? "Change it" : "Make your own back"}</button>`}</div></div>`; };
+/* What comes out, right under the title: always in sight, and it changes along with every choice. */
+function printSumHTML(d, P){
+  const n = inDeckCount(d), nt = sumQ((d.tokens || []).filter(k => tokZone(k) === "deck")), extra = P.faces.filter(f => f.other).length;
+  return `<b>${pmany(P.sheets, "sheet")} of ${PAPERS[P.o.paper].name}</b><span>${n < 100 ? `${n} of 100 cards` : pmany(n, "card")}${nt ? ` + ${pmany(nt, "token")}` : ""}${extra ? ` + ${pmany(extra, "other side")}` : ""}</span>`;
+}
 /* As short as it can be (the owner's wish: compact, nothing to fold). */
 function printOptsHTML(d, P){
   const {o, g} = P, two = o.back === "two", fold = o.back === "fold", per = p => printSheet({paper: p, back: o.back}).per;
-  const n = inDeckCount(d), nt = sumQ((d.tokens || []).filter(k => tokZone(k) === "deck")), extra = P.faces.filter(f => f.other).length;
+  const extra = P.faces.some(f => f.other);
   const how = [["Size", "100%", "never “Fit to page”"], ["Paper", `${PAPERS[o.paper].name}${g.lies ? ", landscape" : ""}`, fold ? "120–160 g" : two ? "250–300 g, matte" : "any, in a sleeve"], ["Two-sided", two ? "On, flip on long edge" : "Off", ""], ["Quality", "300 DPI", "or “High”"]];
   return `<section><h3>Paper</h3><div class="pr-picks">${Object.keys(PAPERS).map(p => prPick("paper", p, p === o.paper, PAPERS[p].name, `${per(p)} cards a sheet`)).join("")}</div></section>
     <section><h3>Card backs</h3><div class="pr-picks three">${["none", "two", "fold"].map(k => prPick("back", k, o.back === k, BACKS[k])).join("")}</div>
-      <p class="pr-note">${two ? "Back behind each card. Your printer must print on both sides." : fold ? "For any printer: cut front and back as one piece, fold and glue." : "Only the fronts. Good for cards in sleeves."}</p>${backRowHTML(d)}</section>
+      <p class="pr-note">${two ? "Back behind each card. Your printer must print on both sides." : fold ? "For any printer: cut front and back as one piece, fold and glue." : "Only the fronts. Good for cards in sleeves."}${extra ? " Double-faced cards become two cards, for the same sleeve." : ""}</p>${backRowHTML(d)}</section>
     <section><h3>How to print it</h3><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
-      <p class="pr-note"><b>Test first:</b> print ${two ? "pages 1 and 2" : "page 1"}. The black and white bar must be exactly <b>5 cm</b>. Then print the rest and cut along the lines${fold ? ", fold at the dashed ones" : ""}.</p>
-      <p class="pr-note"><b>At a print shop:</b> bring the PDF and ask for “100%, no scaling${two ? ", two-sided on the long edge" : ""}”.</p></section>
-    <p class="pr-sum"><b>${pmany(P.sheets, "sheet")}</b> · ${pmany(n, "card")}${nt ? ` + ${pmany(nt, "token")}` : ""}${extra ? ` + ${pmany(extra, "other side")} (same sleeve as its front)` : ""}${n < 100 ? ". Not at 100 yet." : ""}</p>`;
+      <p class="pr-note"><b>Test first:</b> print ${two ? "pages 1 and 2" : "page 1"}. The black and white bar must be exactly <b>5 cm</b>. Then print the rest and cut along the lines${fold ? ", fold at the dashed ones" : ""}.</p></section>`;
 }
 function printPagesHTML(d, P){
   const {g, pages, marks} = P, pct = (v, of) => (v / of * 100).toFixed(3) + "%", box = `width:${pct(CARD_W, g.W)};height:${pct(CARD_H, g.H)}`, spill = BACK_SPILL;
@@ -70,12 +73,12 @@ function printPagesHTML(d, P){
 }
 function openPdf(){
   const d = cur(); if (!d || !d.commander) return;
-  $("#pdfModal").innerHTML = `<div class="modal-head"><h2>Print · ${esc(displayName(d))}</h2><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
+  $("#pdfModal").innerHTML = `<div class="modal-head"><div class="pr-title"><h2>Print · ${esc(displayName(d))}</h2><p class="pr-sum" id="prSum" role="status"></p></div><button class="icon-btn" data-close title="Close" aria-label="Close">${I.close}</button></div>
     <div class="pr-body"><div class="pr-left"><div id="prOpts"></div></div><div class="pr-right"><div class="pdf-pages" id="prPages"></div></div></div>
     <div class="pdf-foot"><span id="pdfMsg" role="status"></span><div class="progress" hidden id="pdfProg"><i></i></div><div class="pr-btns"><button class="btn" id="makePdf">Download PDF</button><button class="btn primary" id="printPdf" title="Print these sheets at real card size"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Print</button></div></div>`;
   showScrim("#pdfScrim"); prFit(); prDraw();
 }
-function prDraw(){ pdfReady = null; const d = cur(), P = printPlan(d), pages = $("#prPages"); setHTML($("#prOpts"), printOptsHTML(d, P)); setHTML(pages, printPagesHTML(d, P)); pages.classList.toggle("lie", P.g.lies); }
+function prDraw(){ pdfReady = null; const d = cur(), P = printPlan(d), pages = $("#prPages"); setHTML($("#prSum"), printSumHTML(d, P)); setHTML($("#prOpts"), printOptsHTML(d, P)); setHTML(pages, printPagesHTML(d, P)); pages.classList.toggle("lie", P.g.lies); }
 /* Choices and sheets side by side when there is room for both, at every interface size. */
 function prFit(){ const m = $("#pdfModal"), w = m.clientWidth; if (w) m.classList.toggle("two", w / ((+UI.uiz || 100) / 100) >= 720 && w >= 600); }
 new ResizeObserver(prFit).observe($("#pdfModal"));
