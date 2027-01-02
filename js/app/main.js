@@ -11,7 +11,7 @@ load();
 render();
 applyZoom();             // again now that the menus and board have their real sizes
 renderDrive();
-DS.resuming = keptSign.likely(); if (DS.resuming) renderDrive();
+DS.resuming = driveUsable(); if (DS.resuming) renderDrive();
  initGoogle();
 resumeSignIn();
 if (!gated()){ plComeBack(); addComeBack(); orComeBack(); }

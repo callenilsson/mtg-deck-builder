@@ -207,7 +207,7 @@ function plWant(){
     // each card lies over the next one, so you see what they all cost
     const lay = (id, p, i, zone, dy = 0) => { const up = id === plGrown; w.set(id, {x: up ? plClamp(g.hand.x + g.up / 2 + 4, p.x, g.hand.x + g.hand.w - g.up / 2 - 4) : p.x, y: up ? g.hand.y + g.hand.h * .42 - g.up * 44 / 63 : p.y + dy, r: up ? 0 : p.r, s: (up ? g.up : g.hw) / g.W0, up: up ? .55 : 0, z: up ? 712 : 690 - Math.min(i, 80), down: false, zone}); };
     list.forEach((id, i) => lay(id, pos[gap >= 0 && i >= gap ? i + 1 : i], i, "hand", PLT ? g.hand.h + g.hw * .5 : 0));          // (out of sight while the tokens are out)
-    if (PLT){ const l = plFanIds().filter(id => id !== dragging), tp = plTokPos(l.length); l.forEach((id, i) => lay(id, tp[i], i, "fan")); }
+    if (PLT){ const l = plFanIds().filter(id => id !== dragging); plFanAt(l).forEach((t, i) => w.set(l[i], {...t, down: false, zone: "fan"})); }
   }
   for (const q of ["gy", "ex"]) if (!PLT || PLT.z !== q) z[q].filter(id => id !== dragging).slice(-2).forEach((id, i, a) => w.set(id, {...g.pile[q], low: i < a.length - 1, r: plTilt(id), s: g.pw / g.W0, z: 480 + i, down: plC(id).down, zone: q}));
   const cz = z.cz.filter(id => id !== dragging);
@@ -241,7 +241,7 @@ function plWait(el, ms){ el.style.transitionDelay = el._in.style.transitionDelay
 function plPop(el, show){ const o = show ? {duration: 220, easing: EASE} : {duration: 200, fill: "forwards"}, k = [{opacity: 0, transform: "scale(.7)"}, {opacity: 1, transform: "none"}], q = [{opacity: 0}, {opacity: 1}]; if (!show){ k.reverse(); q.reverse(); } el._f.animate(k, o); el._sh.animate(q, o); }
 const plAtXY = t => `translate(${(t.x - PG.W0 / 2).toFixed(2)}px,${(t.y - PG.H0 / 2).toFixed(2)}px)`;
 function plPut(el, t){
-  el._t = t; el._ir = t.r; plShade(el, t.r, t.s, t.up || 0);
+  el._t = t; el._ir = t.r; el._is = t.s; plShade(el, t.r, t.s, t.up || 0);
   el.style.transform = plAtXY(t);
   el._in.style.transform = `rotate(${t.r}deg) scale(${t.s.toFixed(4)})`;
 }

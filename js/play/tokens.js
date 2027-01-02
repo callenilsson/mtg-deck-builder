@@ -10,7 +10,7 @@ const plInFan = id => !!PLT && PLT.ids.includes(id);
 const plPileOut = () => !!PLT && PLT.z !== "tk";          // the graveyard or the exiled cards lie spread out
 const plFanIds = () => PLT.z === "tk" ? PLT.ids : PLT.ids = [...PL.z[PLT.z]].reverse();
 /* How much of a place in the row is in view: 0 = nothing (past the edge, or under the corner with life and piles), 1 = a part, 2 = all of it. */
-const plFanSeen = t => { const g = PG, end = g.mode === "port" ? g.W + g.hw : g.game.x - 6, w = g.hw / 2; return t.x - w > (g.mode === "port" ? g.W : end) || t.x + w < 0 ? 0 : t.x + w > end + 1 ? 1 : 2; };
+const plFanSeen = t => { const g = PG, end = g.mode === "port" ? g.W + g.hw : g.game.x - 6, w = t.s ? t.s * g.W0 / 2 : g.hw / 2; return t.x - w > (g.mode === "port" ? g.W : end) || t.x + w < 0 ? 0 : t.x + w > end + 1 ? 1 : 2; };
 /* What lies over what while a pile opens or closes: settled before the first card moves, so nothing changes places on the way. */
 let plFanT = 0;
 function plFanLayers(on){
@@ -48,25 +48,45 @@ function plTokFresh(){ if (PLT && PLT.z === "tk" && plTokKinds().length !== PLT.
 /* The arc the hand lies on, for a place x on the screen: a long row that slides follows the same one. */
 function plArcAt(x){ const g = PG, h = g.hand, t = plClamp(-1.3, (x - h.x - h.w / 2) / ((h.w - g.hw) / 2), 1.3); return {x, y: h.y + h.h - g.hw * 44 / 63 - g.hw * .06 - 6 + t * t * g.hw * .05, r: t * 5}; }
 /* Just like the hand (the owner's wish: one logic, the same arc on every screen): the more cards, the closer together. Only when less than a fingertip of each would show does the row stay at that distance and slide sideways instead. */
+const plFanStep = () => Math.max(24, PG.hw * .28);
 function plTokPos(n){
-  const g = PG, h = g.hand, step = Math.max(24, g.hw * .28); if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
+  const g = PG, h = g.hand, step = plFanStep(); if (n < 2 || (h.w - g.hw - 20) / (n - 1) >= step){ PLT.over = 0; return plHandPos(n); }
   PLT.over = g.hw + (n - 1) * step + 24 - h.w; PLT.x = plClamp(0, PLT.x, PLT.over); return Array.from({length: n}, (_, i) => plArcAt(h.x + 12 + g.hw / 2 + i * step - PLT.x));
+}
+/* A long row with a big card opens up around it (the owner's wish: 80 cards lay too tight to browse): the nearest cards rise out of the row, larger and further apart the closer they are, so you see what comes next on both sides; far away the row stays as tight as it was.
+   They lie like the cards in the card view's slider: the nearer to the big one, the further on top (that order stays when it closes, so nothing changes places). d = how many cards from the middle, also in between while it turns. */
+const PL_LENS = {size: .62, near: .6};          // (how much of the growth is left with each card; how much more room the nearest get, in card widths)
+const plLensGap = a => a * plFanStep() + PG.hw * PL_LENS.near * (1 - Math.pow(.64, a));          // from the big card's edge to the edge of the one a places away
+function plLens(d, mid, big){
+  const g = PG, a = Math.abs(d), q = Math.pow(PL_LENS.size, a), w = g.hw + (g.up * .94 - g.hw) * q, x = mid + Math.sign(d) * (g.up / 2 + plLensGap(a) - w / 2), t = plArcAt(x);
+  return q < .015 ? {...t, s: g.hw / g.W0} : {x, y: t.y + (big.y - t.y) * q, r: t.r * (1 - q), s: w / g.W0, up: .25 * q};
+}
+/* Where every card of the row is now. Only a row that is too long for the screen opens up (and turns). */
+function plFanAt(ids){
+  const n = ids.length, at = plTokPos(n), s = PG.hw / PG.W0, gi = ids.indexOf(plGrown); if (!PLT.over) return at.map((p, i) => i === gi ? plFanBig(p.x) : {...p, s, up: 0, z: 690 - Math.min(i, 80)});
+  if (gi >= 0) PLT.fi = gi; const fi = plClamp(0, PLT.fi || 0, n - 1), z = i => 690 - Math.min(Math.abs(i - fi), 80); if (gi < 0) return at.map((p, i) => ({...p, s, up: 0, z: z(i)}));
+  const pos = PLT.pos != null ? PLT.pos : gi, big = plFanBig(at[0].x + pos * plFanStep()), mid = big.x; return at.map((p, i) => i === gi ? {...big, x: mid + (gi - pos) * PG.hw * .4} : {...plLens(i - pos, mid, big), z: z(i)});
 }
 /* Turning a long row: only the row itself moves, nothing else is drawn. Smooth with any number of cards: only the place of the cards in sight changes, one time per picture on the screen, and each of them is a finished picture for the graphics chip (will-change in play.css). */
 function plFanPlace(){
-  const l = PLT.ids, at = plTokPos(l.length), now = performance.now(), s = PG.hw / PG.W0;
-  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, big = id === plGrown, t = big ? {...was, ...plFanBig(at[i].x), zone: "fan"} : {...was, ...at[i], s, up: 0, z: 690 - Math.min(i, 80)};
+  const l = PLT.ids, at = plFanAt(l), now = performance.now();
+  l.forEach((id, i) => { const el = PLE.get(id); if (!el || !el._t || el._gone) return; const was = el._t, big = id === plGrown, t = {...was, ...at[i], zone: "fan"};
     if (big || el._soft > now){ el.classList.toggle("still", !!el._hard); plWait(el, 0); if (el.style.zIndex !== String(t.z)) el.style.zIndex = t.z; if (Math.abs(t.x - was.x) > .2 || t.s !== was.s) plPut(el, t); return; }          // (growing or shrinking: that is animated)
-    if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); }
-    el._t = t; if (plFanSeen(was) || plFanSeen(t)) el.style.transform = plAtXY(t) + (Math.abs(t.r - el._ir) > .01 ? ` rotate(${(t.r - el._ir).toFixed(2)}deg)` : ""); });          // (one change per card: it leans as a whole until the row stands still)
+    if (!el.classList.contains("still")){ el.classList.add("still"); plWait(el, 0); } if (el.style.zIndex !== String(t.z)) el.style.zIndex = t.z;
+    if (!plFanSeen(was) && !plFanSeen(t)){ el._t = t; el._off = true; return; } if (el._off){ el._off = false; plPut(el, t); return; }
+    el._t = t; el.style.transform = plAtXY(t) + (Math.abs(t.r - el._ir) > .01 ? ` rotate(${(t.r - el._ir).toFixed(2)}deg)` : "") + (Math.abs(t.s - el._is) > .0005 ? ` scale(${(t.s / el._is).toFixed(4)})` : ""); });          // (one change per card: it leans and grows as a whole until the row stands still)
 }
 /* Turning a row that is too long, like the slider in the card view and with its code (swipe.js: setPos, glideTo, throwRow; the owner's idea): the card you are at is always the big one. At the start of the row that is the first card, at its end the last one,
    so every card can be reached. PLT.pos = where it is while it moves (in cards), PLT.fi = the big one. */
-const PL_ROW = {flow: "#plStage", on: () => !!(PL && !PL.closing && PLT && PLT.over > 0), count: () => PLT.ids.length, go(i){ PLT.fi = i; this.place(); }, place: () => plTurnPlace(), layout: () => plTurnEnd(true), get fi(){ return PLT.fi || 0; }, get pos(){ return PLT.pos != null ? PLT.pos : null; }, set pos(p){ PLT.pos = p; }};
+const PL_ROW = {flow: "#plStage", far: 24, on: () => !!(PL && !PL.closing && PLT && PLT.over > 0), count: () => PLT.ids.length, go(i){ PLT.fi = i; this.place(); }, place: () => plTurnPlace(), layout: () => plTurnEnd(true), get fi(){ return PLT.fi || 0; }, get pos(){ return PLT.pos != null ? PLT.pos : null; }, set pos(p){ PLT.pos = p; }};
 const plFanBig = x => { const g = PG, h = g.hand; return {x: plClamp(h.x + g.up / 2 + 4, x, h.x + h.w - g.up / 2 - 4), y: h.y + h.h * .42 - g.up * 44 / 63, r: 0, s: g.up / g.W0, up: .55, z: 712}; };
-function plTurnStart(e){ const n = PLT.ids.length, at = PLT.pos != null ? PLT.pos : PLT.x / PLT.over * (n - 1); PLT.fi = Math.round(at); return {turn: true, pos: at, x: e.clientX, step: Math.max(26, PLT.over / (n - 1)), pts: [[performance.now(), e.clientX]]}; }
+/* How far the row has slid with card `pos` in the middle of it: with the mouse it lies under the mouse, else in the middle of the screen (at both ends of the row at its edge). PLT.slip = where it really was when it began to turn (a card you tapped grows where it lies); gone after a few cards. */
+function plRowX(pos){ const n = PLT.ids.length - 1, h = PG.hand; return PLT.mx != null ? plClamp(0, pos / n, 1) * PLT.over : plClamp(0, pos * plFanStep() - (h.w / 2 - 12 - PG.hw / 2), PLT.over); }
+function plTurnFrom(pos){ PLT.from = pos; PLT.slip = PLT.x - plRowX(pos); }
+const plTurnAt = () => PLT.pos != null ? PLT.pos : plInFan(plGrown) ? PLT.ids.indexOf(plGrown) : plClamp(0, PLT.fi || 0, PLT.ids.length - 1);
+function plTurnStart(e){ const at = plTurnAt(); PLT.fi = Math.round(at); plTurnFrom(at); return {turn: true, pos: at, x: e.clientX, step: plLensGap(1), pts: [[performance.now(), e.clientX]]}; }
 function plTurnPlace(){
-  const n = PLT.ids.length, fi = PLT.fi = PL_ROW.fi, pos = PLT.pos != null ? PLT.pos : fi, id = PLT.ids[fi]; PLT.x = plClamp(0, pos / (n - 1), 1) * PLT.over;
+  const fi = PLT.fi = PL_ROW.fi, pos = PLT.pos != null ? PLT.pos : fi, id = PLT.ids[fi]; PLT.x = plClamp(0, plRowX(pos) + (PLT.slip || 0) * Math.exp(-Math.abs(pos - (PLT.from || 0)) / 3), PLT.over);
   if (id !== plGrown){
     const old = PLE.get(plGrown), el = PLE.get(id), now = performance.now(), hard = now - (PLT.t || 0) < 150; PLT.t = now; clearTimeout(plGrowT);          // (hard: one after the other so fast that none could grow: then it is there at full size at once, and the size never flickers)
     clearTimeout(plToolsT); plToolsHide(); if (plSel && PLE.get(plSel)) PLE.get(plSel).classList.remove("sel");
@@ -79,14 +99,14 @@ function plTurnPlace(){
 function plTurnEnd(tools){ if (!PLT) return; PLT.pos = null; plFanRest(); plLayout(); if (plGrown) plSharp(plGrown); if (tools){ clearTimeout(plToolsT); plToolsT = setTimeout(plToolsShow, 150); } }
 /* A finger on it while it turns holds it right there. */
 function plTurnCatch(hit){ if (!(flowGo && flowGo.F === PL_ROW)) return false; stopGlide(); return !!hit; }
-const plFanRest = () => { if (!PLT) return; let put = false; const l = PLT.ids.map(id => PLE.get(id)).filter(Boolean); for (const el of l) if (el._t && el._t.r !== el._ir && el.classList.contains("still")){ plPut(el, el._t); put = true; } if (put) $("#plStage").offsetWidth; for (const el of l) el.classList.remove("still"); };
+const plFanRest = () => { if (!PLT) return; let put = false; const l = PLT.ids.map(id => PLE.get(id)).filter(Boolean); for (const el of l) if (el._t && (el._t.r !== el._ir || el._t.s !== el._is) && el.classList.contains("still")){ plPut(el, el._t); put = true; } if (put) $("#plStage").offsetWidth; for (const el of l) el.classList.remove("still"); };
 /* The mouse turns it without a click (the owner's wish): the row goes along with it, so that the card under the mouse is the big one, from the first at the left end to the last at the right end. The wheel goes on by one card; what it moved stays added (PLT.off) until the mouse leaves. */
 const plSkimOn = p => !!PLT && PLT.over > 0 && p.y > PG.hand.y + 4 && p.x < PG.hand.x + PG.hand.w;
 const plSkimAt = x => { const g = PG, h = g.hand; return (x - h.x - 12 - g.hw / 2) / (h.w - 24 - g.hw) * (PLT.ids.length - 1); };
 let plSkimRaf = 0;
 function plSkim(x, step){
-  const n = PLT.ids.length - 1, at = PLT.pos != null ? PLT.pos : PLT.x / PLT.over * n; if (x == null){ PLT.want = plClamp(0, Math.round(PLT.want != null ? PLT.want : plGrown ? PLT.fi : at) + step, n); if (PLT.mx != null) PLT.off = PLT.want - plSkimAt(PLT.mx); } else { PLT.mx = x; PLT.want = plClamp(0, plSkimAt(x) + (PLT.off || 0), n); }
-  if (plSkimRaf || (PLT.pos == null && plGrown === PLT.ids[Math.round(PLT.want)] && Math.abs(PLT.want - at) < .01)) return; let was = performance.now(); if (PLT.pos == null) PLT.pos = at;
+  const n = PLT.ids.length - 1, at = plGrown || PLT.pos != null ? plTurnAt() : PLT.x / PLT.over * n; if (x == null){ PLT.want = plClamp(0, Math.round(PLT.want != null ? PLT.want : plGrown ? PLT.fi : at) + step, n); if (PLT.mx != null) PLT.off = PLT.want - plSkimAt(PLT.mx); } else { PLT.mx = x; PLT.want = plClamp(0, plSkimAt(x) + (PLT.off || 0), n); }
+  if (plSkimRaf || (PLT.pos == null && plGrown === PLT.ids[Math.round(PLT.want)] && Math.abs(PLT.want - at) < .01)) return; let was = performance.now(); if (PLT.pos == null){ PLT.pos = at; plTurnFrom(at); }
   const go = now => { plSkimRaf = 0; if (!PL_ROW.on() || PLT.pos == null || PLT.want == null) return; const d = PLT.want - PLT.pos, k = REDUCED.matches ? 1 : 1 - Math.exp(-plClamp(0, now - was, 50) / 55); was = now; const end = Math.abs(d) < .03; setPos(PL_ROW, end ? PLT.want : PLT.pos + d * k); plHov = plGrown; if (end) plTurnEnd(true); else plSkimRaf = requestAnimationFrame(go); };
   plSkimRaf = requestAnimationFrame(go);
 }

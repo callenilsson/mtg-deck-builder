@@ -19,9 +19,6 @@
 .pr-pick.on{border-color:var(--gold-line);background:linear-gradient(var(--gold-soft),var(--gold-soft)),var(--surface-2)}.pr-pick.on b{color:var(--gold)}.pr-pick.on svg{stroke:var(--gold)}@media (hover:hover){.pr-pick:hover:not(:disabled){border-color:var(--gold-line)}}
 .pr-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}.pr-note.top{margin:-4px 0 11px}
 .pr-back{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px 13px;align-items:center;margin-top:13px;padding:12px;border:1px solid var(--line-soft);border-radius:13px;background:var(--surface-2)}.pr-back img{width:54px;aspect-ratio:63/88;object-fit:cover;border-radius:4px;box-shadow:0 3px 9px rgba(0,0,0,.4)}.pr-back>div{min-width:0}.pr-back b{display:block;font-size:14px;font-weight:600}.pr-back small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--muted)}.pr-back .ed-make{grid-column:1/-1;min-width:0;height:auto;min-height:42px;white-space:normal}
-/* how to print it: folds away */
-.pr-head{display:flex;align-items:center;gap:12px;width:100%;padding:12px 13px;border:1px solid var(--line-soft);border-radius:13px;background:var(--surface-2);color:var(--fg);text-align:left}.pr-head span{flex:1;min-width:0}.pr-head b{display:block;font-family:var(--display);font-size:16px;font-weight:600}.pr-head small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--muted)}.pr-head .i{flex:none;color:var(--muted);transform:rotate(180deg);transition:transform .22s}.pr-fold.shut .pr-head .i{transform:none}@media (hover:hover){.pr-head:hover{border-color:var(--gold-line)}}
-.pr-in{display:grid;grid-template-rows:1fr;transition:grid-template-rows .22s cubic-bezier(.2,.8,.2,1)}.pr-in>div{min-height:0;overflow:hidden}.pr-in>div>:first-child{margin-top:11px}.pr-fold.shut .pr-in{grid-template-rows:0fr}
 .pr-sum{margin:0;padding:11px 13px;border-radius:12px;background:var(--surface-2);font-size:14px}.pr-sum span{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--muted)}
 .pr-how{margin:0;border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}.pr-how>div{display:grid;grid-template-columns:minmax(0,84px) minmax(0,1fr);gap:4px 10px;padding:9px 12px;font-size:12.5px;line-height:1.45}.pr-how>div+div{border-top:1px solid var(--line-soft)}
 .pr-how dt{color:var(--muted)}.pr-how dd{margin:0;color:var(--muted)}.pr-how b{color:var(--fg);font-size:13.5px;font-weight:600}
@@ -57,3 +54,19 @@
 .save-bar.k-bad b{color:var(--danger)}
 .save-bar .btn{flex:none;justify-content:center}
 @media (max-width:560px){.save-bar{flex-direction:column;align-items:stretch;text-align:center}}
+/* what an Android phone prints (pdf.js, sheetsHTML): only these sheets, in real millimeters; never on the screen */
+#prSheets{display:none}
+@media print{
+  html.sheets,html.sheets body{display:block;position:static;width:auto;height:auto;min-height:0;margin:0;padding:0;overflow:visible;background:#fff}
+  html.sheets body::before,html.sheets body::after{display:none}
+  html.sheets body>:not(#prSheets){display:none!important}
+  html.sheets #prSheets{display:block;color:#000;font:400 2.5mm/1.3 Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #prSheets .ps{position:relative;overflow:hidden;break-after:page;break-inside:avoid;background:#fff}#prSheets .ps:last-child{break-after:auto}
+  #prSheets .ps>*{position:absolute;margin:0}#prSheets img{object-fit:fill}#prSheets img.turn{transform:rotate(180deg)}#prSheets s{background:#000}
+  #prSheets .ps>i{border:0 solid #999}#prSheets .ps>i.fold{border-style:dashed;border-color:#555}
+  #prSheets .ps>p{top:3.2mm;padding:0 1mm;background:#fff;color:#444}
+  #prSheets .ps-bar{display:grid;grid-template-columns:repeat(5,10mm) auto;grid-template-rows:3mm auto;column-gap:0;padding:1mm .5mm;background:#fff}
+  #prSheets u{box-sizing:border-box;border:.25mm solid #000;background:#000}#prSheets u:nth-child(even){background:#fff}
+  #prSheets .ps-bar b{padding-left:3mm;font-size:3mm;line-height:3mm}#prSheets .ps-bar small{grid-column:6;padding-left:3mm;font-size:2.4mm}
+  #prSheets .ps-no{box-sizing:border-box;padding:4mm;border:.2mm solid #444;font-size:4mm}
+}

@@ -62,9 +62,9 @@ function printOptsHTML(d, P){
     <section><h3>Card backs</h3><div class="pr-picks three">${prPick("back", "none", o.back === "none", BACKS.none, "only the fronts")}${prPick("back", "two", o.back === "two", BACKS.two, "back behind each card")}${prPick("back", "fold", o.back === "fold", BACKS.fold, "for any printer")}</div>
       <p class="pr-note">${o.back === "two" ? "The back is printed on the other side of the paper, so you cut out finished cards. Your printer must be able to print on both sides." : o.back === "fold" ? "Front and back lie side by side on the same side of the paper. Cut them out as one piece, fold in the middle and glue. They always fit each other exactly." : "Good for cards in sleeves."}</p>${backRowHTML(d, o.back === "none")}</section>
     <p class="pr-sum"><b>${pmany(P.sheets, "sheet")}</b> of ${PAPERS[o.paper].name}<span>${pmany(n, "card")}${nt ? ` + ${pmany(nt, "token")}` : ""}${extra ? ` + ${pmany(extra, "other side")}` : ""}${n < 100 ? ". The deck isn’t at 100 yet." : ""}</span>${extra ? `<span>Double-faced cards are printed as two cards. Put both in the same sleeve.</span>` : ""}</p>
-    <section class="pr-fold ${UI.printHow === 0 ? "shut" : ""}"><button class="pr-head" data-prhow aria-expanded="${UI.printHow !== 0}"><span><b>How to print it</b><small>At 100%, so every card is 6.3 × 8.8 cm${o.back === "two" ? ". Two-sided, flip on long edge" : ""}</small></span>${I.down}</button><div class="pr-in"><div ${UI.printHow === 0 ? "inert" : ""}><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
+    <section><h3>How to print it</h3><p class="pr-note top">Then every card gets its real size, 6.3 × 8.8 cm.</p><dl class="pr-how">${how.map(([k, v, t]) => `<div><dt>${k}</dt><dd><b>${v}</b>${t ? ` ${t}` : ""}</dd></div>`).join("")}</dl>
       <ol class="pr-steps"><li><b>Test first:</b> print only ${first}.</li><li><b>Measure</b> the black and white bar at the bottom: exactly <b>5 cm</b>.<span class="pr-bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></li><li>${o.back === "fold" ? "<b>Cut</b> along the lines at the edges, <b>fold</b> at the dashed ones, glue." : "Print the rest and <b>cut</b> along the lines at the edges."}</li></ol>
-      <p class="pr-note">${a3 ? "No A3 printer? " : PRINT_VIA_VIEWER ? "No such choices on your phone? " : "Printing somewhere else? "}Download the PDF and take it to ${a3 ? "a print shop" : "a computer or a print shop"}: ask for “100%, no scaling${o.back === "two" ? ", two-sided on the long edge" : ""}”.</p></div></div></section>`;
+      <p class="pr-note">${a3 ? "No A3 printer? " : PHONE_PRINT ? "No such choices on your phone? " : "Printing somewhere else? "}Download the PDF and take it to ${a3 ? "a print shop" : "a computer or a print shop"}: ask for “100%, no scaling${o.back === "two" ? ", two-sided on the long edge" : ""}”.</p></section>`;
 }
 function printPagesHTML(d, P){
   const {g, pages, marks} = P, pct = (v, of) => (v / of * 100).toFixed(3) + "%", box = `width:${pct(CARD_W, g.W)};height:${pct(CARD_H, g.H)}`, spill = BACK_SPILL;
@@ -79,7 +79,7 @@ function openPdf(){
     <div class="pdf-foot"><span id="pdfMsg" role="status"></span><div class="progress" hidden id="pdfProg"><i></i></div><div class="pr-btns"><button class="btn" id="makePdf">Download PDF</button><button class="btn primary" id="printPdf" title="Print these sheets at real card size"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Print</button></div></div>`;
   showScrim("#pdfScrim"); prFit(); prDraw();
 }
-function prDraw(){ const d = cur(), P = printPlan(d), pages = $("#prPages"); setHTML($("#prOpts"), printOptsHTML(d, P)); setHTML(pages, printPagesHTML(d, P)); pages.classList.toggle("lie", P.g.lies); }
+function prDraw(){ pdfReady = null; const d = cur(), P = printPlan(d), pages = $("#prPages"); setHTML($("#prOpts"), printOptsHTML(d, P)); setHTML(pages, printPagesHTML(d, P)); pages.classList.toggle("lie", P.g.lies); }
 /* Choices and sheets side by side when there is room for both, at every interface size. */
 function prFit(){ const m = $("#pdfModal"), w = m.clientWidth; if (w) m.classList.toggle("two", w / ((+UI.uiz || 100) / 100) >= 720 && w >= 600); }
 new ResizeObserver(prFit).observe($("#pdfModal"));
@@ -122,28 +122,54 @@ async function buildPdf(onProgress){
   }
   return {doc, P, failed: [...failed]};
 }
-/* Phones can't print a PDF from inside a page: there it opens in the phone's own PDF viewer (tap Print there). */
-const PRINT_VIA_VIEWER = matchMedia("(pointer: coarse) and (hover: none)").matches;
-/* Download or print the same PDF. Printing prints the PDF itself (not the web page), so sizes stay exact. */
+/* Phones show only an empty page for a PDF made here. So Android prints the sheets themselves, laid out in real millimeters from the same plan (#prSheets, only there on paper: css/dialogs.css);
+   an iPhone keeps its own margins around a web page, so it gets the PDF in its share window, which has Print. */
+const PHONE_PRINT = matchMedia("(pointer: coarse) and (hover: none)").matches, APPLE_PHONE = /iP(hone|od|ad)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+function sheetsHTML(d, P, magic){
+  const {g, pages, marks, o} = P, mm = (x, y, w, h) => `left:${+x.toFixed(2)}mm;top:${+y.toFixed(2)}mm;width:${+w.toFixed(2)}mm;height:${+h.toFixed(2)}mm`;
+  const cuts = marks.map(m => `<i class="${m.fold ? "fold" : ""}" style="left:${+m.x.toFixed(2)}mm;top:${+m.y.toFixed(2)}mm;${m.w ? `width:${+m.w.toFixed(2)}mm;border-top-width:.2mm` : `height:${+m.h.toFixed(2)}mm;border-left-width:.2mm`}"></i>`).join("");
+  const bar = `<div class="ps-bar" style="left:${+(g.mx - .5).toFixed(2)}mm;top:${+(g.H - 14).toFixed(2)}mm">${"<u></u>".repeat(5)}<b>CHECK THE SCALE: this bar must measure exactly 5 cm.</b><small>If it doesn’t, print again at 100% / “Actual size”. Cards are 6.3 × 8.8 cm.</small></div>`;
+  return pages.map(p => `<div class="ps" style="width:${g.W}mm;height:${g.H - .4}mm">${p.side === "front" ? cuts + bar : p.cells.map(c => `<s style="${mm(c.x - BACK_SPILL, c.y - BACK_SPILL, CARD_W + 2 * BACK_SPILL, CARD_H + 2 * BACK_SPILL)}"></s>`).join("")}<p style="right:${+(g.mx + 1).toFixed(2)}mm">${esc(displayName(d))} – sheet ${p.sheet} of ${P.sheets}${o.back === "two" ? `, ${p.side}` : ""}</p>${p.cells.map(c => `<img src="${esc(c.f.magic ? magic : c.f.url)}" alt="${esc(c.f.name)}" class="${c.turn ? "turn" : ""}" style="${mm(c.x, c.y, CARD_W, CARD_H)}">`).join("")}</div>`).join("");
+}
+/* Every picture has to be there before the print window takes its copy. Returns the names of those that didn't come. */
+async function sheetsReady(onProgress){
+  const d = cur(); await custsReady(d); const P = printPlan(d), failed = new Set(); let magic = "";
+  if (P.o.back !== "none" && !ownsBack(d)){ magic = await magicBack(); if (!magic){ failed.add("Magic’s card back (the app’s own is used)"); magic = ownBack(); } }
+  sheetsGone(); const box = document.createElement("div"); box.id = "prSheets"; box.innerHTML = `<style>@page{size:${P.g.W}mm ${P.g.H}mm;margin:0}</style>` + sheetsHTML(d, P, magic); const all = [...box.querySelectorAll("img")]; let n = 0;
+  const came = all.map(im => new Promise(res => { const ok = () => res(im.naturalWidth > 0); if (im.complete && im.naturalWidth) return ok(); im.onload = ok; im.onerror = () => res(false); setTimeout(ok, 30000); }).then(async ok => {
+    onProgress(++n, all.length, im.alt); if (ok){ await im.decode().catch(() => {}); return; }
+    failed.add(im.alt); const t = document.createElement("div"); t.className = "ps-no"; t.style.cssText = im.style.cssText; t.textContent = im.alt; im.replaceWith(t); }));
+  document.body.appendChild(box); document.documentElement.classList.add("sheets"); await Promise.all(came); return {P, failed: [...failed]};
+}
+function sheetsGone(){ document.getElementById("prSheets")?.remove(); document.documentElement.classList.remove("sheets"); }
+/* Download the PDF, or print: computers and iPhones print that same PDF, so sizes stay exact. */
+let pdfReady = null;          // (iPhone: made, but the tap was too long ago to open its window: the next tap does)
 async function makePdf(mode = "download"){
-  if (pdfBusy) return; pdfBusy = true;
-  const d = cur(), m = $("#pdfModal"), prog = $("#pdfProg"), msg = $("#pdfMsg"), lock = on => { m.classList.toggle("busy", on); m.querySelectorAll("#makePdf,#printPdf,.pr-pick").forEach(b => b.disabled = on); prog.hidden = !on; };
-  // a tab for the phone's PDF viewer has to open right away, from the tap itself, or the browser blocks it
-  const tab = mode === "print" && PRINT_VIA_VIEWER ? window.open("", "_blank") : null;
-  prog.firstElementChild.style.width = 0; lock(true); msg.textContent = "Loading PDF tools…";
+  if (pdfBusy) return; const d = cur(), m = $("#pdfModal"), prog = $("#pdfProg"), msg = $("#pdfMsg");
+  if (mode === "print" && pdfReady){ sharePdf(); return; }
+  pdfBusy = true; const lock = on => { m.classList.toggle("busy", on); m.querySelectorAll("#makePdf,#printPdf,.pr-pick").forEach(b => b.disabled = on); prog.hidden = !on; };
+  prog.firstElementChild.style.width = 0; lock(true); const far = (i, n, t) => { msg.textContent = t; prog.firstElementChild.style.width = Math.round(i / n * 100) + "%"; };
+  const bad = l => l.length ? ` Couldn’t load: ${l.join(", ")}.` : "", how = o => `100%${o.back === "two" ? ", two-sided, flip on long edge" : ""}`;
   try {
-    const {doc, P, failed} = await buildPdf((i, n, name) => { msg.textContent = `Adding ${name} (${i + 1} of ${n})`; prog.firstElementChild.style.width = Math.round((i + 1) / n * 100) + "%"; }), {o} = P;
-    const file = `${displayName(d).replace(/[\\/:*?"<>|]+/g, "")} ${PAPERS[o.paper].name}${o.back === "none" ? "" : o.back === "two" ? " two-sided" : " fold over"}.pdf`, set = `100%${o.back === "two" ? ", two-sided, flip on long edge" : ""}`;
-    const done = failed.length ? ` Couldn’t load: ${failed.join(", ")}.` : "";
-    if (mode === "print"){
-      const url = URL.createObjectURL(doc.output("blob"));
-      if (tab){ tab.location.href = url; msg.textContent = `The PDF is open: tap Print there, ${PAPERS[o.paper].name}, ${set}.${done}`; }
-      else if (PRINT_VIA_VIEWER){ doc.save(file); msg.textContent = `Your browser blocked opening the PDF, so it was downloaded instead. Print it at ${set}.${done}`; }
-      else { printPdfUrl(url); msg.textContent = `In the print window choose ${PAPERS[o.paper].name}, ${set}.${done}`; }
-    } else { doc.save(file); msg.textContent = `Downloaded. Print it at ${set}.${done}`; }
-  } catch (err){ if (tab) tab.close(); msg.textContent = err.message || "The PDF couldn’t be created."; }
+    if (mode === "print" && PHONE_PRINT && !APPLE_PHONE && window.print){
+      msg.textContent = "Getting the sheets ready…"; const {P, failed} = await sheetsReady((i, n) => far(i, n, `Getting the pictures (${i} of ${n})`)), name = document.title;
+      document.title = pdfName(d, P.o).replace(/\.pdf$/, ""); setTimeout(() => { document.title = name; }, 4000); window.print();
+      msg.textContent = `In the print window choose your printer, ${PAPERS[P.o.paper].name}${P.g.lies ? ", landscape" : ""}${P.o.back === "two" ? ", two-sided, flip on long edge" : ""}.${bad(failed)}`;
+    } else {
+      msg.textContent = "Loading PDF tools…"; const {doc, P, failed} = await buildPdf((i, n, name) => far(i + 1, n, `Adding ${name} (${i + 1} of ${n})`)), {o} = P, file = pdfName(d, o), done = bad(failed);
+      if (mode === "print" && PHONE_PRINT){
+        const f = new File([doc.output("blob")], file, {type: "application/pdf"});
+        if (navigator.canShare && navigator.canShare({files: [f]})){ pdfReady = {f, t: `Choose Print there, then ${PAPERS[o.paper].name}, ${how(o)}.${done}`}; lock(false); pdfBusy = false; await sharePdf(); return; }
+        doc.save(file); msg.textContent = `Downloaded. Open it and print it at ${how(o)}.${done}`;
+      }
+      else if (mode === "print"){ printPdfUrl(URL.createObjectURL(doc.output("blob"))); msg.textContent = `In the print window choose ${PAPERS[o.paper].name}, ${how(o)}.${done}`; }
+      else { doc.save(file); msg.textContent = `Downloaded. Print it at ${how(o)}.${done}`; }
+    }
+  } catch (err){ msg.textContent = err.message || "The PDF couldn’t be created."; }
   lock(false); pdfBusy = false;
 }
+const pdfName = (d, o) => `${displayName(d).replace(/[\\/:*?"<>|]+/g, "")} ${PAPERS[o.paper].name}${o.back === "none" ? "" : o.back === "two" ? " two-sided" : " fold over"}.pdf`;
+async function sharePdf(){ const r = pdfReady, msg = $("#pdfMsg"); try { await navigator.share({files: [r.f]}); msg.textContent = r.t; } catch (e){ msg.textContent = e.name === "AbortError" ? "" : "Ready. Tap Print once more."; } }
 /* computers: the PDF loads in a hidden frame and that frame's print dialog opens */
 function printPdfUrl(url){
   document.getElementById("pdfPrintFrame")?.remove();
@@ -153,10 +179,9 @@ function printPdfUrl(url){
   f.src = url; document.body.appendChild(f);
 }
 $("#pdfModal").addEventListener("click", e => {
-  if (e.target.closest("[data-close]") && !pdfBusy) hideScrim("#pdfScrim");
+  if (e.target.closest("[data-close]") && !pdfBusy){ hideScrim("#pdfScrim"); sheetsGone(); }
   if (e.target.closest("#makePdf")) makePdf("download");
   if (e.target.closest("#printPdf")) makePdf("print");
-  const h = e.target.closest("[data-prhow]"); if (h){ const s = h.closest(".pr-fold"), shut = s.classList.toggle("shut"); h.setAttribute("aria-expanded", !shut); s.querySelector(".pr-in>div").inert = shut; UI.printHow = shut ? 0 : 1; saveUI(); $("#prOpts")._html = null; }          // (stays as you left it)
   const k = e.target.closest("[data-prback]"); if (k && !pdfBusy) openDetail({kind: "back"}, null);
   const b = e.target.closest("[data-pr]"); if (b && !pdfBusy){ const [k, v] = b.dataset.pr.split(":"); UI[k === "paper" ? "printPaper" : "printBack"] = v; saveUI(); $("#pdfMsg").textContent = ""; prDraw(); }
 });

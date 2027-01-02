@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>MTG Deck Builder</title>
+<style>html{color-scheme:dark;background:#12141d}</style></head>
+<body><script>
+/* Where Google sends a renewed sign-in back to (js/drive/auth.js, silentSign). Most of the time this page is never seen: it opens in a hidden frame of the app and hands it over right there. */
+(function(){
+  var h = location.hash.slice(1), q = new URLSearchParams(h); history.replaceState(null, "", location.pathname);
+  if (parent !== self) parent.postMessage({mtgGoogle: 1, state: q.get("state"), token: q.get("access_token"), secs: q.get("expires_in"), error: q.get("error")}, location.origin);
+  else location.replace("./" + (q.get("state") ? "#mtg-sign&" + h : ""));
+})();
+</script></body></html>

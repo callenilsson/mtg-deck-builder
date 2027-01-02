@@ -63,6 +63,8 @@ for (const s of steps){
     for (;;){ const t = (Date.now() - t0) / K; if (t > (s.ms || 1000)) break; if (t - last < every){ await sleep(4); continue; } last = t; await shot(`${s.film}-${String(Math.round(t)).padStart(4, "0")}`); }
     await ev("__film.set(1)"); await send("Animation.setPlaybackRate", {playbackRate: 1});
   }
+  // what would come out of the printer: {"pdf": name, "paper": [210, 297]} = on that paper, like a phone's print window does it
+  if (s.pdf){ const [w, h] = s.paper || [210, 297], r = await send("Page.printToPDF", {paperWidth: w / 25.4, paperHeight: h / 25.4, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0, printBackground: !!s.bg, preferCSSPageSize: !!s.css}); fs.writeFileSync(`${outDir}/${s.pdf}.pdf`, Buffer.from(r.data || r.result.data, "base64")); }
   if (s.wait) await sleep(s.wait);
   if (s.shot) await shot(s.shot + (mobile ? "-m" : ""));
 }

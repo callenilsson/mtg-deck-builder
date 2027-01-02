@@ -29,7 +29,7 @@ function setPos(F, p){
 function glideTo(F, to){
   stopGlide(); if (!F.on()) return;
   const from = rowPos(F), dist = to - from; if (Math.abs(dist) < .002){ endGlide(F, to); return; }
-  const g = flowGo = {F, from, to}, dur = Math.min(650, 260 + Math.abs(dist) * 70), t0 = performance.now();
+  const g = flowGo = {F, from, to}, dur = Math.min(F.far ? 1000 : 650, 260 + Math.abs(dist) * 70), t0 = performance.now();
   $(F.flow).classList.add("live");
   const step = now => {
     if (!F.on()){ stopGlide(); return; }
@@ -74,7 +74,7 @@ function throwRow(F, all, step){
   const pts = recent.length >= 2 ? recent : all.slice(-2);
   const [t0, x0] = pts[0], [t1, x1] = pts[pts.length - 1], v = pts.length >= 2 && now - t1 < 90 ? (x1 - x0) / Math.max(8, t1 - t0) : 0;   // px per ms (held still before letting go: none)
   const throwCards = -v * 260 / step;
-  glideTo(F, Math.max(0, Math.min(F.count() - 1, Math.round(rowPos(F) + Math.max(-12, Math.min(12, throwCards))))));
+  glideTo(F, Math.max(0, Math.min(F.count() - 1, Math.round(rowPos(F) + Math.max(-(F.far || 12), Math.min(F.far || 12, throwCards))))));
 }
 window.addEventListener("pointercancel", e => { const fd = flowDrag; if (fd && e.pointerId !== fd.id) return; flowDrag = null; if (fd && fd.F.on() && fd.F.pos != null) glideTo(fd.F, Math.round(fd.F.pos)); });
 /* Makes the slider F in the window `win` work. */

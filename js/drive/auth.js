@@ -16,7 +16,7 @@ try { DS.file = JSON.parse(localStorage.getItem(DKEY) || "null"); } catch {}
 if (LIBRARY.id && (!DS.file || DS.file.id !== LIBRARY.id)) DS.file = {id: LIBRARY.id, name: "MTG Deck Builder.json"};
 if (DS.file && /^command zone/i.test(DS.file.name || "")) DS.file.name = "MTG Deck Builder.json";
 const driveConfigured = () => !!(GDRIVE.clientId && GDRIVE.apiKey && GDRIVE.appId);
-const driveUsable = () => driveConfigured() && location.protocol === "https:";
+function driveUsable(){ return driveConfigured() && location.protocol === "https:"; }
 function saveDriveFile(){ try { DS.file ? localStorage.setItem(DKEY, JSON.stringify(DS.file)) : localStorage.removeItem(DKEY); } catch {} }
 /* Staying signed in when the phone closes the app: Google's sign-in (good for one hour at most, and only for this app's own library file)
    is kept on this device, encrypted with a key this browser made and never gives out. Removed when it runs out, when Google refuses it, and at
@@ -28,7 +28,6 @@ const keptSign = (() => {
   const until = t => { try { t ? localStorage.setItem(SIGN_UNTIL, String(t)) : localStorage.removeItem(SIGN_UNTIL); } catch {} };
   let last = Promise.resolve(); const next = fn => (last = last.then(fn).catch(() => {}));        // one after the other
   return {
-    likely: () => { try { return driveUsable() && +localStorage.getItem(SIGN_UNTIL) > Date.now() + 60e3; } catch { return false; } },
     save(){ const u = DS.user, data = {token: DS.token || "", exp: DS.token ? DS.exp : 0, user: u && {displayName: u.displayName, emailAddress: u.emailAddress, permissionId: u.permissionId, photoLink: u.photoLink}};
       if (!driveUsable() || !u) return last; until(data.token ? data.exp : 0);
       return next(async () => {
@@ -39,23 +38,67 @@ const keptSign = (() => {
     drop(){ until(0); return next(() => run("readwrite", s => s.clear())); }
   };
 })();
-/* At the start: go on with the sign-in from before, when it is still good. The decks always come fresh from Drive. */
-async function resumeSignIn(){
-  if (!driveUsable()) return; const k = await keptSign.load(); DS.resuming = false;
-  if (k && k.user && !DS.token){
-    if (k.token && k.exp > Date.now() + 60e3){ DS.token = k.token; DS.exp = k.exp; signedInAs(k.user); setDrive("ok"); if (DS.file){ DS.rev = null; await driveSync(false); } return; }
-    DS.hint = k.user; if (k.token){ DS.user = k.user; keptSign.save(); DS.user = null; }          // ran out: forget it
-  }
-  renderDrive();
+/* ---------- staying signed in without doing anything (the owner's wish) ----------
+   Google's sign-in lasts one hour, and without a server of its own an app can't get a longer one. So the app asks Google for a new one by itself, 12 minutes before it runs out, when you come back, and at the start:
+   1. silently, in a hidden frame (prompt=none: Google answers at once, you see nothing). It needs google.html as an "Authorized redirect URI" of the client in Google Cloud, and a browser that lets Google recognize you in a frame (Chrome does);
+   2. at the start, where that isn't allowed (Safari): this page goes to Google and straight back. Only after the frame has shown that Google knows the address, or you would end on an error page;
+   3. else with your next tap anywhere (renewSoon: a small window that closes by itself). Never after signing out yourself. */
+const SIGN_SCOPE = "https://www.googleapis.com/auth/drive.file", SILENT_NO = "mtg-silent-no", SIGN_TRIP = "mtg-sign-trip", RENEW_AT = 720e3;
+const signMail = () => (DS.user || DS.hint || {}).emailAddress || "";
+function signAddress(state){ return "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({client_id: GDRIVE.clientId, redirect_uri: new URL("google.html", location.origin + location.pathname).href, response_type: "token", scope: SIGN_SCOPE, prompt: "none", login_hint: signMail(), state}); }
+let silentP = null, silentNo = 0, silentWhy = "";
+try { silentNo = +localStorage.getItem(SILENT_NO) || 0; } catch {}
+const canSilent = () => driveUsable() && !!signMail() && navigator.onLine && Date.now() > silentNo;
+/* → {token, secs} or null. Not possible here: not asked again for three hours (Google doesn't know the address yet) or half an hour (it wants to see you). */
+function silentSign(){
+  return silentP || (silentP = new Promise(res => {
+    const f = document.createElement("iframe"), state = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""); let t = setTimeout(() => end(null, "nothing"), 7000);
+    const end = (r, why) => { clearTimeout(t); removeEventListener("message", heard); f.remove(); silentP = null; silentWhy = why || ""; if (!r){ silentNo = Date.now() + (why === "nothing" ? 180 : 30) * 60e3; try { localStorage.setItem(SILENT_NO, String(silentNo)); } catch {} } res(r); };
+    const heard = e => { const m = e.data; if (e.origin !== location.origin || e.source !== f.contentWindow || !m || !m.mtgGoogle || m.state !== state) return; m.token ? end({token: m.token, secs: +m.secs || 3600}) : end(null, m.error || "no"); };
+    addEventListener("message", heard); f.onload = () => { clearTimeout(t); t = setTimeout(() => end(null, "nothing"), 1500); };          // (an error page of Google's: loaded, but nobody answers)
+    f.hidden = true; f.title = "Google sign-in"; f.setAttribute("aria-hidden", "true"); f.src = signAddress(state); document.body.appendChild(f);
+  }));
 }
+/* A new sign-in is here: only good when it is the same person. Then everything that waited goes up. */
+async function signOn(token, secs){
+  const was = {token: DS.token, exp: DS.exp}, who = DS.user || DS.hint; DS.token = token; DS.exp = Date.now() + secs * 1000;
+  if (!was.token || !DS.user){
+    let u = null; try { u = (await driveJson("/drive/v3/about?fields=user(displayName,emailAddress,permissionId,photoLink)")).user; } catch {}
+    if (!u || (who && who.permissionId && u.permissionId !== who.permissionId)){ if (DS.token === token) Object.assign(DS, was); return false; }
+    const fresh = !DS.user; if (fresh) signedInAs(u); else DS.user = u; keptSign.save(); DS.resuming = false; setDrive("ok"); if (DS.file){ if (fresh) DS.rev = null; await driveSync(pendingChanges()); } return true;
+  }
+  keptSign.save(); renderDrive(); if (pendingChanges()) driveSync(true); return true;
+}
+async function signAgain(){ if (!canSilent() || tokWait) return false; const r = await silentSign(); return !!r && !!signMail() && signOn(r.token, r.secs); }
+/* To Google and back with the whole page, at most once in ten minutes. An app on an iPhone's Home Screen would open another window for it. */
+function signTrip(){
+  let last = 0; try { last = +(sessionStorage.getItem(SIGN_TRIP) || "").split("|")[1] || 0; } catch { return false; }
+  if (!driveUsable() || !signMail() || silentWhy === "nothing" || !silentWhy || Date.now() - last < 600e3 || navigator.standalone) return false;
+  const state = crypto.randomUUID(); sessionStorage.setItem(SIGN_TRIP, state + "|" + Date.now()); location.replace(signAddress(state)); return true;
+}
+/* Back from there: what Google said stands in the address for a moment; it is taken out first of all. */
+const signBack = (() => { const h = location.hash; if (!h.startsWith("#mtg-sign&")) return null; history.replaceState(history.state, "", location.pathname + location.search); const q = new URLSearchParams(h.slice(10)); let s = ""; try { s = (sessionStorage.getItem(SIGN_TRIP) || "").split("|")[0]; } catch {} return s && q.get("state") === s && q.get("access_token") ? {token: q.get("access_token"), secs: +q.get("expires_in") || 3600} : null; })();
+/* At the start: go on with the sign-in from before, when it is still good, else ask for a new one. The decks always come fresh from Drive. */
+async function resumeSignIn(){
+  if (!driveUsable()) return; const k = await keptSign.load(), done = () => { DS.resuming = false; renderDrive(); };
+  if (k && k.user && !DS.token){
+    if (k.token && k.exp > Date.now() + 60e3){ DS.resuming = false; DS.token = k.token; DS.exp = k.exp; signedInAs(k.user); setDrive("ok"); if (DS.file){ DS.rev = null; await driveSync(false); } renewCheck(); return; }
+    DS.hint = k.user; if (k.token){ DS.user = k.user; keptSign.save(); DS.user = null; }          // ran out: forget it
+    if (signBack && await signOn(signBack.token, signBack.secs)) return;
+    if (canSilent()){ DS.resuming = true; renderDrive(); if (await signAgain()) return; if (!DS.token && signTrip()) return; }
+  }
+  done();
+}
+/* Every minute, and when you come back to the app: in good time before it runs out, or as soon as it has. */
+function renewCheck(){ if (DS.resuming || document.visibilityState !== "visible" || !signMail() || (DS.token && Date.now() < DS.exp - RENEW_AT)) return; signAgain(); }
 /* The sign-in is no good any more. */
-function lostToken(){ DS.token = null; if (DS.user){ DS.hint = DS.user; keptSign.save(); } }
+function lostToken(){ DS.token = null; if (DS.user){ DS.hint = DS.user; keptSign.save(); setTimeout(() => dispatchEvent(new Event("signlost"))); } }          // (panel.js: then a new one is asked for)
 let tokenClient = null, tokWait = null, pickerP = null;
 function initGoogle(){
   if (!driveUsable()) return;
   loadScript("https://accounts.google.com/gsi/client").then(() => {
     tokenClient = google.accounts.oauth2.initTokenClient({
-      client_id: GDRIVE.clientId, scope: "https://www.googleapis.com/auth/drive.file",
+      client_id: GDRIVE.clientId, scope: SIGN_SCOPE,
       callback: r => { const w = tokWait; tokWait = null; if (r.error){ w && w.rej(new Error(r.error)); return; } if (DS.user) setTimeout(picsSync, 1500); DS.token = r.access_token; DS.exp = Date.now() + (+r.expires_in || 3600) * 1000; keptSign.save(); w && w.res(DS.token); },
       error_callback: e => { const w = tokWait; tokWait = null; w && w.rej(new Error(e && e.type === "popup_closed" ? "Sign-in was closed." : "Couldn’t open Google sign-in. Allow pop-ups for this site.")); }
     });
@@ -71,13 +114,13 @@ function requestToken(){
 }
 /* Changes this page has that the library doesn't have yet. */
 const pendingChanges = () => !!(DS.loaded && DS.known && aheadNow());
-/* Google's sign-in lasts one hour. In its last 10 minutes, the next tap or key press renews it (a quick pop-up that closes
-   by itself; it has to come from a tap or the browser blocks it), so saving never stops while you work. */
-let renewing = false;
+/* Where it can't be renewed silently: in its last 10 minutes, or after it ran out, the next tap or key press does it (a quick pop-up that closes by itself; it has to come from a tap or the browser blocks it),
+   so saving never stops while you work and nobody has to look for a button. Closed or blocked: not again for ten minutes (the button stays). */
+let renewing = false, renewNo = 0;
 function renewSoon(){
-  if (!tokenClient || !DS.token || renewing || tokWait || Date.now() < DS.exp - 600e3) return;
-  renewing = true;
-  requestToken().then(() => { renderDrive(); if (pendingChanges()) driveSync(true); }).catch(() => {}).finally(() => { renewing = false; });
+  if (!tokenClient || renewing || tokWait || silentP || DS.resuming || !signMail() || !navigator.onLine || Date.now() < renewNo || (DS.token && Date.now() < DS.exp - 600e3)) return;
+  renewing = true; const had = !!DS.token;
+  requestToken().then(t => had ? (renderDrive(), pendingChanges() && driveSync(true)) : (DS.token = null, signOn(t, (DS.exp - Date.now()) / 1000))).catch(() => { renewNo = Date.now() + 600e3; }).finally(() => { renewing = false; });
 }
 
 function loadPicker(){ return pickerP || (pickerP = loadScript("https://apis.google.com/js/api.js").then(() => new Promise(r => gapi.load("picker", r)))); }

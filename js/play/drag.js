@@ -14,6 +14,7 @@ function plPick(e){
   for (const k in PG.pile){ const q = PG.pile[k]; if (Math.abs(p.x - q.x) < PG.pw / 2 + 4 && Math.abs(p.y - q.y) < PG.pw * R / 2 + 4) return {id: k === "lib" ? PL.z.lib[0] || 0 : 0, zone: k, pile: true}; }
   // zoomed out far a card is smaller than a fingertip: the nearest one counts
   if (!card && PG.bw < 34 && plInBf(p)){ let best = null, far = 18; for (const id of [...PL.z.bf].reverse()){ const q = plBfPos(plC(id)), d = Math.max(0, Math.hypot(q.x - p.x, q.y - p.y) - PG.bw / 2); if (d < far){ far = d; best = id; } } if (best) return {id: best, zone: "bf"}; }
+  if (!card && PL_ROW.on() && plInFan(plGrown) && p.y > PG.hand.y + 4 && p.x < PG.hand.x + PG.hand.w) return {id: plGrown, zone: PLT.z};          // (between the cards of a long row that opened up: still the row, so a finger goes on turning it there)
   return card || null;
 }
 /* Which place a card would land in if let go here. */
@@ -172,6 +173,7 @@ function plTapOn(h){
   plTapped = {id: h.id, t: now, x: h.x0, y: h.y0, big: plGrown === h.id || h.zone !== "bf"};
   if (plSel === h.id && plHov === h.id){ plHov = 0; return; }          // the mouse already showed it: now it stays until you click again or go to another card
   if (plSel === h.id){ plHovNo = h.id; plSelect(0); return; }
+  if (PL_ROW.on() && plInFan(h.id) && plInFan(plGrown) && PLT.mx == null){ plTapped.big = true; plTurnFrom(PLT.ids.indexOf(plGrown)); glideTo(PL_ROW, PLT.ids.indexOf(h.id)); return; }          // (a neighbor of the big card in a long row: the row glides on to it)
   plSelect(h.id);
 }
 const plPlay = id => { if (id < 0){ plTokPlay(id); return; } plSelect(0); plAct(() => plMoveTo([id], "bf")); plShowCard(id); };

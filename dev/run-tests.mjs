@@ -39,6 +39,7 @@ const T = {
   keep: [[P], /js\/play/],
   sync: [[P], /js\/(drive|data\/decks)/],
   entry: [[P], /js\/drive/],
+  sign: [[P], /js\/drive\/(auth|panel)|google\.html/],
   races: [[], /js\/(drive\/(sync|auth)|data\/decks)/],
 };
 const args = process.argv.slice(2), git = c => { try { return execSync("git " + c, {cwd: repo, encoding: "utf8"}).split("\n").filter(Boolean); } catch { return []; } };

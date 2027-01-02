@@ -62,7 +62,7 @@ async function driveSignOut(now){
   // custom art that isn't in Drive yet would be gone: first that
   if (now !== true && DS.token && artUnsaved()){ toast("Saving your pictures first…"); picsSync(); for (let i = 0; i < 80 && artUnsaved(); i++) await sleep(500); const n = artUnsaved(); if (n){ confirmTwice([{title: `${n} picture${n > 1 ? "s aren’t" : " isn’t"} saved yet`, text: "Google Drive isn’t answering. If you sign out now, they are gone for good.", yes: "Sign out anyway"}], () => driveSignOut(true)); return; } }
   // (the permission at Google stays, or everybody would have to pick the deck file again after signing out; this device forgets everything)
-  DS.token = null; DS.user = null; DS.hint = null; DS.art = {}; DS.artKnown = {}; keptSign.drop(); plGameForget(); aiForget();
+  DS.token = null; DS.user = null; DS.hint = null; DS.art = {}; DS.artKnown = {}; keptSign.drop(); try { sessionStorage.removeItem(SIGN_TRIP); } catch {} plGameForget(); aiForget();
   if (CLOUD()){ S.decks = {}; DS.loaded = false; DS.known = null; DS.rev = null; DS.remote = null; closeAllViews(); } addKeep();
   setDrive("off"); render(); toast("Signed out");
 }
@@ -105,8 +105,10 @@ setInterval(() => { if (DS.status === "ok" && DS.file) renderDrive(); }, 30000);
 // renew Google's sign-in from a tap or key press in its last 10 minutes (see renewSoon in auth.js)
 // (never from a text box: on a phone Google's window covers the app for a moment, and what you were typing would be interrupted)
 const typingIn = e => !!(e.target && e.target.closest && e.target.closest("input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select,.search"));
-addEventListener("click", e => { if (!typingIn(e)) renewSoon(); }, true);
-addEventListener("keydown", e => { if (!typingIn(e)) renewSoon(); }, true);
+const signBtn = e => !!(e.target && e.target.closest && e.target.closest('#gateSignIn,#gateOut,[data-spact]'));          // (these do it themselves)
+addEventListener("click", e => { if (!typingIn(e) && !signBtn(e)) renewSoon(); }, true);
+addEventListener("keydown", e => { if (!typingIn(e) && !signBtn(e)) renewSoon(); }, true);
+setInterval(renewCheck, 60e3); ["online", "signlost"].forEach(n => addEventListener(n, renewCheck)); document.addEventListener("visibilitychange", renewCheck);
 /* ---------- Sync status: always visible (the cloud in the commander panel, rail or bottom bar; your name in the Decks window), details on a tap ----------
    ok = everything on this page is in the library file · busy = uploading · wait = not in Drive yet but kept safe on this device
    (offline, signed out, Drive error: it retries by itself) · bad = not even the safety copy could be written · off = not syncing */
@@ -151,7 +153,7 @@ function syncPopHTML(){
   if (DS.token && DS.last) rows.push(["Checked Drive", agoText(DS.last)]);
   if (DS.token){
     const min = Math.max(0, Math.round((DS.exp - Date.now()) / 60000));
-    rows.push(["Signed in", `${esc((me && me.name) || "Google")} · ${min > 10 ? `good for ${min} more min` : `renews on your next tap (${min} min left)`}`]);
+    rows.push(["Signed in", `${esc((me && me.name) || "Google")} · ${Date.now() > silentNo ? "renews by itself" : min > 10 ? `good for ${min} more min` : `renews on your next tap (${min} min left)`}`]);
   }
   if (DS.file) rows.push(["Library", `${DS.link ? `<a href="${esc(DS.link)}" target="_blank" rel="noopener" title="Open in Google Drive (to share it: Share there)">${esc(DS.file.name)} ↗</a>` : esc(DS.file.name)}${DS.token ? ` <span class="drv-role ${DS.canEdit ? "ed" : "vw"}">${DS.canEdit ? "Editor" : "View only"}</span>` : ""}`]);
   if (DS.token && DS.loaded) rows.push(["Pictures", `<button class="link-btn" data-openpics>See all pictures</button>`]);

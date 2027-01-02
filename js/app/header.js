@@ -36,7 +36,7 @@ const QUICK_ACTS = [["play", "Play this deck on a table", '<svg class="i" viewBo
   ["stats", "How this deck is built and how it plays", '<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>', "Stats"],
   ["print", "Print", '<svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>', "Print"],
   ["ai", "Ask AI about this deck", I.sparkle, "AI"]];
-const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
+const quickAct = k => { const [, tip, ico, lbl] = QUICK_ACTS.find(a => a[0] === k); return `<button class="r-act ${k === "play" ? "gold" : ""}" data-ract="${k}" title="${tip}" aria-label="${tip}">${ico}<small>${lbl}</small></button>`; };
 const decksBtnHTML = cls => `<button class="r-act ${cls || ""}" data-decks title="Everyone’s decks" aria-label="Decks" aria-haspopup="dialog">${I.decks}<small>Decks</small></button>`;
 function renderRail(d){
   const {n, locked, value} = deckTotals(d);
