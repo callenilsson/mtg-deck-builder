@@ -78,7 +78,7 @@ function plDrawCards(n){
   n = Math.min(n, PL.z.lib.length); if (!n){ toast("The library is empty"); return; }
   plTokClose(); plAct(() => { PL.kept = true; plMoveTo(PL.z.lib.slice(0, n), "hand"); }, null, {deal: n});
 }
-function plShuffle(say = true){ plAct(() => plMix(PL.z.lib)); plRiffleLib(); if (say) toast("Library shuffled"); }
+function plShuffle(say = true, wait = 0){ plAct(() => plMix(PL.z.lib)); if (wait && !REDUCED.matches) setTimeout(() => { if (PL && !PL.closing) plRiffleLib(); }, wait); else plRiffleLib(); if (say) toast("Library shuffled"); }
 /* The top card somewhere else: one card with every press. */
 function plLibTop(zone){ const id = PL.z.lib[0]; if (!id){ toast("The library is empty"); return; } plAct(() => plMoveTo([id], zone)); }
 /* Against another deck: only the side of the player at the bottom. */

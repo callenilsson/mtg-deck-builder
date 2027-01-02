@@ -32,7 +32,7 @@ function closePlay(){
   PL.closing = true; clearTimeout(plHoldT); PD = null; plSelect(0); plDieSelect(0); plPickEnd(); plTokClose(); plLibToolsHide(); plPanelClose(); plPeekOff(); plHideSnack(); $("#plLook").hidden = true; root.classList.remove("dragging");
   document.body.classList.remove("play-full", "playing"); $("#app").inert = false;
   const end = (layer, shell = []) => {
-    plClearSpots([]); root.hidden = true; shell.forEach(a => a.cancel()); root.classList.remove("opening", "nolib"); PLE.forEach(el => { clearTimeout(el._zT); clearTimeout(el._gone); el.remove(); }); PLE.clear(); PLAT.clear(); plDiceClear();
+    if (layer) document.body.appendChild(layer); plClearSpots([]); root.hidden = true; shell.forEach(a => a.cancel()); root.classList.remove("opening", "nolib"); PLE.forEach(el => { clearTimeout(el._zT); clearTimeout(el._gone); el.remove(); }); PLE.clear(); PLAT.clear(); plDiceClear();
     PL = null; plHold = false; if (played){ me.closing = false; me.cmdA = null; PL_LAST = me; } plGameLeft(played ? me : null);
     if (layer){ const f = layer.animate([{opacity: 1}, {opacity: 0}], {duration: 90, fill: "forwards"}); f.onfinish = f.oncancel = () => layer.remove(); }
     if (zoneHidden("deck") && !REDUCED.matches) pulseSide("deck");
@@ -53,16 +53,17 @@ const PLA = {
   life: a => plVsLife(PL.p, +a), help: () => PP && PP.kind === "help" ? plPanelClose() : plPanelOpen({kind: "help"}), handmenu: () => plHandTools(), tokens: () => plTokToggle(),
   libmenu: () => plLibTools(), liblook(){ plLibToolsHide(); if (PL.z.lib.length) plPanelOpen({kind: "look"}); else toast("The library is empty"); }, libtop: z => plLibTop(z), tokclose: () => plTokClose(), tokfind: () => plTokFind(), tokretry(){ plTokenWeb(true); plPanelRefresh(); }, tokplain: () => plTokTake(plTokOwn(PP.q.trim().replace(/\s*(\d+|\*)\/(\d+|\*)\s*/, " ").trim() || PP.q.trim(), (PP.q.match(/(?:\d+|\*)\/(?:\d+|\*)/) || [""])[0])),
   pile(z){ if (z === "lib") plLibTools(); else if (z === "tk") plTokToggle(); else if (z !== "cz") plPileOpen(z); else if (PL.z.cz.length) plSelect(PL.z.cz[PL.z.cz.length - 1]); },
-  panelclose: plPanelClose,
+  panelclose: () => plPanelClose(),
   // the picked card
   tap(){ const id = plSel; plSelect(0); plTap(id); }, diceon: () => plDieGive(plSel), other: () => plOther(plSel), down(){ const id = plSel; plSelect(0); plTurnDown(id); }, copy(){ const id = plSel; plSelect(0); plDuplicate(id); },
   sendsel(z){ const id = plSel; plSelect(0); plSendTo([id], z); }, fanall(z){ const l = PLT ? [...PL.z[PLT.z]] : []; plTokClose(); plSendTo(l, z); },
   // panels
-  n(a){ PP.n = plClamp(1, a[0] === "=" ? +a.slice(1) : PP.n + +a, Math.max(1, PL.z.lib.length)); if (PP.kind === "look"){ PP.ids = PL.z.lib.slice(0, PP.n); PP.sel.clear(); if (PP.n === 1 && PP.ids[0]) PP.sel.add(PP.ids[0]); } plPanelRefresh(); },
-  search(){ plLibToolsHide(); plPanelOpen({kind: "search"}); }, shuffle(){ plLibToolsHide(); plPanelClose(); plShuffle(); }, shuffleclose(){ plPanelClose(); plShuffle(); },
+  n(a){ PP.n = plClamp(1, a[0] === "=" ? +a.slice(1) : PP.n + +a, Math.max(1, PL.z.lib.length)); if (PP.kind === "look"){ const seen = plTilesSeen(), was = PP.ids; PP.ids = PL.z.lib.slice(0, PP.n); const less = was.filter(id => !PP.ids.includes(id) && seen.has(id)); if (less.length && less.length < 9) plTilesHome(new Map(less.map(id => [id, seen.get(id)])), {fade: plLibHid()}); PP.sel.clear(); if (PP.n === 1 && PP.ids[0]) PP.sel.add(PP.ids[0]); } plPanelRefresh(); },
+  search(){ plLibToolsHide(); plPanelOpen({kind: "search"}); }, shuffle(){ plLibToolsHide(); plPanelClose(); plShuffle(); }, shuffleclose(){ plPanelClose(); plShuffle(true, 330); },
   to(z){ const ids = [...PP.sel]; PP.sel.clear(); plSendTo(ids, z, true); if (z === "top" && PP && PP.kind === "look"){ PP.ids = [...ids, ...PP.ids.filter(i => !ids.includes(i))]; plPanelRefresh(); } else if (z === "bottom" && PP && PP.kind === "look"){ PP.ids = PP.ids.filter(i => !ids.includes(i)); plPanelRefresh(); }
+    if (PP && PP.kind === "look"){ PP.n = Math.max(1, PP.ids.length); plPanelRefresh(); }          // (the number at the top = what you see)
     if (PP && PP.kind === "look" && (!PP.ids.length || (z === "top" && ids.length === PP.ids.length))) plPanelClose(); },          // every card has its place
-  rest(z){ const ids = z === "bottom" ? plMix([...PP.ids]) : [...PP.ids]; plPanelClose(); plSendTo(ids, z); },
+  rest(z){ const ids = z === "bottom" ? plMix([...PP.ids]) : [...PP.ids], seen = plTilesSeen(); plPanelClose(true); plSendTo(ids, z, false, seen); },
   // several cards, the whole hand
   pickend: plPickEnd, picktap: () => plPickTurn(),
   hand(w){ plLibToolsHide(); const h = [...PL.z.hand]; if (!h.length) return; if (w === "sort") plHandSort(); else plSendTo(h, w); },
@@ -75,10 +76,11 @@ const PLA = {
   snackshuffle(){ plHideSnack(); plShuffle(false); toast("Shuffled into the library"); }
 };
 /* z: a zone, "top" / "bottom" of the library, "mix" = shuffled into it. */
-function plSendTo(ids, z, quiet){
+function plSendTo(ids, z, quiet, seen = PP ? plTilesSeen() : null){
   if (!ids.length) return; const lib = z === "top" || z === "bottom", name = ids.length > 1 ? `${ids.length} cards` : plName(plC(ids[0]));
   const libs = new Set(ids.map(id => plHome(plC(id), "lib")));
   plAct(() => { plMoveTo(ids, lib || z === "mix" ? "lib" : z, lib ? z : undefined); if (z === "mix") libs.forEach(plMix); });
+  if (seen && seen.size && !(z === "top" && PP && PP.kind === "look")) plTilesTo(seen, ids, z);          // (on top in Scry: they stay in the window until it closes)
   if (z === "mix"){ plRiffleLib(); toast(`${name} shuffled into the library`); } else if (lib && !quiet) toast(`${name} on the ${z} of the library`);
 }
 $("#play").addEventListener("click", e => {

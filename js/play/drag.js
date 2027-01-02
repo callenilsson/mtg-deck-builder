@@ -98,6 +98,7 @@ function plFollow(e){
     if (s !== PD.slot || relay){ PD.slot = s; relay = true; }
   }
   const m = plMid(), q = plRot({x: (m.x - PD.o.x) * PD.s, y: (m.y - PD.o.y) * PD.s}, PD.now); PD.c = {x: p.x + q.x, y: p.y + q.y};
+  plLean([el, ...(PD.zone === "bf" ? [...plHangs(PD.id), ...PD.mates.flatMap(m => [m.id, ...plHangs(m.id)])] : []).map(x => PLE.get(x)).filter(Boolean)], p);
   if (PL.dice.some(d => d.on === PD.id)) plDiceFollow(PD.id, PD.c, PD.s * PG.W0 / PG.bw, PD.now);
   plLinkFollow(); if (PD.mates.length) plMatesFollow(); else plLinkSeek(p);
   if (relay){ plLayout(); plLinkFollow(); plMatesFollow(); }
@@ -129,7 +130,7 @@ function plUp(e, cancel){
   clearTimeout(plHoldT); clearTimeout(plLinkT); const h = PD;
   if (h.browse){ PD = null; plTapped.id = 0; if (h.browse.turn) cancel ? glideTo(PL_ROW, Math.round(rowPos(PL_ROW))) : throwRow(PL_ROW, h.browse.pts, h.browse.step); else if (cancel) plSelect(0); else plToolsT = setTimeout(plToolsShow, 150); return; }
   if (!h.moved){ PD = null; if (h.caught && PL_ROW.on() && PLT.pos != null){ glideTo(PL_ROW, Math.round(PLT.pos)); return; } if (!h.peek && !h.caught && !cancel) plTapOn(h); return; }
-  const el = h.el, link = cancel ? 0 : h.link, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), m = plMid(), over = cancel ? null : h.over === "fan" && plPileOut() && !h.born ? PLT.z : h.over;          // (dropped among the spread-out cards: into that pile)
+  plLeanLet(); const el = h.el, link = cancel ? 0 : h.link, p = e ? plAt(e) : {x: h.x0 - PG.ox, y: h.y0 - PG.oy}, k = plC(h.id), m = plMid(), over = cancel ? null : h.over === "fan" && plPileOut() && !h.born ? PLT.z : h.over;          // (dropped among the spread-out cards: into that pile)
   // the card's middle, with the held point still under the finger
   const mid = s => { const v = plRot({x: (m.x - h.o.x) * s, y: (m.y - h.o.y) * s}, over === "bf" ? h.r : 0); return {x: p.x + v.x, y: p.y + v.y}; };
   const f1 = h.r ? PL_TAP : 1, s1 = plDragScale(h.over) * (h.over === "bf" ? f1 : 1), now = mid(s1 * 1.06), at = mid(plZoneScale("bf") * f1);

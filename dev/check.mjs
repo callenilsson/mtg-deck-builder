@@ -16,11 +16,11 @@ const progs = order.map((f, i) => {
   try { ast = acorn.parse(src, {ecmaVersion: "latest", sourceType: "script", locations: true}); }
   catch (e){ console.log("PARSE ERROR", f, e.message); process.exit(1); }
   for (const st of ast.body){
-    if (st.type === "FunctionDeclaration"){ fileOf.set(st.id.name, i); fnBody.set(st.id.name, st); }
+    if (st.type === "FunctionDeclaration"){ if (fileOf.has(st.id.name)){ console.log("DUPLICATE", st.id.name, f, "and", order[fileOf.get(st.id.name)]); process.exitCode = 1; } fileOf.set(st.id.name, i); fnBody.set(st.id.name, st); }
     else if (st.type === "ClassDeclaration") fileOf.set(st.id.name, i);
     else if (st.type === "VariableDeclaration") for (const d of st.declarations){
       const names = []; collect(d.id, names);
-      for (const n of names){ if (fileOf.has(n)) console.log("DUPLICATE", n, f); fileOf.set(n, i); }
+      for (const n of names){ if (fileOf.has(n)) { console.log("DUPLICATE", n, f); process.exitCode = 1; } fileOf.set(n, i); }
       if (d.id.type === "Identifier" && d.init && /FunctionExpression|ArrowFunctionExpression/.test(d.init.type)) fnBody.set(d.id.name, d.init);
     }
   }

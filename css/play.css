@@ -1,6 +1,8 @@
 /* ---------- Play: the table (js/play) ---------- */
 #play{position:fixed;inset:0;z-index:450;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
-  background:radial-gradient(120% 85% at 50% 38%,#1c2338 0,#131724 48%,#0b0c12 100%);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+/* its ground is a layer of its own, so cards can fly between it and everything that lies on it (play/anim.js) */
+.pl-ground{position:absolute;inset:0;background:radial-gradient(120% 85% at 50% 38%,#1c2338 0,#131724 48%,#0b0c12 100%)}
 body.play-full #app{visibility:hidden}          /* the table covers it all: nothing underneath to paint */
 .pl-in{position:relative;width:100%;height:100%}
 .pl-stage{position:absolute;inset:0;isolation:isolate;z-index:0}
@@ -18,7 +20,7 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 .pc:is(.drag,.grown,.lift) .pc-sh::before{opacity:0}.pc:is(.drag,.grown,.lift) .pc-sh::after{opacity:1}
 .pc.low .pc-sh{opacity:0}
 .pc.still,.pc.still .pc-in,.pc.still .pc-sh,.pc.drag{transition:none!important}
-.pc.drag,.pc.in-fan{will-change:transform}
+.pc.drag,.pc.in-fan,.pc.drag .pc-f{will-change:transform}
 .pc.drag :is(.pc-in,.pc-sh){transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 #play.dragging,#play.dragging *{cursor:grabbing!important}
 .pc-f{position:relative;width:100%;height:100%;border-radius:4.6%/3.3%;transition:box-shadow .15s}
@@ -93,16 +95,21 @@ body.play-full #app{visibility:hidden}          /* the table covers it all: noth
 /* while you drag a card out of the graveyard: the way to your hand */
 .fan-drop{display:flex;align-items:center;justify-content:center;gap:8px;min-width:calc(210px * var(--plz));height:calc(44px * var(--plz));padding:0 18px;border-radius:99px;border:1.5px dashed var(--gold-line);background:rgba(20,23,36,.95);color:var(--fg);font-size:calc(13.5px * var(--plz));font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:background .15s,border-color .15s}
 .pl-tokbar.over .fan-drop{border:1.5px solid var(--gold);background:#3a3222;color:var(--gold)}
-.pl-tokbar svg.i{width:calc(17px * var(--plz));height:calc(17px * var(--plz));color:var(--gold)}
-.pl-pile.open .tk-c:last-child{box-shadow:0 0 0 2px var(--gold)}
+.pl-tokbar svg.i{width:calc(17px * var(--plz));height:calc(17px * var(--plz))}
+.pl-pile.open .tk-c{visibility:hidden;transition:none}          /* (they lie in the row now: the pile is empty until they are back) */
+.pl-pile.open>.pl-slot{border-color:#5a4a2c}
 .pl-pile.open .pl-lbl,.pl-pile.open .pl-lbl b{color:var(--gold)}
 .pl-panel.k-look[data-at="mid"]{width:min(calc(560px * var(--plz)),calc(100vw - 32px))}
-.k-look .pp-foot .btn{flex:1 1 28%;justify-content:center;min-height:calc(42px * var(--plz))}
+/* where picked cards go: the same even rows in Scry and Search, three or four next to each other (.four: with how many you picked) */
+:is(.k-look,.k-search) .pp-foot .btn{justify-content:center;min-height:calc(42px * var(--plz));padding:0 6px}
+.k-look .pp-foot .btn{flex:1 1 28%}.pp-foot.four>*{flex:1 1 22%!important;margin:0}.pp-foot.four .pp-n{text-align:center}
+.k-look .pp-foot{min-height:calc(152px * var(--plz));align-content:center}
 /* looking at one, two or three cards: big enough to read */
-.pb-grid.few{display:flex;justify-content:center;gap:10px}
+.pb-grid.few{display:flex;justify-content:center;align-items:center;gap:10px;min-height:calc(min(236px,38vh) * 88 / 63)}          /* (as tall for one card as for three: the window stays where it is) */
+.k-look .pp-foot .pp-hint{flex:1 1 100%;text-align:center}
 .pb-grid.few .pb{flex:none;width:min(calc((100% - 10px * (var(--n) - 1)) / var(--n)),236px,38vh)}
 /* the token pile */
-.tk-c{position:absolute;inset:-1.5px;border-radius:4.6%/3.3%;overflow:hidden;background:linear-gradient(160deg,#2a3150,#1a1e30);box-shadow:0 1px 5px rgba(0,0,0,.5);transform:rotate(var(--r));transform-origin:50% 90%;pointer-events:none}
+.tk-c{transition:visibility 0s .26s;position:absolute;inset:-1.5px;border-radius:4.6%/3.3%;overflow:hidden;background:linear-gradient(160deg,#2a3150,#1a1e30);box-shadow:0 1px 5px rgba(0,0,0,.5);transform:rotate(var(--r));transform-origin:50% 90%;pointer-events:none}
 .tk-c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tk-c b{position:absolute;inset:0;display:grid;place-items:center;padding:3px;text-align:center;font-size:8px;line-height:1.1;font-weight:600;color:var(--fg);overflow:hidden}
 /* turn, life and dice, by the piles */
@@ -400,7 +407,10 @@ canvas.dt-kind{width:calc(27px * var(--plz));height:calc(27px * var(--plz));marg
 .lk-card .pc-txt small{font-size:calc(var(--w0) * .04)}
 .lk-card .pc-txt i{font-size:calc(var(--w0) * .08)}
 /* flying cards (js/play/anim.js) */
+/* in the body: over everything; on the table (.on): over its floor or under it, but always under its buttons and piles */
+#play.nolib [data-pz="lib"] .pl-slot svg{opacity:0}
 .pl-fly{position:fixed;inset:0;z-index:460;perspective:1200px;pointer-events:none;overflow:hidden}
+.pl-fly.on{z-index:473}.pl-fly.on.below{z-index:469}
 .pf{position:absolute;transform-style:preserve-3d;will-change:transform}
 .pf-f,.pf-b{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pf-b{transform:rotateY(180deg)}
